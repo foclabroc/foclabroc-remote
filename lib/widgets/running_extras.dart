@@ -99,7 +99,7 @@ class _RaResult {
   const _RaResult({this.progress, this.needKey = false, this.error});
 }
 
-Future<_RaResult> _loadAchievements(SshService ssh, int cheevosId) async {
+Future<_RaResult> _loadAchievements(SshService ssh, int cheevosId, {bool fromRunningGame = true}) async {
   final conf = await _batoceraConf(ssh, [
     'global.retroachievements.username',
     'global.retroachievements.token',
@@ -107,8 +107,9 @@ Future<_RaResult> _loadAchievements(SshService ssh, int cheevosId) async {
   ]);
   final hardcore = conf['global.retroachievements.hardcore'] == '1';
 
-  // 1. API d'ES (versions récentes)
-  try {
+  // 1. API d'ES (versions récentes) : seulement pour le jeu EN COURS (depuis
+  //    la Bibliothèque, ES renverrait les succès d'un autre jeu lancé)
+  if (fromRunningGame) try {
     final (code, body) = await _esCall(ssh, '/runningGame/achievements');
     if (code == 200 && body.trim().startsWith('[')) {
       final list = (jsonDecode(body) as List).cast<Map<String, dynamic>>();
@@ -262,20 +263,27 @@ class RunningAchievementsSheet extends StatefulWidget {
   final SshService ssh;
   final int cheevosId;
   final String gameName;
+  /// false depuis la Bibliothèque (jeu pas forcément lancé)
+  final bool fromRunningGame;
   const RunningAchievementsSheet({
     super.key,
     required this.ssh,
     required this.cheevosId,
     required this.gameName,
+    this.fromRunningGame = true,
   });
 
   static Future<void> show(BuildContext context,
-      {required SshService ssh, required int cheevosId, required String gameName}) {
+      {required SshService ssh,
+      required int cheevosId,
+      required String gameName,
+      bool fromRunningGame = true}) {
     return showModalBottomSheet<void>(
       context: context,
       useRootNavigator: true,
       isScrollControlled: true,
-      builder: (_) => RunningAchievementsSheet(ssh: ssh, cheevosId: cheevosId, gameName: gameName),
+      builder: (_) => RunningAchievementsSheet(
+          ssh: ssh, cheevosId: cheevosId, gameName: gameName, fromRunningGame: fromRunningGame),
     );
   }
 
@@ -304,7 +312,7 @@ class _RunningAchievementsSheetState extends State<RunningAchievementsSheet> {
     setState(() => _loading = true);
     _RaResult r;
     try {
-      r = await _loadAchievements(widget.ssh, widget.cheevosId);
+      r = await _loadAchievements(widget.ssh, widget.cheevosId, fromRunningGame: widget.fromRunningGame);
     } catch (e) {
       r = _RaResult(error: '$e');
     }

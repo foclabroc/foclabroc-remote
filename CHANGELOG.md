@@ -7,6 +7,7 @@ Historique complet des versions depuis la création du projet.
 ## v3.22.0+52 — Décembre 2026
 
 ### ✨ Amélioration
+- **Succès RetroAchievements dans la Bibliothèque** : depuis la fiche d'un jeu, même non lancé, la progression et la liste des succès s'affichent dans l'appli (avant : ouvrait seulement le site)
 - **Sauvegardes d'état** : chargement depuis l'appli aussi sur Batocera 43/44 (jeux RetroArch), de deux façons :
   - **relance sur la sauvegarde**, comme le menu de Batocera : la sauvegarde choisie est copiée en sauvegarde auto (l'ancienne gardée en `.bak`), le chargement auto est activé pour ce jeu le temps du lancement, puis le jeu est relancé dessus ;
   - **chargement instantané** sans relance, si les commandes réseau de RetroArch sont activées (bouton « Activer », effectif au prochain lancement d'un jeu).

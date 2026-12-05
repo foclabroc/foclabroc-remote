@@ -10,13 +10,13 @@ import 'package:flutter_pdfview/flutter_pdfview.dart';
 import 'package:video_player/video_player.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../models/app_state.dart';
 import '../services/metadata_service.dart';
 import '../widgets/metadata_editor_dialog.dart';
 import '../widgets/media_editor_dialog.dart';
 import '../theme/app_theme.dart';
 import '../utils/cheevos.dart';
+import '../widgets/running_extras.dart';
 
 class GameDetailScreen extends StatefulWidget {
   final Map<String, dynamic> game;
@@ -940,13 +940,25 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
     }
   }
 
+  // Succès du jeu dans l'appli (progression + liste), même sans le lancer
+  void _openAchievements() {
+    final id = cheevosIdOf(widget.game['cheevosId']);
+    if (id <= 0) return;
+    RunningAchievementsSheet.show(
+      context,
+      ssh: context.read<AppState>().ssh,
+      cheevosId: id,
+      gameName: widget.game['name']?.toString() ?? '',
+      fromRunningGame: false,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final accent = Theme.of(context).colorScheme.primary;
     final game = widget.game;
     final name = game['name'] ?? 'Jeu inconnu';
     // Même règle qu'ES : identifiant > 0 (avant : « 0 » allumait le bouton)
-    final cheevosId = cheevosIdOf(game['cheevosId']).toString();
     final hasRA = hasCheevos(game);
     // Utilise le résultat du check réel (_checkMediaAvailability) au lieu de
     // la simple présence du champ dans l'API — celle-ci expose une route
@@ -974,10 +986,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
           if (hasRA)
             IconButton(
               icon: const Icon(Icons.emoji_events_rounded, color: AppColors.warning, size: 20),
-              onPressed: () => launchUrl(
-                Uri.parse('https://retroachievements.org/game/$cheevosId'),
-                mode: LaunchMode.externalApplication,
-              ),
+              onPressed: _openAchievements,
             ),
           IconButton(
             icon: const Icon(Icons.refresh_rounded, color: Colors.white54, size: 20),
@@ -1236,14 +1245,11 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                     width: double.infinity,
                     child: OutlinedButton.icon(
                       onPressed: hasRA
-                          ? () => launchUrl(
-                                Uri.parse('https://retroachievements.org/game/$cheevosId'),
-                                mode: LaunchMode.externalApplication,
-                              )
+                          ? _openAchievements
                           : () => _showUnavailable('Succès'),
                       icon: Icon(Icons.emoji_events_rounded, size: 18,
                           color: hasRA ? AppColors.warning : Colors.white24),
-                      label: Text('Voir sur RetroAchievements',
+                      label: Text('Succès RetroAchievements',
                           style: TextStyle(color: hasRA ? AppColors.warning : Colors.white24)),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: hasRA ? AppColors.warning : Colors.white24,
