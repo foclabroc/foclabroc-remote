@@ -17,6 +17,7 @@ import '../widgets/media_editor_dialog.dart';
 import '../theme/app_theme.dart';
 import '../utils/cheevos.dart';
 import '../widgets/running_extras.dart';
+import '../widgets/quick_access.dart';
 
 class GameDetailScreen extends StatefulWidget {
   final Map<String, dynamic> game;
@@ -976,6 +977,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
               onPressed: _pickRandom,
               tooltip: 'Random game',
             ),
+          PinGameButton(game: game),
           if (hasRA)
             IconButton(
               icon: const Icon(Icons.emoji_events_rounded, color: AppColors.warning, size: 20),

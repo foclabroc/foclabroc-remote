@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../models/app_state.dart';
 import '../widgets/status_badge.dart';
 import '../theme/app_theme.dart';
+import '../widgets/quick_access.dart';
 
 class ConnectScreen extends StatefulWidget {
   const ConnectScreen({super.key});
@@ -372,6 +373,9 @@ class _ConnectScreenState extends State<ConnectScreen> {
                 ),
 
               // Infos système
+              // Jeux épinglés (lancement en un geste)
+              if (isConnected) const PinnedGamesSection(),
+
               if (isConnected && state.systemInfo.isNotEmpty)
                 Container(
                   width: double.infinity,

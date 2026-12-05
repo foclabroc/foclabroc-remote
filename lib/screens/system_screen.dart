@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../models/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/quick_access.dart';
 
 class SystemScreen extends StatelessWidget {
   const SystemScreen({super.key});
@@ -227,6 +228,8 @@ class SystemScreen extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               _PowerModeSelector(ssh: state.ssh),
+              const SizedBox(height: 10),
+              EsThemeCard(ssh: state.ssh),
 
               const SizedBox(height: 16),
 
