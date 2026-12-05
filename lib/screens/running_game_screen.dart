@@ -382,6 +382,25 @@ class _RunningGameScreenState extends State<RunningGameScreen> {
     );
   }
 
+  Future<void> _openCheats() async {
+    await RunningCheatsSheet.show(
+      context,
+      ssh: context.read<AppState>().ssh,
+      core: _gameInfo['core'] ?? '',
+      romPath: _gameInfo['path'] ?? '',
+      gameName: _gameInfo['name'] ?? '',
+      onRelaunch: () => context.read<AppState>().markLaunchingGame(holdMs: 30000),
+    );
+  }
+
+  Future<void> _openShaders() async {
+    await RunningShadersSheet.show(
+      context,
+      ssh: context.read<AppState>().ssh,
+      gameName: _gameInfo['name'] ?? '',
+    );
+  }
+
   Future<void> _openSaveStates() async {
     await RunningSaveStatesSheet.show(
       context,
@@ -1338,6 +1357,42 @@ print("\n")
                                   ),
                                 ),
                               ),
+
+                              // ── Codes de triche / shaders (RetroArch uniquement) ──
+                              if ((_gameInfo['emulator'] ?? 'libretro') == 'libretro') ...[
+                                const SizedBox(height: 8),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: OutlinedButton.icon(
+                                        onPressed: _openCheats,
+                                        icon: const Icon(Icons.auto_fix_high_rounded, size: 15),
+                                        label: const Text('Codes de triche', style: TextStyle(fontSize: 12), overflow: TextOverflow.ellipsis),
+                                        style: OutlinedButton.styleFrom(
+                                          foregroundColor: Colors.greenAccent,
+                                          side: BorderSide(color: Colors.greenAccent.withValues(alpha: 0.7)),
+                                          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: OutlinedButton.icon(
+                                        onPressed: _openShaders,
+                                        icon: const Icon(Icons.tv_rounded, size: 15),
+                                        label: const Text('Shaders', style: TextStyle(fontSize: 12), overflow: TextOverflow.ellipsis),
+                                        style: OutlinedButton.styleFrom(
+                                          foregroundColor: Colors.purpleAccent,
+                                          side: BorderSide(color: Colors.purpleAccent.withValues(alpha: 0.7)),
+                                          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
 
                               // ── Stats CPU / RAM ───────────────────────────
                               if (_cpuTemp > 0 || _cpuUsage > 0 || _ramTotal > 0) ...[

@@ -1128,3 +1128,585 @@ class _SheetHeader extends StatelessWidget {
         const Divider(height: 1),
       ]);
 }
+
+// ─── Codes de triche et shaders (RetroArch, pendant la partie) ──────────────
+//
+// Passent par les commandes réseau de RetroArch (comme le chargement
+// instantané des sauvegardes) : CHEAT_INDEX_PLUS / CHEAT_TOGGLE et SET_SHADER.
+
+/// RetroArch prêt à recevoir des commandes ? (ready / needEnable / needRestart)
+Future<_RaState> _raCommandsState(SshService ssh) async {
+  final reply = await _raCommand(ssh, 'GET_STATUS');
+  if (reply.startsWith('GET_STATUS')) return _RaState.ready;
+  final conf = await _batoceraConf(ssh, ['global.retroarch.network_cmd_enable']);
+  return conf['global.retroarch.network_cmd_enable'] == 'true'
+      ? _RaState.needRestart
+      : _RaState.needEnable;
+}
+
+/// Envoie plusieurs commandes à RetroArch à la suite (petit délai entre deux).
+Future<void> _raBatch(SshService ssh, List<String> cmds) async {
+  final list = cmds
+      .map((c) => "b'${c.replaceAll(r'\', r'\\').replaceAll("'", r"\'")}'")
+      .join(',');
+  final script = 'import socket,time\\n'
+      's=socket.socket(socket.AF_INET,socket.SOCK_DGRAM)\\n'
+      'for c in [$list]:\\n'
+      "    s.sendto(c,('127.0.0.1',55355))\\n"
+      '    time.sleep(0.05)\\n';
+  await _run(ssh, 'python3 -c ${_shQ(script)} 2>/dev/null');
+}
+
+Future<void> _enableRaCommands(SshService ssh) => _run(ssh,
+    'batocera-settings-set global.retroarch.network_cmd_enable true 2>/dev/null || '
+    "echo 'global.retroarch.network_cmd_enable=true' >> /userdata/system/batocera.conf");
+
+/// Bandeau « commandes RetroArch à activer / jeu à relancer ».
+Widget _raNotReady(_RaState st, VoidCallback onEnable, bool busy) => Padding(
+      padding: const EdgeInsets.all(20),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const Icon(Icons.settings_remote_rounded, size: 40, color: Colors.lightBlueAccent),
+        const SizedBox(height: 12),
+        Text(st == _RaState.needRestart ? 'Commandes RetroArch activées : relance le jeu pour pouvoir charger les sauvegardes depuis l\'appli.' : 'Cette fonction passe par les commandes réseau de RetroArch. Active-les une fois : ce sera effectif au prochain lancement d\'un jeu.',
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: AppColors.textSecondary, fontSize: 13.5, height: 1.4)),
+        if (st == _RaState.needEnable) ...[
+          const SizedBox(height: 14),
+          ElevatedButton.icon(
+            onPressed: busy ? null : onEnable,
+            icon: const Icon(Icons.power_settings_new_rounded, size: 16),
+            label: const Text('Activer'),
+          ),
+        ],
+      ]),
+    );
+
+/// Script Batocera : liste les codes chargés pour le jeu (fichier propre au
+/// jeu que RetroArch charge au lancement), ou cherche des codes dans la base
+/// /userdata/cheats/cht ; « install » copie un fichier de la base à la place
+/// du fichier du jeu, tous les codes désactivés.
+const _cheatsScript = r'''
+import os, re, sys, json, glob
+action, core, rom = sys.argv[1], sys.argv[2], sys.argv[3]
+SAVES, DB = '/userdata/cheats/saves', '/userdata/cheats/cht'
+base = os.path.splitext(os.path.basename(rom))[0]
+
+def corename():
+    # nom de bibliothèque du cœur (dossier utilisé par RetroArch)
+    for d in ('/usr/share/libretro/info', '/usr/lib/libretro', '/userdata/system/configs/retroarch/cores'):
+        f = os.path.join(d, core + '_libretro.info')
+        try:
+            for l in open(f, encoding='utf-8', errors='replace'):
+                m = re.match(r'\s*corename\s*=\s*"?(.*?)"?\s*$', l)
+                if m:
+                    return m.group(1)
+        except Exception:
+            pass
+    for f in glob.glob(os.path.join(SAVES, '*', base + '.cht')):
+        return os.path.basename(os.path.dirname(f))
+    return ''
+
+def parse(f):
+    txt = open(f, encoding='utf-8', errors='replace').read()
+    n = int((re.search(r'^\s*cheats\s*=\s*"?(\d+)', txt, re.M) or [0, 0])[1])
+    out = []
+    for i in range(n):
+        d = re.search(r'^\s*cheat%d_desc\s*=\s*"(.*)"' % i, txt, re.M)
+        e = re.search(r'^\s*cheat%d_enable\s*=\s*"?(\w+)' % i, txt, re.M)
+        out.append({'desc': d.group(1) if d else 'Code %d' % (i + 1),
+                    'enable': bool(e and e.group(1).lower() == 'true')})
+    return out
+
+def norm(s):
+    s = re.sub(r'[\(\[].*?[\)\]]', '', s.lower())
+    return re.sub(r'[^a-z0-9]', '', s)
+
+cn = corename()
+target = os.path.join(SAVES, cn, base + '.cht') if cn else ''
+
+if action == 'list':
+    res = {'corename': cn, 'file': '', 'cheats': [], 'candidates': []}
+    if target and os.path.isfile(target):
+        res['file'] = target
+        res['cheats'] = parse(target)
+    else:
+        key, found = norm(base), []
+        for f in glob.glob(os.path.join(DB, '**', '*.cht'), recursive=True):
+            k = norm(os.path.splitext(os.path.basename(f))[0])
+            if not k:
+                continue
+            if k == key:
+                found.append((0, f))
+            elif k.startswith(key) or key.startswith(k):
+                found.append((1, f))
+        found.sort()
+        res['candidates'] = [{'path': f, 'name': os.path.basename(f), 'folder': os.path.basename(os.path.dirname(f))}
+                             for _, f in found[:20]]
+    print(json.dumps(res))
+elif action == 'install':
+    src = sys.argv[4]
+    if not cn:
+        print('ERR:core'); sys.exit(0)
+    txt = open(src, encoding='utf-8', errors='replace').read()
+    txt = re.sub(r'^(\s*cheat\d+_enable\s*=\s*).*$', r'\1false', txt, flags=re.M)
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    open(target, 'w', encoding='utf-8').write(txt)
+    print('OK')
+''';
+
+String _pyRun(String script, List<String> args) =>
+    'echo ${base64.encode(utf8.encode(script))} | base64 -d > /tmp/.foclabroc_tool.py && '
+    'python3 /tmp/.foclabroc_tool.py ${args.map(_shQ).join(' ')} 2>&1; rm -f /tmp/.foclabroc_tool.py';
+
+/// Position du curseur de codes de RetroArch et état des codes, par processus
+/// (un nouveau lancement remet le curseur à 0).
+final Map<String, int> _cheatPtr = {};
+final Map<String, List<bool>> _cheatOn = {};
+
+class RunningCheatsSheet extends StatefulWidget {
+  final SshService ssh;
+  final String core;
+  final String romPath;
+  final String gameName;
+  final VoidCallback? onRelaunch;
+  const RunningCheatsSheet({
+    super.key,
+    required this.ssh,
+    required this.core,
+    required this.romPath,
+    required this.gameName,
+    this.onRelaunch,
+  });
+
+  static Future<void> show(BuildContext context,
+      {required SshService ssh,
+      required String core,
+      required String romPath,
+      required String gameName,
+      VoidCallback? onRelaunch}) {
+    return showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      builder: (_) => RunningCheatsSheet(
+          ssh: ssh, core: core, romPath: romPath, gameName: gameName, onRelaunch: onRelaunch),
+    );
+  }
+
+  @override
+  State<RunningCheatsSheet> createState() => _RunningCheatsSheetState();
+}
+
+class _RunningCheatsSheetState extends State<RunningCheatsSheet> {
+  bool _loading = true;
+  bool _busy = false;
+  String? _error;
+  _RaState _ra = _RaState.unsupported;
+  bool _hardcore = false;
+  String _session = ''; // PID de RetroArch
+  List<Map<String, dynamic>> _cheats = [];
+  List<Map<String, dynamic>> _candidates = [];
+  bool _hasFile = false;
+  bool _installedThisSession = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final conf = await _batoceraConf(widget.ssh,
+          ['global.retroachievements', 'global.retroachievements.hardcore']);
+      _hardcore = conf['global.retroachievements'] == '1' &&
+          conf['global.retroachievements.hardcore'] == '1';
+      _ra = await _raCommandsState(widget.ssh);
+      _session = (await _run(widget.ssh, 'pidof retroarch 2>/dev/null')).trim();
+      final out = await _run(widget.ssh, _pyRun(_cheatsScript, ['list', widget.core, widget.romPath]));
+      final data = jsonDecode(out.substring(out.indexOf('{'))) as Map<String, dynamic>;
+      _hasFile = (data['file'] ?? '').toString().isNotEmpty;
+      _cheats = (data['cheats'] as List).cast<Map<String, dynamic>>();
+      _candidates = (data['candidates'] as List).cast<Map<String, dynamic>>();
+      // états initiaux = ceux du fichier, pour ce lancement de RetroArch
+      _cheatOn.putIfAbsent(_session, () => [for (final c in _cheats) c['enable'] == true]);
+      _cheatPtr.putIfAbsent(_session, () => 0);
+    } catch (e) {
+      _error = 'Impossible de lire les codes de triche.';
+    }
+    if (mounted) setState(() => _loading = false);
+  }
+
+  Future<void> _toggle(int i) async {
+    final on = _cheatOn[_session];
+    if (on == null || i >= on.length) return;
+    setState(() => _busy = true);
+    try {
+      final n = _cheats.length;
+      final ptr = _cheatPtr[_session] ?? 0;
+      final steps = ((i - ptr) % n + n) % n;
+      await _raBatch(widget.ssh, [
+        for (var k = 0; k < steps; k++) 'CHEAT_INDEX_PLUS',
+        'CHEAT_TOGGLE',
+      ]);
+      _cheatPtr[_session] = i;
+      on[i] = !on[i];
+    } catch (_) {}
+    if (mounted) setState(() => _busy = false);
+  }
+
+  Future<void> _install(Map<String, dynamic> c) async {
+    setState(() => _busy = true);
+    var ok = false;
+    try {
+      final out = await _run(widget.ssh,
+          _pyRun(_cheatsScript, ['install', widget.core, widget.romPath, c['path'].toString()]));
+      ok = out.contains('OK');
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() { _busy = false; if (ok) _installedThisSession = true; });
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(ok ? 'Codes prêts pour ce jeu.' : 'Impossible de préparer les codes (cœur RetroArch inconnu ?).'),
+      backgroundColor: ok ? AppColors.surfaceHigh : AppColors.danger,
+    ));
+  }
+
+  /// Relance le jeu pour que RetroArch charge le fichier de codes
+  Future<void> _relaunch() async {
+    widget.onRelaunch?.call();
+    setState(() => _busy = true);
+    try {
+      await _run(widget.ssh, 'curl -s http://127.0.0.1:1234/emukill');
+      for (var k = 0; k < 20; k++) {
+        await Future.delayed(const Duration(milliseconds: 500));
+        final r = await _run(widget.ssh, 'curl -s --max-time 3 http://127.0.0.1:1234/runningGame');
+        if (r.isEmpty || r.contains('"msg"')) break;
+      }
+      await Future.delayed(const Duration(milliseconds: 1500));
+      await _run(widget.ssh, 'curl -s -X POST http://127.0.0.1:1234/launch -d ${_shQ(widget.romPath)}');
+    } catch (_) {}
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.75,
+      minChildSize: 0.4,
+      maxChildSize: 0.95,
+      builder: (ctx, scroll) => Column(children: [
+        _SheetHeader(
+          icon: Icons.auto_fix_high_rounded,
+          color: Colors.greenAccent,
+          title: 'Codes de triche',
+          subtitle: widget.gameName,
+          actions: [
+            IconButton(
+              onPressed: _loading ? null : _load,
+              icon: const Icon(Icons.refresh_rounded, size: 20, color: AppColors.textMuted),
+            ),
+          ],
+        ),
+        if (_busy) const LinearProgressIndicator(minHeight: 2),
+        Expanded(child: _body(scroll)),
+      ]),
+    );
+  }
+
+  Widget _body(ScrollController scroll) {
+    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_error != null) return _message(Icons.error_outline_rounded, _error!, AppColors.danger);
+    if (_hardcore) return _message(Icons.local_fire_department_rounded, 'Mode hardcore RetroAchievements actif : RetroArch interdit les codes de triche.', AppColors.danger);
+
+    // Pas encore de fichier de codes pour ce jeu
+    if (!_hasFile) {
+      if (_installedThisSession) {
+        return _relaunchPrompt();
+      }
+      if (_candidates.isEmpty) return _message(Icons.search_off_rounded, 'Aucun code trouvé pour ce jeu dans /userdata/cheats/cht. Télécharge la base de codes depuis RetroArch (menu > Mise à jour en ligne > Mettre à jour les codes de triche).', AppColors.textMuted);
+      return ListView(
+        controller: scroll,
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+        children: [
+          const Text('Codes trouvés dans la base. Choisis le fichier qui correspond à ton jeu : il sera chargé par RetroArch au prochain lancement (tous les codes désactivés).',
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 13, height: 1.4)),
+          const SizedBox(height: 10),
+          for (final c in _candidates)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Material(
+                color: AppColors.surface,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  side: const BorderSide(color: AppColors.border),
+                ),
+                child: ListTile(
+                  dense: true,
+                  title: Text(c['name'].toString().replaceAll('.cht', ''),
+                      style: const TextStyle(color: AppColors.text, fontSize: 13.5, fontWeight: FontWeight.w600)),
+                  subtitle: Text(c['folder'].toString(),
+                      style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5)),
+                  trailing: const Icon(Icons.download_rounded, color: Colors.greenAccent),
+                  onTap: _busy ? null : () => _install(c),
+                ),
+              ),
+            ),
+        ],
+      );
+    }
+
+    if (_cheats.isEmpty) return _message(Icons.search_off_rounded, 'Le fichier de codes de ce jeu est vide.', AppColors.textMuted);
+    if (_ra != _RaState.ready) {
+      return _raNotReady(_ra, () async {
+        setState(() => _busy = true);
+        await _enableRaCommands(widget.ssh);
+        if (mounted) setState(() { _busy = false; _ra = _RaState.needRestart; });
+      }, _busy);
+    }
+    final on = _cheatOn[_session] ?? const [];
+    return ListView(
+      controller: scroll,
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+      children: [
+        const Text('Chaque code s\'active ou se désactive tout de suite dans le jeu (un message s\'affiche sur la TV). Si tu changes les codes depuis le menu de RetroArch, la liste ici peut se décaler.',
+            style: TextStyle(color: AppColors.textMuted, fontSize: 12, height: 1.35)),
+        const SizedBox(height: 8),
+        for (var i = 0; i < _cheats.length; i++)
+          SwitchListTile(
+            dense: true,
+            value: i < on.length && on[i],
+            onChanged: _busy ? null : (_) => _toggle(i),
+            title: Text(_cheats[i]['desc'].toString(),
+                style: const TextStyle(color: AppColors.text, fontSize: 13.5)),
+          ),
+      ],
+    );
+  }
+
+  Widget _relaunchPrompt() => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(Icons.restart_alt_rounded, size: 40, color: Colors.greenAccent),
+            const SizedBox(height: 12),
+            const Text('Les codes seront chargés au prochain lancement du jeu. Relancer maintenant ? La progression non sauvegardée sera perdue.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 13.5, height: 1.4)),
+            const SizedBox(height: 14),
+            ElevatedButton.icon(
+              onPressed: _busy ? null : _relaunch,
+              icon: const Icon(Icons.restart_alt_rounded, size: 18),
+              label: const Text('Relancer le jeu'),
+            ),
+          ]),
+        ),
+      );
+}
+
+/// Script Batocera : type de shader attendu par le pilote vidéo, shader en
+/// cours (option --set-shader du processus) et liste des préréglages.
+const _shadersScript = r'''
+import os, re, json, glob
+drv = ''
+try:
+    for l in open('/userdata/system/configs/retroarch/retroarchcustom.cfg', encoding='utf-8', errors='replace'):
+        m = re.match(r'\s*video_driver\s*=\s*"?(\w+)', l)
+        if m:
+            drv = m.group(1)
+except Exception:
+    pass
+ext = '.slangp' if drv in ('glcore', 'vulkan') else '.glslp'
+cur = ''
+try:
+    pid = os.popen('pidof retroarch').read().split()[0]
+    args = open('/proc/%s/cmdline' % pid, 'rb').read().decode('utf-8', 'replace').split('\0')
+    if '--set-shader' in args:
+        cur = args[args.index('--set-shader') + 1]
+except Exception:
+    pass
+items = []
+for root, label in (('/userdata/shaders', 'user'), ('/usr/share/batocera/shaders', 'batocera')):
+    for f in glob.glob(os.path.join(root, '**', '*' + ext), recursive=True):
+        rel = os.path.relpath(f, root)
+        if rel.count(os.sep) > 3:
+            continue
+        items.append({'path': f, 'rel': rel[:-len(ext)], 'src': label})
+items.sort(key=lambda x: (x['src'] != 'user', x['rel'].lower()))
+print(json.dumps({'driver': drv, 'ext': ext, 'current': cur, 'items': items[:1500]}))
+''';
+
+class RunningShadersSheet extends StatefulWidget {
+  final SshService ssh;
+  final String gameName;
+  const RunningShadersSheet({super.key, required this.ssh, required this.gameName});
+
+  static Future<void> show(BuildContext context, {required SshService ssh, required String gameName}) {
+    return showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      builder: (_) => RunningShadersSheet(ssh: ssh, gameName: gameName),
+    );
+  }
+
+  @override
+  State<RunningShadersSheet> createState() => _RunningShadersSheetState();
+}
+
+/// Shader choisi depuis l'appli, par lancement de RetroArch (PID)
+final Map<String, String> _shaderChosen = {};
+
+class _RunningShadersSheetState extends State<RunningShadersSheet> {
+  bool _loading = true;
+  bool _busy = false;
+  String? _error;
+  _RaState _ra = _RaState.unsupported;
+  String _session = '';
+  String _current = '';
+  List<Map<String, dynamic>> _items = [];
+  String _query = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      _ra = await _raCommandsState(widget.ssh);
+      _session = (await _run(widget.ssh, 'pidof retroarch 2>/dev/null')).trim();
+      final out = await _run(widget.ssh, _pyRun(_shadersScript, const []));
+      final data = jsonDecode(out.substring(out.indexOf('{'))) as Map<String, dynamic>;
+      _items = (data['items'] as List).cast<Map<String, dynamic>>();
+      _current = _shaderChosen[_session] ?? (data['current'] ?? '').toString();
+    } catch (_) {
+      _error = 'Impossible de lire les shaders.';
+    }
+    if (mounted) setState(() => _loading = false);
+  }
+
+  Future<void> _set(String path) async {
+    setState(() => _busy = true);
+    try {
+      await _raBatch(widget.ssh, ['SET_SHADER $path']);
+      _shaderChosen[_session] = path;
+      _current = path;
+    } catch (_) {}
+    if (mounted) setState(() => _busy = false);
+  }
+
+  Future<void> _toggle() async {
+    setState(() => _busy = true);
+    try {
+      await _raBatch(widget.ssh, const ['SHADER_TOGGLE']);
+    } catch (_) {}
+    if (mounted) setState(() => _busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.85,
+      minChildSize: 0.4,
+      maxChildSize: 0.95,
+      builder: (ctx, scroll) => Column(children: [
+        _SheetHeader(
+          icon: Icons.tv_rounded,
+          color: Colors.purpleAccent,
+          title: 'Shaders',
+          subtitle: widget.gameName,
+          actions: [
+            IconButton(
+              onPressed: _loading ? null : _load,
+              icon: const Icon(Icons.refresh_rounded, size: 20, color: AppColors.textMuted),
+            ),
+          ],
+        ),
+        if (_busy) const LinearProgressIndicator(minHeight: 2),
+        Expanded(child: _body(scroll)),
+      ]),
+    );
+  }
+
+  Widget _body(ScrollController scroll) {
+    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_error != null) return _message(Icons.error_outline_rounded, _error!, AppColors.danger);
+    if (_ra != _RaState.ready) {
+      return _raNotReady(_ra, () async {
+        setState(() => _busy = true);
+        await _enableRaCommands(widget.ssh);
+        if (mounted) setState(() { _busy = false; _ra = _RaState.needRestart; });
+      }, _busy);
+    }
+    final q = _query.toLowerCase();
+    final shown = q.isEmpty
+        ? _items
+        : _items.where((i) => i['rel'].toString().toLowerCase().contains(q)).toList();
+    final accent = Theme.of(context).colorScheme.primary;
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+        child: Row(children: [
+          Expanded(
+            child: TextField(
+              onChanged: (v) => setState(() => _query = v),
+              style: const TextStyle(color: AppColors.text, fontSize: 14),
+              decoration: const InputDecoration(
+                hintText: 'Rechercher (crt, sharp, lcd…)',
+                prefixIcon: Icon(Icons.search_rounded, size: 18),
+                isDense: true,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          OutlinedButton(
+            onPressed: _busy ? null : _toggle,
+            child: const Text('Activer / couper'),
+          ),
+        ]),
+      ),
+      const Padding(
+        padding: EdgeInsets.fromLTRB(16, 4, 16, 4),
+        child: Text('Appliqué tout de suite, pour cette partie seulement : au prochain lancement, le shader réglé dans Batocera revient.',
+            style: TextStyle(color: AppColors.textMuted, fontSize: 11.5, height: 1.35)),
+      ),
+      Expanded(
+        child: shown.isEmpty
+            ? _message(Icons.search_off_rounded, 'Aucun shader trouvé.', AppColors.textMuted)
+            : ListView.builder(
+                controller: scroll,
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
+                itemCount: shown.length,
+                itemBuilder: (_, i) {
+                  final it = shown[i];
+                  final path = it['path'].toString();
+                  final selected = path == _current;
+                  final rel = it['rel'].toString();
+                  final slash = rel.lastIndexOf('/');
+                  return ListTile(
+                    dense: true,
+                    selected: selected,
+                    selectedTileColor: accent.withValues(alpha: 0.10),
+                    leading: Icon(selected ? Icons.check_circle_rounded : Icons.blur_on_rounded,
+                        size: 20, color: selected ? accent : AppColors.textMuted),
+                    title: Text(slash >= 0 ? rel.substring(slash + 1) : rel,
+                        style: TextStyle(
+                            color: selected ? accent : AppColors.text,
+                            fontSize: 13.5,
+                            fontWeight: selected ? FontWeight.w700 : FontWeight.w500)),
+                    subtitle: Text(
+                        '${slash >= 0 ? rel.substring(0, slash) : ''}${it['src'] == 'user' ? '  · perso' : ''}',
+                        style: const TextStyle(color: AppColors.textMuted, fontSize: 11)),
+                    onTap: _busy ? null : () => _set(path),
+                  );
+                },
+              ),
+      ),
+    ]);
+  }
+}

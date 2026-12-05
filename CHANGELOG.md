@@ -4,6 +4,15 @@ Historique complet des versions depuis la création du projet.
 
 ---
 
+## v3.25.0+55 — Décembre 2026
+
+### ✨ Nouveautés (Jeu en cours, jeux RetroArch)
+- **Codes de triche** : liste des codes du jeu, chacun activable / désactivable en direct. Si le jeu n'a pas encore de codes, l'appli cherche dans la base `/userdata/cheats/cht`, prépare le fichier du jeu (tous les codes désactivés) et propose de relancer le jeu pour le charger. Refusé en mode hardcore
+- **Shaders** : liste des shaders Batocera et perso compatibles avec le pilote vidéo, recherche, application immédiate pour la partie en cours, bouton activer / couper
+- Les deux passent par les commandes réseau de RetroArch (bouton « Activer » si besoin, comme pour les sauvegardes d'état)
+
+---
+
 ## v3.24.0+54 — Décembre 2026
 
 ### ✨ Nouveauté
