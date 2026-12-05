@@ -14,8 +14,9 @@ import '../theme/app_theme.dart';
 // Source 1 : l'API d'EmulationStation (/runningGame/achievements et
 // /runningGame/savestates, ajoutées à ES fin novembre 2026).
 // Source 2 (ES plus ancien) :
-//   - succès : API web officielle RetroAchievements, avec la clé API perso
-//     de l'utilisateur (retroachievements.org > Paramètres) ;
+//   - succès : RetroAchievements directement, avec le jeton de connexion que
+//     Batocera garde dans batocera.conf (global.retroachievements.token) ;
+//     à défaut, l'API web avec la clé API perso de l'utilisateur ;
 //   - sauvegardes : lecture des fichiers RetroArch dans /userdata/saves,
 //     en lecture seule (le chargement demande l'API d'ES).
 // ═══════════════════════════════════════════════════════════════════════════
@@ -82,7 +83,7 @@ class RaAchievement {
 class RaProgress {
   final List<RaAchievement> achievements; // débloqués d'abord
   final bool hardcore;
-  final String source; // 'es' ou 'web'
+  final String source; // 'es', 'token' ou 'web'
   const RaProgress(this.achievements, this.hardcore, this.source);
   int get total => achievements.length;
   int get won => achievements.where((a) => a.earned).length;
@@ -101,6 +102,7 @@ class _RaResult {
 Future<_RaResult> _loadAchievements(SshService ssh, int cheevosId) async {
   final conf = await _batoceraConf(ssh, [
     'global.retroachievements.username',
+    'global.retroachievements.token',
     'global.retroachievements.hardcore',
   ]);
   final hardcore = conf['global.retroachievements.hardcore'] == '1';
@@ -130,8 +132,22 @@ Future<_RaResult> _loadAchievements(SshService ssh, int cheevosId) async {
     }
   } catch (_) {}
 
-  // 2. API web RetroAchievements
   final user = conf['global.retroachievements.username'] ?? '';
+  final token = conf['global.retroachievements.token'] ?? '';
+
+  // 2. Jeton de connexion enregistré par Batocera (rien à saisir) : même
+  //    accès que RetroArch (dorequest.php, liste des succès + déblocages)
+  if (user.isNotEmpty && token.isNotEmpty) {
+    try {
+      return _RaResult(progress: await _fromToken(user, token, cheevosId, hardcore));
+    } on TimeoutException {
+      return const _RaResult(error: 'RetroAchievements is not responding (no internet?).');
+    } catch (_) {
+      // jeton expiré / refusé : on tente la clé API web si elle existe
+    }
+  }
+
+  // 3. API web RetroAchievements (clé API perso)
   final prefs = await SharedPreferences.getInstance();
   final key = prefs.getString(_kRaKeyPref) ?? '';
   if (user.isEmpty) return const _RaResult(error: 'No RetroAchievements account is set up on Batocera (Game settings > RetroAchievements).');
@@ -185,6 +201,60 @@ Future<_RaResult> _loadAchievements(SshService ssh, int cheevosId) async {
   } finally {
     client.close();
   }
+}
+
+/// Requête dorequest.php (comme RetroArch) avec le jeton de Batocera.
+Future<Map<String, dynamic>> _doRequest(Map<String, String> params) async {
+  final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
+  try {
+    final req = await client.postUrl(Uri.https('retroachievements.org', '/dorequest.php'));
+    req.headers.set('User-Agent', 'foclabroc-remote');
+    req.headers.contentType = ContentType('application', 'x-www-form-urlencoded', charset: 'utf-8');
+    req.write(Uri(queryParameters: params).query);
+    final resp = await req.close().timeout(const Duration(seconds: 12));
+    final body = await resp.transform(utf8.decoder).join();
+    final data = jsonDecode(body) as Map<String, dynamic>;
+    if (data['Success'] != true) throw Exception(data['Error'] ?? 'HTTP ${resp.statusCode}');
+    return data;
+  } finally {
+    client.close();
+  }
+}
+
+Future<RaProgress> _fromToken(String user, String token, int gameId, bool hardcore) async {
+  final base = {'u': user, 't': token, 'g': '$gameId'};
+  final results = await Future.wait([
+    _doRequest({'r': 'patch', ...base}),
+    _doRequest({'r': 'unlocks', ...base, 'h': '1'}),
+    _doRequest({'r': 'unlocks', ...base, 'h': '0'}),
+  ]);
+  Set<int> ids(Map<String, dynamic> d) =>
+      ((d['UserUnlocks'] as List?) ?? const []).map((e) => int.tryParse('$e') ?? 0).toSet();
+  final hcUnlocks = ids(results[1]);
+  final scUnlocks = ids(results[2]);
+  final patch = (results[0]['PatchData'] as Map<String, dynamic>?) ?? const {};
+  final list = ((patch['Achievements'] as List?) ?? const [])
+      .cast<Map<String, dynamic>>()
+      // Flags 3 = succès officiels (5 = non officiels, ignorés comme sur le site)
+      .where((a) => '${a['Flags']}' == '3')
+      .map((a) {
+    final id = int.tryParse('${a['ID']}') ?? 0;
+    // en hardcore, les succès obtenus en mode normal ne comptent pas (comme ES)
+    final earned = hcUnlocks.contains(id) || (!hardcore && scUnlocks.contains(id));
+    final badge = (a['BadgeName'] ?? '').toString();
+    return RaAchievement(
+      title: (a['Title'] ?? '').toString().trim(),
+      description: (a['Description'] ?? '').toString().trim(),
+      points: int.tryParse('${a['Points']}') ?? 0,
+      badgeUrl: badge.isEmpty
+          ? ''
+          : 'https://media.retroachievements.org/Badge/$badge${earned ? '' : '_lock'}.png',
+      earned: earned,
+    );
+  }).toList();
+  // débloqués d'abord, ordre d'origine conservé
+  final sorted = [...list.where((a) => a.earned), ...list.where((a) => !a.earned)];
+  return RaProgress(sorted, hardcore, 'token');
 }
 
 /// Feuille « Succès » du jeu en cours.
