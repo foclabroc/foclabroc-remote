@@ -396,38 +396,60 @@ class _RunningGameScreenState extends State<RunningGameScreen> {
   }
 
   Future<void> _stopGame(AppState state) async {
-    final confirmed = await showDialog<bool>(
+    // 'stop' = arrêter le jeu ; 'off' = arrêter le jeu puis éteindre Batocera
+    final choice = await showDialog<String>(
       context: context,
       useRootNavigator: true,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
         title: const Text('Stop the game?'),
         content: const Text('The running game will be closed.'),
+        actionsOverflowDirection: VerticalDirection.up,
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(ctx, rootNavigator: true).pop(false),
+            onPressed: () => Navigator.of(ctx, rootNavigator: true).pop(),
             child: const Text('Cancel'),
           ),
+          OutlinedButton.icon(
+            onPressed: () => Navigator.of(ctx, rootNavigator: true).pop('off'),
+            icon: const Icon(Icons.power_settings_new_rounded, size: 16),
+            label: const Text('Stop and shut down Batocera'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.danger,
+              side: const BorderSide(color: AppColors.danger),
+            ),
+          ),
           ElevatedButton(
-            onPressed: () => Navigator.of(ctx, rootNavigator: true).pop(true),
+            onPressed: () => Navigator.of(ctx, rootNavigator: true).pop('stop'),
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
             child: const Text('Stop'),
           ),
         ],
       ),
     );
-    if (confirmed == true) {
-      // Arrêt propre via hotkeygen (fonctionne pour tous les émulateurs dont Switch)
-      await state.ssh.execute('hotkeygen --send exit');
-      await Future.delayed(const Duration(seconds: 3));
-      // Si le jeu tourne encore, force kill via l'API ES
-      final stillRunning = await _execDirect('curl -s http://127.0.0.1:1234/runningGame 2>/dev/null');
-      if (stillRunning.isNotEmpty && stillRunning != 'null') {
-        await state.ssh.execute('curl -s http://127.0.0.1:1234/emukill');
-        await Future.delayed(const Duration(seconds: 2));
-      }
-      await _fetchGameInfo();
+    if (choice == null) return;
+    // Arrêt propre via hotkeygen (fonctionne pour tous les émulateurs dont Switch)
+    // → l'émulateur sauvegarde comme avec la touche de sortie
+    await state.ssh.execute('hotkeygen --send exit');
+    await Future.delayed(const Duration(seconds: 3));
+    // Si le jeu tourne encore, force kill via l'API ES
+    final stillRunning = await _execDirect('curl -s http://127.0.0.1:1234/runningGame 2>/dev/null');
+    if (stillRunning.isNotEmpty && stillRunning != 'null' && !stillRunning.contains('"msg"')) {
+      await state.ssh.execute('curl -s http://127.0.0.1:1234/emukill');
+      await Future.delayed(const Duration(seconds: 2));
     }
+    if (choice == 'off') {
+      // Extinction propre (comme le bouton Éteindre de l'onglet Système)
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Game stopped, Batocera is shutting down…')));
+      }
+      try {
+        await state.ssh.execute('batocera-es-swissknife --shutdown');
+      } catch (_) {}
+      await state.disconnect();
+      return;
+    }
+    await _fetchGameInfo();
   }
 
   // ─── Capture vidéo 30s avec déplacement vers dossier vidéos du système ────

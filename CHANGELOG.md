@@ -6,6 +6,9 @@ Historique complet des versions depuis la création du projet.
 
 ## v3.24.0+54 — Décembre 2026
 
+### ✨ Nouveauté
+- **Jeu en cours** : le bouton Arrêter propose aussi « Arrêter et éteindre Batocera » : le jeu est fermé proprement (sortie normale, puis arrêt forcé si besoin), puis Batocera s'éteint comme avec le bouton Éteindre de l'onglet Système
+
 ### 🐛 Corrections
 - **Jeu en cours** : le bouton Manuel n'est allumé que si le fichier du manuel existe vraiment (avant : allumé dès que la balise était remplie, même fichier supprimé)
 - **Médias (Jeu en cours et fiche du jeu)** : vérification commune et plus stricte (statut HTTP 200 + taille > 0, ou fichier non vide) pour manuel, carte et vidéo
