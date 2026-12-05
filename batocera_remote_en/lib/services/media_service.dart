@@ -25,6 +25,20 @@ class MediaService {
 
   String _shQ(String s) => "'${s.replaceAll("'", "'\\''")}'";
 
+  // gamelist.xml stocke les caractères spéciaux échappés (« Mario & Luigi »
+  // y est écrit « Mario &amp; Luigi ») : on cherche les deux formes et on
+  // décode les valeurs lues.
+  static String _xmlEsc(String s) => s
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;');
+  static String _xmlUnesc(String s) => s
+      .replaceAll('&lt;', '<')
+      .replaceAll('&gt;', '>')
+      .replaceAll('&quot;', '"')
+      .replaceAll('&apos;', "'")
+      .replaceAll('&amp;', '&');
+
   Future<String> _execDirect(String cmd) async {
     try {
       final session = await ssh.client!.execute(cmd);
@@ -45,7 +59,7 @@ class MediaService {
     for (final line in raw.split('\n')) {
       final m = RegExp('<$tag>([^<]+)</$tag>').firstMatch(line);
       if (m == null) continue;
-      var p = m.group(1)!.trim();
+      var p = _xmlUnesc(m.group(1)!.trim());
       if (p.startsWith('./')) p = p.substring(2);
       final idx = p.lastIndexOf('/');
       if (idx > 0) return p.substring(0, idx);
@@ -93,16 +107,17 @@ class MediaService {
     final gamelist = '/userdata/roms/$systemName/gamelist.xml';
     final romBase = romPath.split('/').last;
     final needle = '$romBase</path>';
+    final needleEsc = '${_xmlEsc(romBase)}</path>';
 
     final cmd =
-        'grep -F -A 50 -- ${_shQ(needle)} ${_shQ(gamelist)} 2>/dev/null '
+        'grep -F -A 50 -e ${_shQ(needle)} -e ${_shQ(needleEsc)} ${_shQ(gamelist)} 2>/dev/null '
         r'| sed -n ' "'1,/<\\/game>/p'" ' '
         '| grep -oE ${_shQ('<$tag>[^<]+</$tag>')} '
         '| head -1 '
         "| sed -E 's|<$tag>||;s|</$tag>||'";
 
     final out = await _execDirect(cmd);
-    return out.trim().isEmpty ? null : out.trim();
+    return out.trim().isEmpty ? null : _xmlUnesc(out.trim());
   }
 
   /// Crée le dossier distant si besoin (mkdir -p).

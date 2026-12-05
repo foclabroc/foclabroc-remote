@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/app_state.dart';
@@ -175,7 +176,7 @@ class _Nes3dInstallScreenState extends State<_Nes3dInstallScreen> {
       final session = await state.ssh.client!.execute(cmd);
       final bytes = await session.stdout.fold<List<int>>([], (a, b) => a..addAll(b));
       await session.done;
-      return String.fromCharCodes(bytes).trim();
+      return utf8.decode(bytes, allowMalformed: true).trim();
     } catch (_) {
       return '';
     }
@@ -540,7 +541,7 @@ class _KodiInstallScreenState extends State<_KodiInstallScreen> {
       final bytes =
           await session.stdout.fold<List<int>>([], (a, b) => a..addAll(b));
       await session.done;
-      return String.fromCharCodes(bytes).trim();
+      return utf8.decode(bytes, allowMalformed: true).trim();
     } catch (_) {
       return '';
     }
@@ -885,7 +886,7 @@ class _MusicPackInstallScreenState extends State<_MusicPackInstallScreen> {
       final bytes =
           await session.stdout.fold<List<int>>([], (a, b) => a..addAll(b));
       await session.done;
-      return String.fromCharCodes(bytes).trim();
+      return utf8.decode(bytes, allowMalformed: true).trim();
     } catch (_) {
       return '';
     }
@@ -1246,7 +1247,7 @@ class _WindowsGamesScreenState extends State<_WindowsGamesScreen> {
       final session = await state.ssh.client!.execute(cmd);
       final bytes = await session.stdout.fold<List<int>>([], (a, b) => a..addAll(b));
       await session.done;
-      return String.fromCharCodes(bytes).trim();
+      return utf8.decode(bytes, allowMalformed: true).trim();
     } catch (_) { return ''; }
   }
 
@@ -1636,7 +1637,7 @@ class _YoutubeTvInstallScreenState extends State<_YoutubeTvInstallScreen> {
       final session = await state.ssh.client!.execute(cmd);
       final bytes = await session.stdout.fold<List<int>>([], (a, b) => a..addAll(b));
       await session.done;
-      return String.fromCharCodes(bytes).trim();
+      return utf8.decode(bytes, allowMalformed: true).trim();
     } catch (_) { return ''; }
   }
 
@@ -1990,7 +1991,7 @@ class _FoclabrocToolboxInstallScreenState extends State<_FoclabrocToolboxInstall
       final session = await state.ssh.client!.execute(cmd);
       final bytes = await session.stdout.fold<List<int>>([], (a, b) => a..addAll(b));
       await session.done;
-      return String.fromCharCodes(bytes).trim();
+      return utf8.decode(bytes, allowMalformed: true).trim();
     } catch (_) { return ''; }
   }
 
@@ -2282,7 +2283,7 @@ class _RgsxInstallScreenState extends State<_RgsxInstallScreen> {
       final session = await state.ssh.client!.execute(cmd);
       final bytes = await session.stdout.fold<List<int>>([], (a, b) => a..addAll(b));
       await session.done;
-      return String.fromCharCodes(bytes).trim();
+      return utf8.decode(bytes, allowMalformed: true).trim();
     } catch (_) { return ''; }
   }
 

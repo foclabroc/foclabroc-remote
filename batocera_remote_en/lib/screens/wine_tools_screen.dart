@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -182,7 +183,7 @@ class _PcConverterScreenState extends State<_PcConverterScreen> {
       final session = await state.ssh.client!.execute(cmd);
       final bytes = await session.stdout.fold<List<int>>([], (a, b) => a..addAll(b));
       await session.done;
-      return String.fromCharCodes(bytes).trim();
+      return utf8.decode(bytes, allowMalformed: true).trim();
     } catch (_) { return ''; }
   }
   // Lance une commande longue en background et poll la taille + log toutes les secondes
@@ -193,7 +194,7 @@ class _PcConverterScreenState extends State<_PcConverterScreen> {
       final buffer = StringBuffer();
       String pending = '';
       await for (final chunk in session.stdout) {
-        final text = String.fromCharCodes(chunk);
+        final text = utf8.decode(chunk, allowMalformed: true);
         buffer.write(text);
         pending += text;
         final lines = pending.split('\n');
@@ -293,7 +294,14 @@ class _PcConverterScreenState extends State<_PcConverterScreen> {
     _appendLog('⏳ Copying Wine data...');
     _appendLog('\$ cp -a "$_selectedWine"/. "$_selectedPc"/');
     setState(() => _step = 'Copying...');
-    await _exec('cp -a "$_selectedWine"/. "$_selectedPc"/');
+    // La bouteille n'est supprimée QUE si la copie a réussi (avant : supprimée
+    // même si la copie échouait → données et sauvegardes perdues)
+    final copied = await _exec('cp -a "$_selectedWine"/. "$_selectedPc"/ && echo __OK__');
+    if (!copied.contains('__OK__')) {
+      _appendLog('❌ Copy failed: the Wine bottle has been kept, nothing was deleted.');
+      setState(() { _converting = false; _step = 'Copy failed'; });
+      return;
+    }
     _appendLog('✅ Copy complete.');
 
     _appendLog('🗑️ Deleting Wine bottle...');
@@ -659,7 +667,7 @@ class _DecompressorScreenState extends State<_DecompressorScreen> {
       final session = await state.ssh.client!.execute(cmd);
       final bytes = await session.stdout.fold<List<int>>([], (a, b) => a..addAll(b));
       await session.done;
-      return String.fromCharCodes(bytes).trim();
+      return utf8.decode(bytes, allowMalformed: true).trim();
     } catch (_) { return ''; }
   }
   // Lance une commande longue en background et poll la taille + log toutes les secondes
@@ -738,6 +746,33 @@ class _DecompressorScreenState extends State<_DecompressorScreen> {
         .replaceAll(RegExp(r'\.(wtgz|WTGZ|wsquashfs|WSQUASHFS)$', caseSensitive: false), '');
     final finalDir = '/userdata/roms/windows/$baseName.wine';
 
+    // Un dossier du même nom serait effacé sans prévenir (sauvegardes comprises)
+    final already = await _exec('[ -d "$finalDir" ] && echo yes || echo no');
+    if (already.trim() == 'yes') {
+      if (!mounted) return;
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          backgroundColor: AppColors.surface,
+          title: const Text('Folder already exists'),
+          content: Text('This folder already exists and will be replaced (including game saves):\n$finalDir',
+              style: const TextStyle(fontSize: 12, color: Colors.white70)),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
+              child: const Text('Replace'),
+            ),
+          ],
+        ),
+      );
+      if (ok != true) {
+        if (mounted) setState(() => _processing = false);
+        return;
+      }
+    }
+
     _appendLog('🗑️ Removing existing folder...');
     setState(() => _step = 'Preparing...');
     await _exec('rm -rf "$finalDir" && mkdir -p "$finalDir"');
@@ -747,9 +782,11 @@ class _DecompressorScreenState extends State<_DecompressorScreen> {
       _appendLog('\$ tar -xzf "$_selected" -C "$finalDir"');
       setState(() { _step = 'Decompressing TGZ...'; _progress = 0; });
       _startProgress(finalDir);
-      final result = await _exec('tar -xzf "$_selected" -C "$finalDir" 2>&1');
+      // __OK__ = code de retour 0 (avant : seul le mot « error » était cherché,
+      // un disque plein passait pour un succès)
+      final result = await _exec('tar -xzf "$_selected" -C "$finalDir" 2>&1 && echo __OK__');
       _stopProgress();
-      if (result.toLowerCase().contains('error') || result.toLowerCase().contains('erreur')) {
+      if (!result.contains('__OK__')) {
         _appendLog('❌ Error: $result');
         setState(() { _processing = false; _step = ''; });
         return;
@@ -759,9 +796,9 @@ class _DecompressorScreenState extends State<_DecompressorScreen> {
       _appendLog('\$ unsquashfs -d "$finalDir" "$_selected"');
       setState(() { _step = 'Decompressing SquashFS...'; _progress = 0; });
       _startProgress(finalDir);
-      final result = await _exec('unsquashfs -d "$finalDir" "$_selected" 2>&1');
+      final result = await _exec('unsquashfs -d "$finalDir" "$_selected" 2>&1 && echo __OK__');
       _stopProgress();
-      if (result.toLowerCase().contains('error') || result.toLowerCase().contains('erreur')) {
+      if (!result.contains('__OK__')) {
         _appendLog('❌ Error: $result');
         setState(() { _processing = false; _step = ''; });
         return;
@@ -941,7 +978,7 @@ class _CompressorScreenState extends State<_CompressorScreen> {
       final session = await state.ssh.client!.execute(cmd);
       final bytes = await session.stdout.fold<List<int>>([], (a, b) => a..addAll(b));
       await session.done;
-      return String.fromCharCodes(bytes).trim();
+      return utf8.decode(bytes, allowMalformed: true).trim();
     } catch (_) { return ''; }
   }
   // Lance une commande longue en background et poll la taille + log toutes les secondes
@@ -952,7 +989,7 @@ class _CompressorScreenState extends State<_CompressorScreen> {
       final buffer = StringBuffer();
       String pending = '';
       await for (final chunk in session.stdout) {
-        final text = String.fromCharCodes(chunk);
+        final text = utf8.decode(chunk, allowMalformed: true);
         buffer.write(text);
         pending += text;
         final lines = pending.split('\n');
@@ -1370,7 +1407,7 @@ class _WineGeScreenState extends State<_WineGeScreen> {
       final session = await state.ssh.client!.execute(cmd);
       final bytes = await session.stdout.fold<List<int>>([], (a, b) => a..addAll(b));
       await session.done;
-      return String.fromCharCodes(bytes).trim();
+      return utf8.decode(bytes, allowMalformed: true).trim();
     } catch (_) { return ''; }
   }
 
@@ -1732,7 +1769,7 @@ class _WineVanillaScreenState extends State<_WineVanillaScreen> {
       final session = await state.ssh.client!.execute(cmd);
       final bytes = await session.stdout.fold<List<int>>([], (a, b) => a..addAll(b));
       await session.done;
-      return String.fromCharCodes(bytes).trim();
+      return utf8.decode(bytes, allowMalformed: true).trim();
     } catch (_) { return ''; }
   }
 
@@ -2033,7 +2070,7 @@ class _WineTkgScreenState extends State<_WineTkgScreen> {
       final session = await state.ssh.client!.execute(cmd);
       final bytes = await session.stdout.fold<List<int>>([], (a, b) => a..addAll(b));
       await session.done;
-      return String.fromCharCodes(bytes).trim();
+      return utf8.decode(bytes, allowMalformed: true).trim();
     } catch (_) { return ''; }
   }
 
@@ -2335,7 +2372,7 @@ class _GeProtonScreenState extends State<_GeProtonScreen> {
       final session = await state.ssh.client!.execute(cmd);
       final bytes = await session.stdout.fold<List<int>>([], (a, b) => a..addAll(b));
       await session.done;
-      return String.fromCharCodes(bytes).trim();
+      return utf8.decode(bytes, allowMalformed: true).trim();
     } catch (_) { return ''; }
   }
 
@@ -2638,7 +2675,7 @@ class _GeCustomV40ScreenState extends State<_GeCustomV40Screen> {
       final session = await state.ssh.client!.execute(cmd);
       final bytes = await session.stdout.fold<List<int>>([], (a, b) => a..addAll(b));
       await session.done;
-      return String.fromCharCodes(bytes).trim();
+      return utf8.decode(bytes, allowMalformed: true).trim();
     } catch (_) { return ''; }
   }
 
@@ -2923,7 +2960,7 @@ class _WineBottleManagerScreenState extends State<_WineBottleManagerScreen> {
       final session = await state.ssh.client!.execute(cmd);
       final bytes = await session.stdout.fold<List<int>>([], (a, b) => a..addAll(b));
       await session.done;
-      return String.fromCharCodes(bytes).trim();
+      return utf8.decode(bytes, allowMalformed: true).trim();
     } catch (_) { return ''; }
   }
 
@@ -3127,7 +3164,7 @@ class _RunnerManagerScreenState extends State<_RunnerManagerScreen> {
       final session = await state.ssh.client!.execute(cmd);
       final bytes = await session.stdout.fold<List<int>>([], (a, b) => a..addAll(b));
       await session.done;
-      return String.fromCharCodes(bytes).trim();
+      return utf8.decode(bytes, allowMalformed: true).trim();
     } catch (_) { return ''; }
   }
 
@@ -3347,7 +3384,7 @@ class _WinetricksScreenState extends State<_WinetricksScreen> {
       final session = await state.ssh.client!.execute(cmd);
       final bytes = await session.stdout.fold<List<int>>([], (a, b) => a..addAll(b));
       await session.done;
-      return String.fromCharCodes(bytes).trim();
+      return utf8.decode(bytes, allowMalformed: true).trim();
     } catch (_) { return ''; }
   }
 

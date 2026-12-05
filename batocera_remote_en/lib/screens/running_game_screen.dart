@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter_pdfview/flutter_pdfview.dart';
 import 'package:path_provider/path_provider.dart';
@@ -11,7 +12,10 @@ import '../models/app_state.dart';
 import '../theme/app_theme.dart';
 
 class RunningGameScreen extends StatefulWidget {
-  const RunningGameScreen({super.key});
+  /// Onglet visible ? Sans ça, les mesures tournaient en continu (jusqu'à une
+  /// dizaine de commandes SSH par seconde) même sur un autre onglet.
+  final ValueListenable<bool>? visible;
+  const RunningGameScreen({super.key, this.visible});
 
   @override
   State<RunningGameScreen> createState() => _RunningGameScreenState();
@@ -66,15 +70,20 @@ class _RunningGameScreenState extends State<RunningGameScreen> {
       if (mounted && context.read<AppState>().isConnected) _fetchGameInfo();
     });
     _timeRefresh = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted && context.read<AppState>().isConnected && _gameInfo.isNotEmpty) {
+      if (mounted && _shown && context.read<AppState>().isConnected && _gameInfo.isNotEmpty) {
         _fetchPlayTime();
       }
     });
     // Stats CPU/RAM toutes les 3s
     _statsRefresh = Timer.periodic(const Duration(seconds: 3), (_) {
-      if (mounted && context.read<AppState>().isConnected) _fetchStats();
+      if (mounted && _shown && context.read<AppState>().isConnected) _fetchStats();
     });
   }
+
+  /// Écran réellement à l'écran (onglet actif et appli au premier plan)
+  bool get _shown =>
+      (widget.visible?.value ?? true) &&
+      WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
 
   Future<void> _fetchStats() async {
     await Future.wait([_fetchCpuTemp(), _fetchCpuUsage(), _fetchRam()]);
@@ -148,23 +157,14 @@ class _RunningGameScreenState extends State<RunningGameScreen> {
 
   Future<void> _fetchPlayTime() async {
     try {
-      // 1. Cherche emulatorlauncher (la plupart des émulateurs)
-      String t = await _execDirect(
-        "ps -o etime= -C emulatorlauncher 2>/dev/null | head -1 | tr -d '[:blank:]'",
+      // emulatorlauncher (la plupart des émulateurs), sinon les émulateurs qui
+      // se lancent directement (Switch, PS3...). Une seule commande SSH au lieu
+      // de jusqu'à 10 à la suite chaque seconde.
+      final t = await _execDirect(
+        'for p in emulatorlauncher ryujinx yuzu suyu torzu rpcs3 xemu cemu ppsspp dolphin-emu; do '
+        "t=\$(ps -o etime= -C \$p 2>/dev/null | head -1 | tr -d '[:blank:]'); "
+        '[ -n "\$t" ] && { echo "\$t"; break; }; done',
       );
-      // 2. Si vide, cherche les émulateurs qui se lancent directement (Switch, PS3...)
-      if (t.isEmpty) {
-        const directProcs = [
-          'ryujinx', 'yuzu', 'suyu', 'torzu',
-          'rpcs3', 'xemu', 'cemu', 'ppsspp', 'dolphin-emu',
-        ];
-        for (final proc in directProcs) {
-          t = await _execDirect(
-            "ps -o etime= -C $proc 2>/dev/null | head -1 | tr -d '[:blank:]'",
-          );
-          if (t.isNotEmpty) break;
-        }
-      }
       if (mounted && t.isNotEmpty) setState(() => _playTime = t);
     } catch (_) {}
   }

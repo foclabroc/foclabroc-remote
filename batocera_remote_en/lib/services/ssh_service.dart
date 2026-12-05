@@ -41,6 +41,8 @@ class SshService {
       return true;
     } catch (e) {
       _connected = false;
+      try { _client?.close(); } catch (_) {}
+      _client = null;
       return false;
     }
   }
@@ -62,12 +64,17 @@ class SshService {
         return;
       }
       try {
-        final session = await _client!.execute('echo ok');
-        await session.done;
+        // Délai max : si le réseau tombe sans erreur, la commande ne
+        // répondrait jamais et la coupure ne serait pas détectée.
+        final session = await _client!
+            .execute('echo ok')
+            .timeout(const Duration(seconds: 10));
+        await session.done.timeout(const Duration(seconds: 10));
       } catch (_) {
         // Connexion perdue
         _connected = false;
         _keepAlive?.cancel();
+        try { _client?.close(); } catch (_) {}
       }
     });
   }
@@ -281,13 +288,22 @@ class SshService {
     if (_client == null || !_connected) {
       throw Exception('Not connected');
     }
+    // Canal SFTP et fichier fermés même en cas d'erreur (avant : 1 canal
+    // fuité à chaque appel → logos, images du jeu en cours, scraps…)
     final sftp = await _client!.sftp();
-    final file = await sftp.open(remotePath);
     final chunks = <Uint8List>[];
-    await for (final chunk in file.read()) {
-      chunks.add(chunk);
+    try {
+      final file = await sftp.open(remotePath);
+      try {
+        await for (final chunk in file.read()) {
+          chunks.add(chunk);
+        }
+      } finally {
+        try { await file.close(); } catch (_) {}
+      }
+    } finally {
+      sftp.close();
     }
-    await file.close();
     final total = chunks.fold<int>(0, (s, c) => s + c.length);
     final result = Uint8List(total);
     int offset = 0;

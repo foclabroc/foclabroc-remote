@@ -40,24 +40,26 @@ class MetadataService {
   /// Renvoie une map des balises présentes (les absentes ne sont pas dans la map).
   Future<Map<String, String>> readMetadata(String systemName, String romPath) async {
     final gamelist = '/userdata/roms/$systemName/gamelist.xml';
-    final romBase = romPath.split('/').last;
 
     const script = r'''
 import xml.etree.ElementTree as ET, sys, os, json
-gl = sys.argv[1]; rb = sys.argv[2]
+gl = sys.argv[1]; rp = sys.argv[2]; rb = os.path.basename(rp)
 tags = ['name','desc','genre','rating','releasedate','developer','publisher','players','lang','region','favorite']
 out = {}
 try:
     if os.path.exists(gl):
         t = ET.parse(gl)
-        for g in t.getroot().findall('game'):
-            p = g.find('path')
-            if p is not None and p.text and os.path.basename(p.text) == rb:
-                for tag in tags:
-                    e = g.find(tag)
-                    if e is not None and e.text is not None:
-                        out[tag] = e.text
-                break
+        # Chemin complet d'abord (jeux homonymes dans des sous-dossiers), puis nom de fichier
+        rel = os.path.normpath(os.path.relpath(rp, os.path.dirname(gl)) if rp.startswith('/') else rp)
+        games = [g for g in t.getroot().findall('game') if g.find('path') is not None and g.find('path').text]
+        target = next((g for g in games if os.path.normpath(g.find('path').text) == rel), None)
+        if target is None:
+            target = next((g for g in games if os.path.basename(g.find('path').text) == rb), None)
+        if target is not None:
+            for tag in tags:
+                e = target.find(tag)
+                if e is not None and e.text is not None:
+                    out[tag] = e.text
 except Exception:
     pass
 print(json.dumps(out))
@@ -65,7 +67,7 @@ print(json.dumps(out))
     final tmpScript = '/tmp/.batoremote_read_${DateTime.now().millisecondsSinceEpoch}.py';
     await _writeRemoteFile(tmpScript, script);
     final result = await _execDirect(
-      'python3 ${_shQ(tmpScript)} ${_shQ(gamelist)} ${_shQ(romBase)} 2>&1; rm -f ${_shQ(tmpScript)}',
+      'python3 ${_shQ(tmpScript)} ${_shQ(gamelist)} ${_shQ(romPath)} 2>&1; rm -f ${_shQ(tmpScript)}',
     );
     try {
       final data = jsonDecode(result) as Map<String, dynamic>;
@@ -118,14 +120,13 @@ except Exception as e:
   Future<bool> writeMetadata(
       String systemName, String romPath, String gameName, Map<String, String> tags) async {
     final gamelist = '/userdata/roms/$systemName/gamelist.xml';
-    final romBase = romPath.split('/').last;
     final tagsJson = jsonEncode(tags);
     // Encode tagsJson en base64 et l'embarque dans le script pour éviter tout
     // problème de quoting shell (apostrophes, parenthèses, args longs…).
     final tagsB64 = base64.encode(utf8.encode(tagsJson));
     final script = '''
 import xml.etree.ElementTree as ET, sys, os, json, base64
-gl = sys.argv[1]; rb = sys.argv[2]; gameName = sys.argv[3]
+gl = sys.argv[1]; rp = sys.argv[2]; rb = os.path.basename(rp); gameName = sys.argv[3]
 tagsJson = base64.b64decode("$tagsB64").decode("utf-8")
 try:
     tags = json.loads(tagsJson)
@@ -136,10 +137,16 @@ try:
         tree = ET.parse(gl)
         root = tree.getroot()
     target = None
-    for g in root.findall("game"):
-        p = g.find("path")
-        if p is not None and p.text and os.path.basename(p.text) == rb:
+    # Chemin complet d'abord (jeux homonymes dans des sous-dossiers), puis nom de fichier
+    rel = os.path.normpath(os.path.relpath(rp, os.path.dirname(gl)) if rp.startswith("/") else rp)
+    games = [g for g in root.findall("game") if g.find("path") is not None and g.find("path").text]
+    for g in games:
+        if os.path.normpath(g.find("path").text) == rel:
             target = g; break
+    if target is None:
+        for g in games:
+            if os.path.basename(g.find("path").text) == rb:
+                target = g; break
     if target is None:
         target = ET.SubElement(root, "game")
         pe = ET.SubElement(target, "path"); pe.text = "./" + rb
@@ -169,7 +176,7 @@ except Exception as e:
     final tmpScript = '/tmp/.batoremote_meta_${DateTime.now().millisecondsSinceEpoch}.py';
     await _writeRemoteFile(tmpScript, script);
     final result = await _execDirect(
-      'python3 ${_shQ(tmpScript)} ${_shQ(gamelist)} ${_shQ(romBase)} ${_shQ(gameName)} 2>&1; rm -f ${_shQ(tmpScript)}',
+      'python3 ${_shQ(tmpScript)} ${_shQ(gamelist)} ${_shQ(romPath)} ${_shQ(gameName)} 2>&1; rm -f ${_shQ(tmpScript)}',
     );
     return result.contains('OK');
   }

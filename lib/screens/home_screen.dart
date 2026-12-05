@@ -20,7 +20,7 @@ import 'mini_games_screen.dart';
 import 'quiz_audio_service.dart';
 import '../theme/app_theme.dart';
 
-const kAppVersion = '3.19-FR';
+const kAppVersion = '3.20-FR';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -30,6 +30,9 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   int _index = 0;
+  // Onglet « Jeu en cours » affiché ? (ses mesures CPU/RAM/temps de jeu
+  // ne tournent que s'il est visible)
+  final _runningVisible = ValueNotifier<bool>(false);
   bool _bannerDismissed = false; // bannière fermée par l'utilisateur (jusqu'à la reconnexion)
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   bool _popLock = false; // évite les doubles appels MIUI
@@ -79,6 +82,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _appState?.removeListener(_onAppStateChanged);
+    _runningVisible.dispose();
     super.dispose();
   }
 
@@ -251,7 +255,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     onGenerateRoute: (_) => MaterialPageRoute(builder: (_) => switch (index) {
       0 => const ConnectScreen(),
       1 => const VirtualPadScreen(),
-      2 => const RunningGameScreen(),
+      2 => RunningGameScreen(visible: _runningVisible),
       3 => const GamesScreen(),
       4 => const CaptureScreen(),
       5 => const SshTerminalScreen(),
@@ -276,6 +280,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final mini = _tabs.length - 1;
     if (_index == mini && i != mini) QuizAudio.musicPause();
     if (_index != mini && i == mini) QuizAudio.musicResume();
+    _runningVisible.value = i == 2;
     setState(() => _index = i);
   }
 

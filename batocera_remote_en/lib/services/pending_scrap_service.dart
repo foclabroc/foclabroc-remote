@@ -170,8 +170,11 @@ class PendingScrapService {
         if (systemName.isEmpty || romPath.isEmpty) continue;
         final ok = await _applyTagsToGamelist(systemName, romPath, gameName, tags);
         if (ok) processed++;
-        // Always remove the pending file (otherwise infinite loop)
-        await _execDirect('rm -f ${_shQ(file)}');
+        // Supprimé s'il a été appliqué, ou s'il échoue depuis plus de 3 jours
+        // (avant : supprimé même après un échec ponctuel → balises perdues).
+        final ts = DateTime.tryParse(data['timestamp'] as String? ?? '');
+        final expired = ts != null && DateTime.now().difference(ts).inDays >= 3;
+        if (ok || expired) await _execDirect('rm -f ${_shQ(file)}');
       } catch (_) {
         // Error: leave the pending file for later retry
       }
@@ -204,9 +207,11 @@ class PendingScrapService {
 
         final ok = await _applyTagsToGamelist(systemName, romPath, gameName, tags);
         if (ok) processed++;
-
-        // Always remove pending (avoid infinite retry on persistent error)
-        await _execDirect('rm -f ${_shQ(file)}');
+        // Supprimé s'il a été appliqué, ou s'il échoue depuis plus de 3 jours
+        // (avant : supprimé même après un échec ponctuel → balises perdues).
+        final ts = DateTime.tryParse(data['timestamp'] as String? ?? '');
+        final expired = ts != null && DateTime.now().difference(ts).inDays >= 3;
+        if (ok || expired) await _execDirect('rm -f ${_shQ(file)}');
       } catch (_) {
         // On error: leave the pending in place for retry
       }
@@ -220,11 +225,10 @@ class PendingScrapService {
   Future<bool> _applyTagsToGamelist(
       String systemName, String romPath, String gameName, Map<String, String> tags) async {
     final gamelist = '/userdata/roms/$systemName/gamelist.xml';
-    final romBase = romPath.split('/').last;
     final tagsJson = jsonEncode(tags);
     const script = r'''
 import xml.etree.ElementTree as ET, sys, os, json
-gl = sys.argv[1]; rb = sys.argv[2]; gameName = sys.argv[3]; tagsJson = sys.argv[4]
+gl = sys.argv[1]; rp = sys.argv[2]; rb = os.path.basename(rp); gameName = sys.argv[3]; tagsJson = sys.argv[4]
 try:
     tags = json.loads(tagsJson)
     if not os.path.exists(gl):
@@ -234,10 +238,16 @@ try:
         tree = ET.parse(gl)
         root = tree.getroot()
     target = None
-    for g in root.findall("game"):
-        p = g.find("path")
-        if p is not None and p.text and os.path.basename(p.text) == rb:
+    # Chemin complet d'abord (jeux homonymes dans des sous-dossiers), puis nom de fichier
+    rel = os.path.normpath(os.path.relpath(rp, os.path.dirname(gl)) if rp.startswith("/") else rp)
+    games = [g for g in root.findall("game") if g.find("path") is not None and g.find("path").text]
+    for g in games:
+        if os.path.normpath(g.find("path").text) == rel:
             target = g; break
+    if target is None:
+        for g in games:
+            if os.path.basename(g.find("path").text) == rb:
+                target = g; break
     if target is None:
         target = ET.SubElement(root, "game")
         pe = ET.SubElement(target, "path"); pe.text = "./" + rb
@@ -259,7 +269,7 @@ except Exception as e:
     final tmpScript = '/tmp/.batoremote_apply_${DateTime.now().millisecondsSinceEpoch}.py';
     await _writeRemoteFile(tmpScript, script);
     final result = await _execDirect(
-      'python3 ${_shQ(tmpScript)} ${_shQ(gamelist)} ${_shQ(romBase)} ${_shQ(gameName)} ${_shQ(tagsJson)} 2>&1; rm -f ${_shQ(tmpScript)}',
+      'python3 ${_shQ(tmpScript)} ${_shQ(gamelist)} ${_shQ(romPath)} ${_shQ(gameName)} ${_shQ(tagsJson)} 2>&1; rm -f ${_shQ(tmpScript)}',
     );
     return result.contains('OK');
   }

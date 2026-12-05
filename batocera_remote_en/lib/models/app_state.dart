@@ -23,6 +23,11 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   bool _loadingRoms = false;
   List<String> _recentHosts = []; // format: 'name::ip' or just 'ip'
   Timer? _watchdog; // surveille la connexion en continu
+  // Déconnexion demandée par l'utilisateur : le watchdog ne reconnecte pas.
+  bool _userDisconnected = false;
+  // Reconnexions ratées d'affilée → espacement progressif des essais.
+  int _failedReconnects = 0;
+  DateTime _nextRetry = DateTime.fromMillisecondsSinceEpoch(0);
 
   // Flag pour signaler qu'un launch de jeu est en cours via l'app.
   // Utilisé par running_game_screen pour différer la finalisation des scraps
@@ -98,11 +103,24 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     _watchdog = Timer.periodic(const Duration(seconds: 5), (_) async {
       if (_host.isEmpty) return;
       if (_status == ConnectionStatus.connecting) return; // déjà en cours
-      if (_status == ConnectionStatus.disconnected) return; // déconnexion volontaire
+      if (_userDisconnected) return; // déconnexion volontaire
+      // Échec d'une connexion manuelle (identifiants, IP) : on attend l'utilisateur
+      if (_status == ConnectionStatus.error) return;
 
-      // Si le ssh_service a perdu la connexion sans qu'app_state le sache
-      if (_status == ConnectionStatus.connected && !_ssh.isConnected) {
-        await _silentReconnect();
+      if (_status == ConnectionStatus.connected && _ssh.isConnected) {
+        _failedReconnects = 0;
+        return;
+      }
+      // Connexion perdue (ou reconnexion précédente ratée) : on réessaie,
+      // de plus en plus espacé (5 s, 10 s, 20 s puis 40 s).
+      if (DateTime.now().isBefore(_nextRetry)) return;
+      await _silentReconnect();
+      if (_status == ConnectionStatus.connected) {
+        _failedReconnects = 0;
+      } else {
+        _failedReconnects++;
+        final wait = (5 << (_failedReconnects.clamp(1, 4) - 1)).clamp(5, 60);
+        _nextRetry = DateTime.now().add(Duration(seconds: wait));
       }
     });
   }
@@ -268,6 +286,8 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     required String password,
     String name = '',
   }) async {
+    _userDisconnected = false;
+    _failedReconnects = 0;
     _host = host;
     _port = port;
     _username = username;
@@ -296,6 +316,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> disconnect() async {
+    _userDisconnected = true;
     await _ssh.disconnect();
     _status = ConnectionStatus.disconnected;
     _roms = [];

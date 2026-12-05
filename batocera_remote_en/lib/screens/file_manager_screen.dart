@@ -59,8 +59,11 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
   bool get _selectionMode => _selected.isNotEmpty;
 
   // Presse-papiers
-  List<_FileItem> _clipboard = [];
-  bool _clipboardIsCut = false;
+  // Partagé entre tous les dossiers ouverts : chaque dossier est un nouvel
+  // écran, avant le presse-papiers restait dans le dossier d'origine et on
+  // ne pouvait pas coller ailleurs.
+  static List<_FileItem> _clipboard = [];
+  static bool _clipboardIsCut = false;
 
   static const _imageExts = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp'];
   static const _videoExts = ['mp4', 'mkv', 'avi', 'mov', 'webm', 'flv', 'm4v'];
@@ -126,7 +129,7 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
     if (!state.isConnected) return;
     setState(() { _loading = true; _error = null; _selected.clear(); });
     try {
-      final raw = await state.ssh.execute('ls -lA --time-style="+%d/%m/%Y" ${_shq(path)} 2>/dev/null');
+      final raw = await state.ssh.execute('ls -lAL --time-style="+%d/%m/%Y" ${_shq(path)} 2>/dev/null');
       final items = <_FileItem>[];
       for (final line in raw.split('\n')) {
         if (line.isEmpty || line.startsWith('total')) continue;
@@ -144,12 +147,15 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
     }
   }
 
-  void _navigate(String path) {
+  Future<void> _navigate(String path) async {
     if (path == _currentPath) return;
     // Utilise Navigator.push pour que le bouton retour Android fonctionne naturellement
-    Navigator.of(context).push(MaterialPageRoute(
+    await Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => FileManagerScreen(initialPath: path),
     ));
+    // Au retour : un élément a pu être collé/déplacé depuis le sous-dossier,
+    // et le bouton Coller doit refléter le presse-papiers partagé.
+    if (mounted) _loadDir(_currentPath);
   }
 
   void _goUp() {
@@ -215,23 +221,60 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
 
   Future<void> _paste() async {
     if (_clipboard.isEmpty) return;
-    setState(() => _loading = true);
     final state = context.read<AppState>();
+    // Ignore un élément collé sur lui-même ou dans son propre sous-dossier
+    final items = _clipboard.where((i) {
+      final dest = '$_currentPath/${i.name}';
+      return dest != i.fullPath && !'$_currentPath/'.startsWith('${i.fullPath}/');
+    }).toList();
+    if (items.isEmpty) {
+      _showSnack('Nothing to paste here (same folder)', isError: true);
+      return;
+    }
+    // Éléments du même nom déjà présents ici → confirmation avant de les remplacer
+    final existing = _items.map((e) => e.name).toSet();
+    final conflicts = items.where((i) => existing.contains(i.name)).map((i) => i.name).toList();
+    if (conflicts.isNotEmpty) {
+      final ok = await showDialog<bool>(
+        context: context,
+        useRootNavigator: true,
+        builder: (ctx) => AlertDialog(
+          backgroundColor: AppColors.surface,
+          title: const Text('Replace?'),
+          content: Text('${conflicts.length} item(s) already exist here:\n${conflicts.take(5).join('\n')}${conflicts.length > 5 ? '\n…' : ''}\n\nThey will be replaced.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx, rootNavigator: true).pop(false),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.of(ctx, rootNavigator: true).pop(true),
+              style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
+              child: const Text('Replace'),
+            ),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+    }
+    setState(() => _loading = true);
     int success = 0;
-    for (final item in _clipboard) {
+    for (final item in items) {
+      final dest = '$_currentPath/${item.name}';
       try {
-        final dest = '$_currentPath/${item.name}';
-        if (_clipboardIsCut) {
-          await state.ssh.execute('mv ${_shq(item.fullPath)} ${_shq(dest)}');
-        } else {
-          await state.ssh.execute('cp -r ${_shq(item.fullPath)} ${_shq(dest)}');
-        }
-        success++;
+        // Élément existant remplacé : supprimé d'abord (sinon un dossier
+        // serait copié DANS le dossier du même nom au lieu de le remplacer)
+        final pre = existing.contains(item.name) ? 'rm -rf ${_shq(dest)} && ' : '';
+        final op = _clipboardIsCut ? 'mv' : 'cp -r';
+        // __OK__ seulement si la commande a réussi (avant : succès compté même en cas d'échec)
+        final out = await state.ssh.execute('$pre$op ${_shq(item.fullPath)} ${_shq(dest)} && echo __OK__');
+        if (out.contains('__OK__')) success++;
       } catch (_) {}
     }
-    if (_clipboardIsCut) _clipboard.clear();
+    if (_clipboardIsCut) _clipboard = [];
     await _loadDir(_currentPath);
-    _showSnack('$success item(s) pasted');
+    final failed = items.length - success;
+    _showSnack(failed == 0 ? '$success item(s) pasted' : '$success pasted, $failed failed', isError: failed > 0);
   }
 
   Future<void> _renameSelected() async {
@@ -268,14 +311,30 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
     );
     if (!mounted) return;
     if (newName != null && newName.isNotEmpty && newName != item.name) {
+      if (newName.contains('/')) {
+        _showSnack('"/" is not allowed in a name', isError: true);
+        setState(() => _selected.clear());
+        return;
+      }
+      // Jamais d'écrasement : avant, renommer vers un nom existant le remplaçait
+      if (_items.any((i) => i.name == newName)) {
+        _showSnack('"$newName" already exists here', isError: true);
+        setState(() => _selected.clear());
+        return;
+      }
       setState(() => _loading = true);
       final state = context.read<AppState>();
+      var ok = false;
       try {
-        await state.ssh.execute('mv ${_shq(item.fullPath)} ${_shq('$_currentPath/$newName')}');
+        final dest = '$_currentPath/$newName';
+        final out = await state.ssh.execute(
+            'mv -n ${_shq(item.fullPath)} ${_shq(dest)} && [ ! -e ${_shq(item.fullPath)} ] && echo __OK__');
+        ok = out.contains('__OK__');
       } catch (_) {}
       await _loadDir(_currentPath);
+      if (!ok) _showSnack('Rename failed', isError: true);
     }
-    setState(() => _selected.clear());
+    if (mounted) setState(() => _selected.clear());
   }
 
   /// Recursively lists every file in a remote folder, with its size, in a
@@ -2224,25 +2283,25 @@ class _FileItem {
     required this.isDir, required this.size, required this.date,
   });
 
+  // droits, liens, propriétaire, groupe, taille, date, puis le nom tel quel
+  // (avant : découpé sur les espaces puis recollé → « A  B » devenait « A B »)
+  static final _lsLine =
+      RegExp(r'^(\S+)\s+\S+\s+\S+\s+\S+\s+(\d+)\s+(\d{2}/\d{2}/\d{4}) (.*)$');
+
   static _FileItem? parse(String line, String parent) {
     try {
-      final parts = line.trim().split(RegExp(r'\s+'));
-      if (parts.length < 7) return null;
-      final perms = parts[0];
-      if (perms == 'total') return null;
+      final m = _lsLine.firstMatch(line);
+      if (m == null) return null;
+      final perms = m.group(1)!;
+      // ls -L : un lien est affiché avec le type de sa cible (dossier ou fichier)
       final isDir = perms.startsWith('d');
-      final isLink = perms.startsWith('l');
-      int dateIdx = -1;
-      for (int i = 0; i < parts.length; i++) {
-        if (RegExp(r'^\d{2}/\d{2}/\d{4}$').hasMatch(parts[i])) { dateIdx = i; break; }
-      }
-      if (dateIdx == -1 || dateIdx + 1 >= parts.length) return null;
-      final date = parts[dateIdx];
-      final size = _formatSize(int.tryParse(parts[dateIdx - 1]) ?? 0);
-      final namePart = parts.sublist(dateIdx + 1).join(' ');
+      final isLink = perms.startsWith('l'); // lien cassé
+      final date = m.group(3)!;
+      final size = _formatSize(int.tryParse(m.group(2)!) ?? 0);
+      final namePart = m.group(4)!;
       final name = isLink && namePart.contains(' -> ') ? namePart.split(' -> ').first : namePart;
       if (name.isEmpty || name == '.' || name == '..') return null;
-      return _FileItem(name: name, fullPath: '$parent/$name', isDir: isDir || isLink, size: size, date: date);
+      return _FileItem(name: name, fullPath: '$parent/$name', isDir: isDir, size: size, date: date);
     } catch (_) { return null; }
   }
 

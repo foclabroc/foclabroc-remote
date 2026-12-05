@@ -4,6 +4,25 @@ Historique complet des versions depuis la création du projet.
 
 ---
 
+## v3.20.0+50 — Décembre 2026
+
+### 🐛 Corrections (relecture complète du code)
+- **Fichiers** : copier / couper-coller fonctionne enfin d'un dossier à l'autre (le presse-papiers restait bloqué dans le dossier d'origine)
+- **Fichiers** : coller sur un élément du même nom demande confirmation ; renommer vers un nom existant est refusé (avant : écrasement silencieux)
+- **Fichiers** : le message « collé(s) » n'annonce plus un succès quand la copie a échoué
+- **Fichiers** : noms avec plusieurs espaces de suite correctement gérés ; un raccourci vers un fichier n'est plus pris pour un dossier
+- **Wine Tools** : la conversion Wine → PC ne supprime plus la bouteille si la copie a échoué (risque de perte des sauvegardes)
+- **Wine Tools** : décompression vérifiée par le code de retour (un disque plein passait pour un succès) ; confirmation avant d'écraser un dossier .wine existant
+- **Wine Tools / Foclabroc Tools** : les noms avec accents (« Pokémon.pc ») ne sont plus déformés, les actions dessus fonctionnent
+- **Médias** : logos et images trouvés pour les jeux avec « & » dans le nom
+- **Métadonnées / scraps** : le bon jeu est modifié quand deux jeux de sous-dossiers différents ont le même nom de fichier
+- **Scraps en attente** : plus supprimés après un échec ponctuel (réessayés, abandonnés après 3 jours)
+- **Connexion** : canaux SSH de téléchargement correctement fermés (ils s'accumulaient à chaque image chargée)
+- **Connexion** : la reconnexion automatique continue d'essayer (5 s, 10 s, 20 s puis 40 s) au lieu d'abandonner après un échec ; coupure réseau silencieuse détectée en 10 s
+- **Jeu en cours** : temps de jeu et stats CPU/RAM mesurés seulement quand l'onglet est affiché (avant : jusqu'à 10 commandes SSH par seconde en arrière-plan)
+
+---
+
 ## v3.19.0+49 — Décembre 2026
 
 ### 🎨 Nouveau look
