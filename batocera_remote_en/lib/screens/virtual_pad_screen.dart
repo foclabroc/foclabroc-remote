@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 
 import '../models/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/screen_mirror.dart';
 
 // ─────────────────────────────────────────────
 //  PYTHON SCRIPTS
@@ -297,6 +298,7 @@ class VirtualPadScreen extends StatefulWidget {
 class _VirtualPadScreenState extends State<VirtualPadScreen> {
   late final _DeviceSession _pad;
   late final _DeviceSession _kb;
+  bool _showScreen = false; // miroir de l'écran à la place du clavier
 
   @override
   void initState() {
@@ -327,7 +329,26 @@ class _VirtualPadScreenState extends State<VirtualPadScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            Expanded(flex: 5, child: _KeyboardSection(session: _kb)),
+            // Haut : clavier virtuel ou miroir de l'écran de Batocera
+            Padding(
+              padding: const EdgeInsets.fromLTRB(64, 6, 12, 0),
+              child: SegmentedButton<bool>(
+                segments: const [
+                  ButtonSegment(value: false, icon: Icon(Icons.keyboard_rounded, size: 16), label: Text('Keyboard')),
+                  ButtonSegment(value: true, icon: Icon(Icons.connected_tv_rounded, size: 16), label: Text('Screen')),
+                ],
+                selected: {_showScreen},
+                showSelectedIcon: false,
+                style: const ButtonStyle(visualDensity: VisualDensity.compact),
+                onSelectionChanged: (sel) => setState(() => _showScreen = sel.first),
+              ),
+            ),
+            Expanded(
+              flex: 5,
+              child: _showScreen
+                  ? const ScreenMirror(tabIndex: 1)
+                  : _KeyboardSection(session: _kb),
+            ),
             Container(height: 1, margin: const EdgeInsets.symmetric(horizontal: 16), color: Colors.white10),
             Expanded(flex: 6, child: _PadSection(session: _pad)),
           ],

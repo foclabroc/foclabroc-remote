@@ -4,6 +4,13 @@ Historique complet des versions depuis la création du projet.
 
 ---
 
+## v3.26.0+56 — Décembre 2026
+
+### ✨ Nouveauté
+- **Miroir de l'écran** (onglet Pad virtuel, bouton « Écran » à la place du clavier) : l'écran de Batocera s'affiche sur le téléphone en direct (1 à 8 images/s, qualité réglable, zoom au doigt), avec la manette virtuelle juste en dessous pour piloter ce qui s'affiche. Capture sans le flash de la capture d'écran (grim sous Wayland, ffmpeg sous Xorg, fbdump sinon) ; le flux s'arrête quand on quitte l'onglet
+
+---
+
 ## v3.25.0+55 — Décembre 2026
 
 ### ✨ Nouveautés (Jeu en cours, jeux RetroArch)

@@ -20,9 +20,10 @@ import 'links_screen.dart';
 import 'mini_games_screen.dart';
 import 'quiz_audio_service.dart';
 import '../theme/app_theme.dart';
+import '../models/ui_state.dart';
 import '../widgets/update_installer.dart';
 
-const kAppVersion = '3.25-FR';
+const kAppVersion = '3.26-FR';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -291,6 +292,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (_index == mini && i != mini) QuizAudio.musicPause();
     if (_index != mini && i == mini) QuizAudio.musicResume();
     _runningVisible.value = i == 2;
+    currentTabIndex.value = i;
     setState(() => _index = i);
   }
 
