@@ -7,10 +7,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_pdfview/flutter_pdfview.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../models/app_state.dart';
 import '../theme/app_theme.dart';
 import '../utils/cheevos.dart';
+import '../widgets/running_extras.dart';
 
 class RunningGameScreen extends StatefulWidget {
   /// Onglet visible ? Sans ça, les mesures tournaient en continu (jusqu'à une
@@ -350,11 +350,26 @@ class _RunningGameScreenState extends State<RunningGameScreen> {
     }
   }
 
+  // Succès du jeu en cours dans l'appli (avant : ouvrait seulement le site)
   Future<void> _openRetroAchievements() async {
-    final id = _gameInfo['cheevosId'];
-    if (id == null) return;
-    final url = Uri.parse('https://retroachievements.org/game/$id');
-    await launchUrl(url, mode: LaunchMode.externalApplication);
+    final id = cheevosIdOf(_gameInfo['cheevosId']);
+    if (id <= 0) return;
+    await RunningAchievementsSheet.show(
+      context,
+      ssh: context.read<AppState>().ssh,
+      cheevosId: id,
+      gameName: _gameInfo['name'] ?? '',
+    );
+  }
+
+  Future<void> _openSaveStates() async {
+    await RunningSaveStatesSheet.show(
+      context,
+      ssh: context.read<AppState>().ssh,
+      systemName: _gameInfo['systemName'] ?? '',
+      romPath: _gameInfo['path'] ?? '',
+      gameName: _gameInfo['name'] ?? '',
+    );
   }
 
   Future<void> _stopGame(AppState state) async {
@@ -1260,6 +1275,23 @@ print("\n")
                                     ),
                                   ),
                                 ],
+                              ),
+
+                              // ── Sauvegardes d'état du jeu en cours ────────────
+                              const SizedBox(height: 8),
+                              SizedBox(
+                                width: double.infinity,
+                                child: OutlinedButton.icon(
+                                  onPressed: _openSaveStates,
+                                  icon: const Icon(Icons.save_rounded, size: 15),
+                                  label: const Text('Sauvegardes d\'état', style: TextStyle(fontSize: 12)),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: Colors.lightBlueAccent,
+                                    side: BorderSide(color: Colors.lightBlueAccent.withValues(alpha: 0.7)),
+                                    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                  ),
+                                ),
                               ),
 
                               // ── Stats CPU / RAM ───────────────────────────

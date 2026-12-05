@@ -6,6 +6,11 @@ Historique complet des versions depuis la création du projet.
 
 ## v3.20.0+50 — Décembre 2026
 
+### ✨ Nouveautés
+- **Succès RetroAchievements dans « Jeu en cours »** : progression (débloqués / total, points, mode hardcore) et liste des succès avec leurs badges, directement dans l'appli. Source : EmulationStation s'il les fournit (versions récentes), sinon l'API web RetroAchievements avec ta clé API perso (à saisir une fois)
+- **Sauvegardes d'état du jeu en cours** : slots et sauvegarde auto avec leur capture. Toucher un slot recharge le jeu depuis cette sauvegarde si EmulationStation le permet (versions récentes) ; sinon affichage en lecture seule
+- **Mise à jour intégrée** : bouton « Installer » qui télécharge l'APK (avec progression) et ouvre l'installateur Android, sans passer par GitHub
+
 ### 🐛 Corrections (relecture complète du code)
 - **Fichiers** : copier / couper-coller fonctionne enfin d'un dossier à l'autre (le presse-papiers restait bloqué dans le dossier d'origine)
 - **Fichiers** : coller sur un élément du même nom demande confirmation ; renommer vers un nom existant est refusé (avant : écrasement silencieux)

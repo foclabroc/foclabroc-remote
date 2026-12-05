@@ -19,6 +19,7 @@ import 'links_screen.dart';
 import 'mini_games_screen.dart';
 import 'quiz_audio_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/update_installer.dart';
 
 const kAppVersion = '3.20-EN';
 
@@ -199,16 +200,22 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             onPressed: () => Navigator.of(ctx).pop(),
             child: const Text('Later'),
           ),
-          ElevatedButton.icon(
+          TextButton(
             onPressed: () {
               Navigator.of(ctx).pop();
               launchUrl(Uri.parse(info.releasePageUrl),
                   mode: LaunchMode.externalApplication);
             },
-            icon: const Icon(Icons.open_in_new_rounded, size: 16),
-            label: const Text('View release'),
-            style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.accent),
+            child: const Text('View release'),
+          ),
+          // Téléchargement + installation directement dans l'appli
+          ElevatedButton.icon(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              downloadAndInstallUpdate(context, info);
+            },
+            icon: const Icon(Icons.download_rounded, size: 16),
+            label: const Text('Install'),
           ),
         ],
       ),
