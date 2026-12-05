@@ -16,6 +16,7 @@ import '../widgets/metadata_editor_dialog.dart';
 import '../widgets/media_editor_dialog.dart';
 import '../theme/app_theme.dart';
 import '../utils/cheevos.dart';
+import '../utils/media_check.dart';
 import '../widgets/running_extras.dart';
 import '../widgets/quick_access.dart';
 
@@ -86,70 +87,17 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
   /// - route API (/systems/...) → `curl -sI` + test taille Content-Length > 0
   Future<void> _checkMediaAvailability() async {
     final game = widget.game;
-    final map    = game['map']?.toString() ?? '';
-    final manual = game['manual']?.toString() ?? '';
-    final video  = game['video']?.toString() ?? '';
-
-    // Rien à vérifier si aucun champ présent
-    if (map.isEmpty && manual.isEmpty && video.isEmpty) {
-      if (mounted) {
-        setState(() {
-        _mapAvailable = false;
-        _manualAvailable = false;
-        _videoAvailable = false;
-      });
-      }
-      return;
-    }
-
-    try {
-      final state = context.read<AppState>();
-      // Construit un script shell qui teste chaque chemin et imprime
-      // "<clé>=1" si le média existe, "<clé>=0" sinon.
-      String testCmd(String key, String path) {
-        if (path.isEmpty) return 'echo $key=0';
-        if (path.startsWith('/usr/') || path.startsWith('/userdata/')) {
-          // Fichier local : test -f + taille > 0
-          return '([ -s ${_shQ(path)} ] && echo $key=1 || echo $key=0)';
-        }
-        // Route API : HEAD, on regarde le Content-Length
-        final url = 'http://127.0.0.1:1234$path';
-        return '(len=\$(curl -sI --max-time 6 ${_shQ(url)} 2>/dev/null | '
-            'grep -i "^content-length" | tr -dc "0-9"); '
-            '[ -n "\$len" ] && [ "\$len" -gt 0 ] && echo $key=1 || echo $key=0)';
-      }
-
-      final full = '${testCmd("map", map)}; '
-          '${testCmd("manual", manual)}; '
-          '${testCmd("video", video)}';
-
-      // Exécution directe, sans l'enveloppe bash -l -c '…' de ssh.execute :
-      // les chemins sont entre apostrophes (_shQ), ce qui cassait l'enveloppe
-      // dès qu'un nom contenait un espace ou des parenthèses → boutons
-      // Manuel/Map/Vidéo grisés à tort.
-      final session = await state.ssh.client!.execute(full);
-      final outBytes = await session.stdout.fold<List<int>>([], (a, b) => a..addAll(b));
-      session.stderr.drain();
-      await session.done;
-      final out = utf8.decode(outBytes, allowMalformed: true);
-      if (!mounted) return;
-
-      bool parse(String key) => RegExp('$key=1').hasMatch(out);
-      setState(() {
-        _mapAvailable    = map.isEmpty    ? false : parse('map');
-        _manualAvailable = manual.isEmpty ? false : parse('manual');
-        _videoAvailable  = video.isEmpty  ? false : parse('video');
-      });
-    } catch (_) {
-      // En cas d'échec du check, on reste optimiste (boutons allumés selon
-      // la présence du champ) pour ne pas bloquer un média qui existe.
-      if (!mounted) return;
-      setState(() {
-        _mapAvailable    = map.isNotEmpty;
-        _manualAvailable = manual.isNotEmpty;
-        _videoAvailable  = video.isNotEmpty;
-      });
-    }
+    final res = await checkMediaAvailable(context.read<AppState>().ssh, {
+      'map': game['map']?.toString(),
+      'manual': game['manual']?.toString(),
+      'video': game['video']?.toString(),
+    });
+    if (!mounted) return;
+    setState(() {
+      _mapAvailable = res['map'];
+      _manualAvailable = res['manual'];
+      _videoAvailable = res['video'];
+    });
   }
 
   String _shQ(String s) => "'${s.replaceAll("'", "'\\''")}'";
@@ -170,7 +118,13 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
     // Charge tout en parallèle — les noms tmp sont basés sur le hash donc pas de collision
     await Future.wait([
       if (logoPath != null && logoPath.isNotEmpty)
-        _fetchCached(logoPath).then((bytes) {
+        // wheel absent (balise remplie mais fichier supprimé) → marquee
+        _fetchCached(logoPath).then((b) async {
+          if (b == null && logoPath == wheel && marquee != null && marquee.isNotEmpty) {
+            return _fetchCached(marquee);
+          }
+          return b;
+        }).then((bytes) {
           if (mounted) {
             setState(() {
             if (bytes != null) _wheelBytes = bytes;

@@ -10,6 +10,7 @@ import 'package:provider/provider.dart';
 import '../models/app_state.dart';
 import '../theme/app_theme.dart';
 import '../utils/cheevos.dart';
+import '../utils/media_check.dart';
 import '../widgets/running_extras.dart';
 
 class RunningGameScreen extends StatefulWidget {
@@ -176,11 +177,18 @@ class _RunningGameScreenState extends State<RunningGameScreen> {
       final state = context.read<AppState>();
       final url = path.startsWith('http') ? path : 'http://127.0.0.1:1234$path';
       final tmp = '/tmp/img_${DateTime.now().millisecondsSinceEpoch}';
-      await _execDirect('curl -s "$url" -o "$tmp"');
+      // -f : une erreur HTTP (404 « media not found ») ne crée pas de fichier,
+      // au lieu d'enregistrer le texte d'erreur comme une image
+      await _execDirect('rm -f "$tmp"; curl -sf "$url" -o "$tmp"');
       await Future.delayed(const Duration(milliseconds: 100));
-      final bytes = await state.ssh.downloadFile(tmp);
-      await _execDirect('rm -f "$tmp"');
-      return bytes.isNotEmpty ? bytes : null;
+      Uint8List bytes;
+      try {
+        bytes = await state.ssh.downloadFile(tmp);
+      } finally {
+        await _execDirect('rm -f "$tmp"');
+      }
+      // fichier absent (200 vide) ou trop petit pour être une image
+      return bytes.length > 64 ? bytes : null;
     } catch (_) {
       return null;
     }
@@ -200,7 +208,7 @@ class _RunningGameScreenState extends State<RunningGameScreen> {
       final info = <String, String>{};
       try {
         final json = jsonDecode(raw) as Map<String, dynamic>;
-        for (final f in ['name', 'systemName', 'emulator', 'core', 'image', 'wheel', 'marquee', 'manual', 'cheevosId', 'developer', 'players', 'rating', 'genre', 'path']) {
+        for (final f in ['name', 'systemName', 'emulator', 'core', 'image', 'thumbnail', 'wheel', 'marquee', 'manual', 'cheevosId', 'developer', 'players', 'rating', 'genre', 'path']) {
           final v = json[f];
           if (v != null && v.toString().isNotEmpty && v.toString() != 'null') {
             info[f] = v.toString();
@@ -243,6 +251,7 @@ class _RunningGameScreenState extends State<RunningGameScreen> {
         _fetchPlayTime();
         _reloadImages(info);
       }
+      _checkManual(info);
     } catch (e) {
       setState(() => _loading = false);
     }
@@ -257,38 +266,49 @@ class _RunningGameScreenState extends State<RunningGameScreen> {
       _imageTried = false;
       _wheelTried = false;
     });
+    _loadImagesWithFallback(info);
+  }
 
-    // Logo = wheel first, else marquee (depends on what the ES API returns)
-    final logoKey = info.containsKey('wheel') ? 'wheel'
-        : info.containsKey('marquee') ? 'marquee'
-        : null;
-
-    if (logoKey != null) {
-      _fetchImageDirect(info[logoKey]!).then((bytes) {
-        if (!mounted) return;
-        setState(() {
-          if (bytes != null) _wheelBytes = bytes;
-          _wheelTried = true;
-        });
-        if (info.containsKey('image')) {
-          _fetchImageDirect(info['image']!).then((bytes2) {
-            if (!mounted) return;
-            setState(() {
-              if (bytes2 != null) _imageBytes = bytes2;
-              _imageTried = true;
-            });
-          });
-        }
-      });
-    } else if (info.containsKey('image')) {
-      _fetchImageDirect(info['image']!).then((bytes) {
-        if (!mounted) return;
-        setState(() {
-          if (bytes != null) _imageBytes = bytes;
-          _imageTried = true;
-        });
-      });
+  /// Logo : wheel puis marquee ; image : image puis thumbnail. On passe à la
+  /// balise suivante quand le fichier est absent (balise remplie dans le
+  /// gamelist mais fichier supprimé), au lieu de ne rien afficher.
+  Future<void> _loadImagesWithFallback(Map<String, String> info) async {
+    final romAtStart = info['path'];
+    Future<Uint8List?> firstOf(List<String> keys) async {
+      for (final k in keys) {
+        final p = info[k];
+        if (p == null) continue;
+        final b = await _fetchImageDirect(p);
+        if (b != null) return b;
+      }
+      return null;
     }
+    final logo = await firstOf(const ['wheel', 'marquee']);
+    if (!mounted || _gameInfo['path'] != romAtStart) return;
+    setState(() { _wheelBytes = logo; _wheelTried = true; });
+    final img = await firstOf(const ['image', 'thumbnail']);
+    if (!mounted || _gameInfo['path'] != romAtStart) return;
+    setState(() { _imageBytes = img; _imageTried = true; });
+  }
+
+
+  // Manuel réellement présent (la balise peut pointer vers un fichier supprimé)
+  bool _manualAvailable = false;
+  String? _manualCheckedFor;
+
+  Future<void> _checkManual(Map<String, String> info) async {
+    final manual = info['manual'];
+    final key = '${info['path']}|$manual';
+    if (key == _manualCheckedFor) return;
+    _manualCheckedFor = key;
+    if (manual == null) {
+      if (_manualAvailable) setState(() => _manualAvailable = false);
+      return;
+    }
+    setState(() => _manualAvailable = false); // grisé pendant la vérification
+    final res = await checkMediaAvailable(context.read<AppState>().ssh, {'manual': manual});
+    if (!mounted || _manualCheckedFor != key) return;
+    setState(() => _manualAvailable = res['manual'] ?? false);
   }
 
   Future<void> _showManual() async {
@@ -964,7 +984,7 @@ print("\n")
     final state = context.watch<AppState>();
     final accent = Theme.of(context).colorScheme.primary;
     final hasGame = _gameInfo.isNotEmpty;
-    final hasManual = _gameInfo.containsKey('manual');
+    final hasManual = _gameInfo.containsKey('manual') && _manualAvailable;
     // Même règle qu'ES : identifiant > 0 (avant : présent = allumé, même « 0 »)
     final hasCheevos = cheevosIdOf(_gameInfo['cheevosId']) > 0;
 
