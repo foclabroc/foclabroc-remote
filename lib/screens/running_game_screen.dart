@@ -369,6 +369,7 @@ class _RunningGameScreenState extends State<RunningGameScreen> {
       systemName: _gameInfo['systemName'] ?? '',
       romPath: _gameInfo['path'] ?? '',
       gameName: _gameInfo['name'] ?? '',
+      emulator: _gameInfo['emulator'] ?? '',
     );
   }
 

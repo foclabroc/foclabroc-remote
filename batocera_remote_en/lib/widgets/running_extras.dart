@@ -547,14 +547,37 @@ class SaveStateItem {
   const SaveStateItem(this.slot, this.title, this.subtitle, this.image);
 }
 
+/// Comment charger une sauvegarde : API d'ES, commande RetroArch, ou pas possible.
+enum _LoadVia { es, retroarch, none }
+
+/// État des commandes réseau de RetroArch (quand ES ne sait pas charger).
+enum _RaState { ready, needEnable, needRestart, hardcore, unsupported }
+
 class _StatesResult {
   final List<SaveStateItem> items;
-  final bool canLoad; // API d'ES disponible
+  final _LoadVia via;
+  final _RaState ra;
   final String? error;
-  const _StatesResult(this.items, this.canLoad, {this.error});
+  const _StatesResult(this.items, this.via, {this.ra = _RaState.unsupported, this.error});
+  bool get canLoad => via != _LoadVia.none;
 }
 
-Future<_StatesResult> _loadStates(SshService ssh, String systemName, String romPath) async {
+/// Envoie une commande à RetroArch (UDP 55355, depuis Batocera) et renvoie sa
+/// réponse, ou « NOREPLY » si RetroArch n'écoute pas (commandes réseau coupées).
+Future<String> _raCommand(SshService ssh, String cmd) async {
+  final script = 'import socket\n'
+      's=socket.socket(socket.AF_INET,socket.SOCK_DGRAM)\n'
+      's.settimeout(1.5)\n'
+      "s.sendto(b'$cmd',('127.0.0.1',55355))\n"
+      'try:\n'
+      '    print(s.recv(512).decode())\n'
+      'except Exception:\n'
+      "    print('NOREPLY')\n";
+  return (await _run(ssh, 'python3 -c ${_shQ(script)} 2>/dev/null')).trim();
+}
+
+Future<_StatesResult> _loadStates(
+    SshService ssh, String systemName, String romPath, String emulator) async {
   // 1. API d'ES : liste + chargement
   try {
     final (code, body) = await _esCall(ssh, '/runningGame/savestates');
@@ -567,13 +590,13 @@ Future<_StatesResult> _loadStates(SshService ssh, String systemName, String romP
               (m['subtitle'] ?? '').toString(),
               (m['image'] ?? '').toString(),
             )).toList(),
-        true,
+        _LoadVia.es,
       );
     }
   } catch (_) {}
 
   // 2. ES plus ancien : fichiers RetroArch (<rom>.state, .stateN, .state.auto)
-  if (systemName.isEmpty || romPath.isEmpty) return const _StatesResult([], false);
+  if (systemName.isEmpty || romPath.isEmpty) return const _StatesResult([], _LoadVia.none);
   final file = romPath.split('/').last;
   final dot = file.lastIndexOf('.');
   final base = dot > 0 ? file.substring(0, dot) : file;
@@ -600,7 +623,30 @@ Future<_StatesResult> _loadStates(SshService ssh, String systemName, String romP
     )));
   }
   found.sort((a, b) => b.$1.compareTo(a.$1)); // plus récente d'abord
-  return _StatesResult([for (final f in found) f.$2], false);
+  final items = [for (final f in found) f.$2];
+
+  // 3. Chargement par RetroArch (commande LOAD_STATE_SLOT), possible si ses
+  //    commandes réseau sont activées (option de batocera.conf)
+  if (emulator.isNotEmpty && emulator != 'libretro') {
+    return _StatesResult(items, _LoadVia.none);
+  }
+  final conf = await _batoceraConf(ssh, [
+    'global.retroarch.network_cmd_enable',
+    'global.retroachievements',
+    'global.retroachievements.hardcore',
+  ]);
+  final reply = await _raCommand(ssh, 'GET_STATUS');
+  if (reply.startsWith('GET_STATUS')) {
+    // en hardcore, RetroArch refuse de charger une sauvegarde
+    if (conf['global.retroachievements'] == '1' && conf['global.retroachievements.hardcore'] == '1') {
+      return _StatesResult(items, _LoadVia.none, ra: _RaState.hardcore);
+    }
+    return _StatesResult(items, _LoadVia.retroarch, ra: _RaState.ready);
+  }
+  return _StatesResult(items, _LoadVia.none,
+      ra: conf['global.retroarch.network_cmd_enable'] == 'true'
+          ? _RaState.needRestart
+          : _RaState.needEnable);
 }
 
 /// Feuille « Sauvegardes d'état » du jeu en cours.
@@ -609,25 +655,28 @@ class RunningSaveStatesSheet extends StatefulWidget {
   final String systemName;
   final String romPath;
   final String gameName;
+  final String emulator;
   const RunningSaveStatesSheet({
     super.key,
     required this.ssh,
     required this.systemName,
     required this.romPath,
     required this.gameName,
+    this.emulator = '',
   });
 
   static Future<void> show(BuildContext context,
       {required SshService ssh,
       required String systemName,
       required String romPath,
-      required String gameName}) {
+      required String gameName,
+      String emulator = ''}) {
     return showModalBottomSheet<void>(
       context: context,
       useRootNavigator: true,
       isScrollControlled: true,
       builder: (_) => RunningSaveStatesSheet(
-          ssh: ssh, systemName: systemName, romPath: romPath, gameName: gameName),
+          ssh: ssh, systemName: systemName, romPath: romPath, gameName: gameName, emulator: emulator),
     );
   }
 
@@ -651,9 +700,9 @@ class _RunningSaveStatesSheetState extends State<RunningSaveStatesSheet> {
     setState(() => _loading = true);
     _StatesResult r;
     try {
-      r = await _loadStates(widget.ssh, widget.systemName, widget.romPath);
+      r = await _loadStates(widget.ssh, widget.systemName, widget.romPath, widget.emulator);
     } catch (e) {
-      r = _StatesResult(const [], false, error: '$e');
+      r = _StatesResult(const [], _LoadVia.none, error: '$e');
     }
     if (!mounted) return;
     setState(() { _result = r; _loading = false; });
@@ -666,12 +715,31 @@ class _RunningSaveStatesSheetState extends State<RunningSaveStatesSheet> {
     }
   }
 
+  Future<void> _enableRetroArchCommands() async {
+    setState(() => _busy = true);
+    try {
+      await _run(widget.ssh,
+          'batocera-settings-set global.retroarch.network_cmd_enable true 2>/dev/null || '
+          "echo 'global.retroarch.network_cmd_enable=true' >> /userdata/system/batocera.conf");
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() => _busy = false);
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Turned on. Restart the game to load save states from the app.')));
+    _load();
+  }
+
   Future<void> _loadState(SaveStateItem s) async {
+    final via = _result?.via ?? _LoadVia.none;
+    // RetroArch ne recharge que les slots numérotés (pas la sauvegarde auto)
+    if (via == _LoadVia.retroarch && s.slot < 0) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('The auto save can only be loaded when the game starts.')));
+      return;
+    }
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Load this save state?'),
-        content: Text('${s.title} · ${s.subtitle}\n\nThe game will restart from this save state. Unsaved progress will be lost.'),
+        content: Text('${s.title} · ${s.subtitle}\n\nThe game will resume from this save state. Unsaved progress will be lost.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Load')),
@@ -682,16 +750,21 @@ class _RunningSaveStatesSheetState extends State<RunningSaveStatesSheet> {
     setState(() => _busy = true);
     var success = false;
     try {
-      final (code, body) =
-          await _esCall(widget.ssh, '/runningGame/savestates/load', postBody: '${s.slot}');
-      success = code == 200 && body.contains('OK');
+      if (via == _LoadVia.es) {
+        final (code, body) =
+            await _esCall(widget.ssh, '/runningGame/savestates/load', postBody: '${s.slot}');
+        success = code == 200 && body.contains('OK');
+      } else if (via == _LoadVia.retroarch) {
+        final reply = await _raCommand(widget.ssh, 'LOAD_STATE_SLOT ${s.slot}');
+        success = reply.startsWith('LOAD_STATE_SLOT');
+      }
     } catch (_) {}
     if (!mounted) return;
     setState(() => _busy = false);
     final messenger = ScaffoldMessenger.of(context);
     if (success) Navigator.of(context).pop();
     messenger.showSnackBar(SnackBar(
-      content: Text(success ? 'The game is restarting from the save state…' : 'Could not load this save state.'),
+      content: Text(success ? 'Save state loaded.' : 'Could not load this save state.'),
       backgroundColor: success ? AppColors.surfaceHigh : AppColors.danger,
     ));
   }
@@ -727,7 +800,16 @@ class _RunningSaveStatesSheetState extends State<RunningSaveStatesSheet> {
     if (_loading) return const Center(child: CircularProgressIndicator());
     final r = _result!;
     if (r.error != null) return _message(Icons.error_outline_rounded, r.error!, AppColors.danger);
-    final notice = r.canLoad
+    final (String? noticeText, bool showEnable) = switch (r.via) {
+      _LoadVia.es || _LoadVia.retroarch => (null, false),
+      _LoadVia.none => switch (r.ra) {
+          _RaState.needEnable => ('To load a save state from the app, RetroArch must accept network commands. Turn it on once: it takes effect the next time a game starts.', true),
+          _RaState.needRestart => ('RetroArch commands are on: restart the game to load save states from the app.', false),
+          _RaState.hardcore => ('RetroAchievements hardcore mode is on: RetroArch does not allow loading a save state.', false),
+          _ => ('Read-only: this emulator cannot load a save state remotely. Load it from its menu.', false),
+        },
+    };
+    final notice = noticeText == null
         ? null
         : Container(
             margin: const EdgeInsets.only(bottom: 12),
@@ -737,13 +819,26 @@ class _RunningSaveStatesSheetState extends State<RunningSaveStatesSheet> {
               borderRadius: BorderRadius.circular(AppRadius.md),
               border: Border.all(color: Colors.lightBlueAccent.withValues(alpha: 0.3)),
             ),
-            child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Icon(Icons.info_outline_rounded, size: 18, color: Colors.lightBlueAccent),
-              SizedBox(width: 10),
-              Expanded(
-                child: Text('Read-only: loading a save state from the app needs a newer EmulationStation (late November 2026). Load it from the emulator menu.',
-                    style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5, height: 1.35)),
-              ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Icon(Icons.info_outline_rounded, size: 18, color: Colors.lightBlueAccent),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(noticeText,
+                      style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5, height: 1.35)),
+                ),
+              ]),
+              if (showEnable) ...[
+                const SizedBox(height: 10),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: ElevatedButton.icon(
+                    onPressed: _busy ? null : _enableRetroArchCommands,
+                    icon: const Icon(Icons.power_settings_new_rounded, size: 16),
+                    label: const Text('Turn on'),
+                  ),
+                ),
+              ],
             ]),
           );
     return CustomScrollView(controller: scroll, slivers: [
