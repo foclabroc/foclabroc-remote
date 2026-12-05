@@ -7,7 +7,9 @@ Historique complet des versions depuis la création du projet.
 ## v3.23.0+53 — Décembre 2026
 
 ### ✨ Amélioration
-- **Thème EmulationStation** : aperçus des thèmes tirés du catalogue Batocera (le même que l'installateur de thèmes d'ES), pour tous les thèmes installés depuis le catalogue ; l'aperçu local reste utilisé à défaut
+- **Thème EmulationStation** : deux onglets
+  - **Installés** : aperçus tirés du catalogue Batocera (le même que l'installateur de thèmes d'ES), l'aperçu local à défaut ; toucher un thème l'applique
+  - **Catalogue** : les thèmes du catalogue Batocera avec capture et auteur ; fiche avec Installer / Réinstaller / Appliquer / Supprimer. L'installation se fait comme dans ES (archive GitHub de la branche par défaut, dans `/userdata/themes`), sur Batocera en arrière-plan, avec progression ; seuls les thèmes de `/userdata/themes` peuvent être supprimés, jamais le thème actuel
 - **Historique des parties** : devient un onglet du menu latéral (section Jeux & médias, entre Bibliothèque et Capture) au lieu d'un bouton dans la Bibliothèque ; il se charge à chaque connexion
 
 ---

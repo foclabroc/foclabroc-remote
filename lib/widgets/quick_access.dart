@@ -382,6 +382,70 @@ class _ThemeSheet extends StatefulWidget {
   State<_ThemeSheet> createState() => _ThemeSheetState();
 }
 
+/// Installe un thème du catalogue comme l'installateur d'ES : archive zip de
+/// la branche par défaut du dépôt GitHub, extraite dans /userdata/themes/<dépôt>.
+/// Tourne en arrière-plan sur Batocera et écrit sa progression dans un fichier.
+const _themeInstallScript = r"""
+import os, sys, json, shutil, zipfile, urllib.request, time
+url, size_mb = sys.argv[1].rstrip('/'), float(sys.argv[2] or 0)
+P = '/tmp/.foclabroc_theme_install.json'
+def st(**k):
+    k['t'] = time.time()
+    tmp = P + '.tmp'
+    with open(tmp, 'w') as f:
+        f.write(json.dumps(k))
+    os.replace(tmp, P)
+root = '/userdata/themes'
+work = os.path.join(root, '.tmp_foclabroc')
+repo = url.split('/')[-1]
+UA = {'User-Agent': 'foclabroc-remote'}
+try:
+    st(state='prepare')
+    branch = 'master'
+    api = url.replace('https://github.com/', 'https://api.github.com/repos/')
+    if api != url:
+        try:
+            with urllib.request.urlopen(urllib.request.Request(api, headers=UA), timeout=15) as r:
+                branch = json.loads(r.read().decode()).get('default_branch') or 'master'
+        except Exception:
+            pass
+    shutil.rmtree(work, ignore_errors=True)
+    os.makedirs(work)
+    z = os.path.join(work, repo + '.zip')
+    req = urllib.request.Request(url + '/archive/' + branch + '.zip', headers=UA)
+    with urllib.request.urlopen(req, timeout=30) as r, open(z, 'wb') as f:
+        total = int(r.headers.get('Content-Length') or 0) or int(size_mb * 1024 * 1024)
+        done, last = 0, 0
+        while True:
+            b = r.read(256 * 1024)
+            if not b:
+                break
+            f.write(b)
+            done += len(b)
+            if time.time() - last > 0.5:
+                st(state='download', done=done, total=total)
+                last = time.time()
+    st(state='extract', done=done, total=total)
+    with zipfile.ZipFile(z) as zf:
+        zf.extractall(work)
+    os.remove(z)
+    src = os.path.join(work, repo + '-' + branch.replace('/', '-'))
+    if not os.path.isdir(src):
+        dirs = [d for d in os.listdir(work) if os.path.isdir(os.path.join(work, d))]
+        if len(dirs) != 1:
+            raise Exception('archive inattendue')
+        src = os.path.join(work, dirs[0])
+    dst = os.path.join(root, repo)
+    shutil.rmtree(dst, ignore_errors=True)
+    shutil.rmtree(dst + '-master', ignore_errors=True)
+    shutil.move(src, dst)
+    shutil.rmtree(work, ignore_errors=True)
+    st(state='done', folder=repo)
+except Exception as e:
+    shutil.rmtree(work, ignore_errors=True)
+    st(state='error', error=str(e))
+""";
+
 class _ThemeSheetState extends State<_ThemeSheet> {
   List<Map<String, dynamic>> _themes = [];
   String _current = '';
@@ -389,45 +453,24 @@ class _ThemeSheetState extends State<_ThemeSheet> {
   bool _applying = false;
   String? _error;
   final Map<String, Uint8List?> _previews = {};
-  // Aperçus du catalogue Batocera (comme l'installateur de thèmes d'ES),
-  // par nom de dossier installé en minuscules → URL de la capture
+  // Catalogue Batocera (themes.json) : thème, auteur, dépôt, taille, capture
+  List<Map<String, dynamic>> _catalog = [];
+  bool _catalogLoading = false;
+  String? _catalogError;
+  // nom de dossier installé (minuscules) → URL de la capture du catalogue
   final Map<String, String> _webPreviews = {};
-
-  /// Lit le catalogue (themes.json) depuis le téléphone : chaque thème y a une
-  /// capture. Correspondance avec les dossiers installés comme ES : nom du
-  /// dépôt git, nom du dépôt + « -master », ou nom du thème.
-  Future<void> _loadCatalog(String url) async {
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
-    try {
-      final req = await client.getUrl(Uri.parse(url));
-      req.headers.set('User-Agent', 'foclabroc-remote');
-      final resp = await req.close().timeout(const Duration(seconds: 12));
-      if (resp.statusCode != 200) return;
-      final data = jsonDecode(await resp.transform(utf8.decoder).join()) as Map<String, dynamic>;
-      final base = url.substring(0, url.lastIndexOf('/'));
-      final map = <String, String>{};
-      for (final item in (data['data'] as List? ?? const []).cast<Map<String, dynamic>>()) {
-        final shot = (item['screenshot'] ?? '').toString();
-        if (shot.isEmpty) continue;
-        final img = shot.startsWith('http') ? shot : '$base/$shot';
-        final repo = (item['theme_url'] ?? '').toString().replaceAll(RegExp(r'/+$'), '');
-        final repoName = repo.split('/').last.toLowerCase();
-        for (final k in [repoName, '$repoName-master', (item['theme'] ?? '').toString().toLowerCase()]) {
-          if (k.isNotEmpty) map.putIfAbsent(k, () => img);
-        }
-      }
-      if (mounted) setState(() => _webPreviews.addAll(map));
-    } catch (_) {
-      // pas d'internet : on garde les aperçus locaux
-    } finally {
-      client.close();
-    }
-  }
+  final _catalogScroll = ScrollController();
 
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _catalogScroll.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -442,10 +485,11 @@ class _ThemeSheetState extends State<_ThemeSheet> {
         _loading = false;
       });
       final catalog = (data['catalog'] ?? '').toString();
-      if (catalog.startsWith('http')) _loadCatalog(catalog);
+      if (catalog.startsWith('http') && _catalog.isEmpty) _loadCatalog(catalog);
       for (final t in _themes) {
         final p = (t['preview'] ?? '').toString();
-        if (p.isEmpty) continue;
+        if (p.isEmpty || _previews.containsKey(p)) continue;
+        _previews[p] = null;
         widget.ssh.downloadFile(p).then((b) {
           if (mounted) setState(() => _previews[p] = b);
         }).catchError((_) {});
@@ -454,6 +498,55 @@ class _ThemeSheetState extends State<_ThemeSheet> {
       if (!mounted) return;
       setState(() { _loading = false; _error = 'Impossible de lire les thèmes installés.'; });
     }
+  }
+
+  /// Lit le catalogue depuis le téléphone (même source que l'installateur
+  /// d'ES). Correspondance avec les dossiers installés comme ES : nom du dépôt,
+  /// dépôt + « -master », ou nom du thème.
+  Future<void> _loadCatalog(String url) async {
+    setState(() { _catalogLoading = true; _catalogError = null; });
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
+    try {
+      final req = await client.getUrl(Uri.parse(url));
+      req.headers.set('User-Agent', 'foclabroc-remote');
+      final resp = await req.close().timeout(const Duration(seconds: 15));
+      if (resp.statusCode != 200) throw Exception('HTTP ${resp.statusCode}');
+      final data = jsonDecode(await resp.transform(utf8.decoder).join()) as Map<String, dynamic>;
+      final base = url.substring(0, url.lastIndexOf('/'));
+      final items = <Map<String, dynamic>>[];
+      final map = <String, String>{};
+      for (final item in (data['data'] as List? ?? const []).cast<Map<String, dynamic>>()) {
+        final shot = (item['screenshot'] ?? '').toString();
+        final img = shot.isEmpty ? '' : (shot.startsWith('http') ? shot : '$base/$shot');
+        final repoUrl = (item['theme_url'] ?? '').toString().replaceAll(RegExp(r'/+$'), '');
+        final repo = repoUrl.split('/').last;
+        final name = (item['theme'] ?? '').toString();
+        items.add({...item, '_img': img, '_repo': repo, '_url': repoUrl, '_name': name});
+        if (img.isEmpty) continue;
+        for (final k in [repo.toLowerCase(), '${repo.toLowerCase()}-master', name.toLowerCase()]) {
+          if (k.isNotEmpty) map.putIfAbsent(k, () => img);
+        }
+      }
+      items.sort((a, b) => a['_name'].toString().toLowerCase().compareTo(b['_name'].toString().toLowerCase()));
+      if (mounted) setState(() { _catalog = items; _webPreviews.addAll(map); _catalogLoading = false; });
+    } catch (e) {
+      if (mounted) setState(() { _catalogLoading = false; _catalogError = 'Catalogue Batocera injoignable (pas d\'internet sur le téléphone ?).'; });
+    } finally {
+      client.close();
+    }
+  }
+
+  /// Dossier installé correspondant à une entrée du catalogue (ou null)
+  Map<String, dynamic>? _installedFor(Map<String, dynamic> item) {
+    final keys = {
+      item['_repo'].toString().toLowerCase(),
+      '${item['_repo'].toString().toLowerCase()}-master',
+      item['_name'].toString().toLowerCase(),
+    };
+    for (final t in _themes) {
+      if (keys.contains(t['name'].toString().toLowerCase())) return t;
+    }
+    return null;
   }
 
   Future<void> _apply(String name) async {
@@ -498,59 +591,288 @@ class _ThemeSheetState extends State<_ThemeSheet> {
     ));
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return DraggableScrollableSheet(
-      expand: false,
-      initialChildSize: 0.8,
-      minChildSize: 0.4,
-      maxChildSize: 0.95,
-      builder: (ctx, scroll) => Column(children: [
-        const SizedBox(height: 8),
-        Container(
-          width: 40, height: 4,
-          decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2)),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 4, 8),
-          child: Row(children: [
-            const Icon(Icons.palette_rounded, color: Colors.purpleAccent),
-            const SizedBox(width: 10),
-            const Expanded(
-              child: Text('Thème EmulationStation',
-                  style: TextStyle(color: AppColors.text, fontSize: 16, fontWeight: FontWeight.w800)),
-            ),
-            IconButton(
-              onPressed: _loading || _applying ? null : _load,
-              icon: const Icon(Icons.refresh_rounded, size: 20, color: AppColors.textMuted),
-            ),
-            IconButton(
-              onPressed: () => Navigator.of(context).pop(),
-              icon: const Icon(Icons.close_rounded, size: 20, color: AppColors.textMuted),
+  /// Installe (ou réinstalle) un thème du catalogue, avec progression.
+  Future<void> _install(Map<String, dynamic> item) async {
+    final url = item['_url'].toString();
+    final repo = item['_repo'].toString();
+    if (!url.startsWith('https://') || repo.isEmpty || repo.contains('..')) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final size = (item['size'] ?? 0).toString();
+    try {
+      await _run(widget.ssh,
+          'rm -f /tmp/.foclabroc_theme_install.json; '
+          'echo ${base64.encode(utf8.encode(_themeInstallScript))} | base64 -d > /tmp/.foclabroc_theme_install.py && '
+          'setsid python3 /tmp/.foclabroc_theme_install.py ${_shQ(url)} ${_shQ(size)} '
+          '</dev/null >/dev/null 2>&1 &');
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('$e'), backgroundColor: AppColors.danger));
+      return;
+    }
+    if (!mounted) return;
+    final result = await showDialog<Map<String, dynamic>>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => _InstallProgressDialog(ssh: widget.ssh, name: item['_name'].toString()),
+    );
+    if (!mounted) return;
+    if (result?['state'] == 'background') {
+      messenger.showSnackBar(const SnackBar(content: Text('L\'installation continue sur Batocera. Actualise la liste dans un moment.')));
+      return;
+    }
+    final ok = result?['state'] == 'done';
+    messenger.showSnackBar(SnackBar(
+      content: Text(ok ? 'Thème installé. Touche-le dans « Installés » pour l\'appliquer.' : 'Échec de l\'installation : ${result?['error'] ?? ''}'),
+      backgroundColor: ok ? AppColors.surfaceHigh : AppColors.danger,
+    ));
+    if (ok) await _load();
+  }
+
+  Future<void> _uninstall(Map<String, dynamic> item, String folder) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Supprimer ce thème ?'),
+        content: Text('${item['_name']}\n\nLe dossier du thème sera supprimé de /userdata/themes.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
+            child: const Text('Supprimer'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    var success = false;
+    try {
+      // seulement dans /userdata/themes (jamais les thèmes fournis avec Batocera)
+      final out = await _run(widget.ssh,
+          'd=/userdata/themes/${_shQ(folder)}; [ -d "\$d" ] && rm -rf -- "\$d" && echo OK');
+      success = out.contains('OK');
+    } catch (_) {}
+    if (!mounted) return;
+    messenger.showSnackBar(SnackBar(
+      content: Text(success ? 'Thème supprimé.' : 'Impossible de supprimer ce thème.'),
+      backgroundColor: success ? AppColors.surfaceHigh : AppColors.danger,
+    ));
+    if (success) await _load();
+  }
+
+  Future<void> _showCatalogItem(Map<String, dynamic> item) async {
+    final installed = _installedFor(item);
+    final folder = installed?['name']?.toString();
+    final isCurrent = folder != null && folder == _current;
+    final canRemove = installed != null && installed['user'] == true && !isCurrent;
+    final img = item['_img'].toString();
+    final size = int.tryParse('${item['size'] ?? 0}') ?? 0;
+    final action = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        contentPadding: const EdgeInsets.fromLTRB(0, 0, 0, 8),
+        clipBehavior: Clip.antiAlias,
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (img.isNotEmpty)
+              AspectRatio(
+                aspectRatio: 16 / 9,
+                child: Image.network(img, fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(color: Colors.black26)),
+              ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(item['_name'].toString(),
+                    style: const TextStyle(color: AppColors.text, fontSize: 18, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 6),
+                if ((item['author'] ?? '').toString().isNotEmpty)
+                  Text('par ${item['author']}',
+                      style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                const SizedBox(height: 4),
+                Text([
+                  if (size > 0) '$size Mo',
+                  if ((item['last_update'] ?? '').toString().isNotEmpty) 'mis à jour le ${item['last_update']}',
+                ].join(' · '), style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
+                const SizedBox(height: 10),
+                if (installed != null)
+                  Row(children: [
+                    Icon(isCurrent ? Icons.check_circle_rounded : Icons.download_done_rounded,
+                        size: 16, color: AppColors.success),
+                    const SizedBox(width: 6),
+                    Text(isCurrent ? 'Thème actuel' : 'Installé',
+                        style: const TextStyle(color: AppColors.success, fontSize: 13, fontWeight: FontWeight.w600)),
+                  ]),
+              ]),
             ),
           ]),
         ),
-        if (_applying) const LinearProgressIndicator(minHeight: 2),
-        const Divider(height: 1),
-        Expanded(
-          child: _loading
-              ? const Center(child: CircularProgressIndicator())
-              : _error != null
-                  ? Center(child: Text(_error!, style: const TextStyle(color: AppColors.textSecondary)))
-                  : GridView.builder(
-                      controller: scroll,
-                      padding: const EdgeInsets.all(14),
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        mainAxisSpacing: 10,
-                        crossAxisSpacing: 10,
-                        childAspectRatio: 1.25,
-                      ),
-                      itemCount: _themes.length,
-                      itemBuilder: (_, i) => _themeTile(_themes[i]),
-                    ),
+        actions: [
+          if (canRemove)
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, 'remove'),
+              style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+              child: const Text('Supprimer'),
+            ),
+          if (installed != null)
+            TextButton(onPressed: () => Navigator.pop(ctx, 'install'), child: const Text('Réinstaller')),
+          if (installed != null && !isCurrent)
+            ElevatedButton(onPressed: () => Navigator.pop(ctx, 'apply'), child: const Text('Appliquer')),
+          if (installed == null)
+            ElevatedButton.icon(
+              onPressed: () => Navigator.pop(ctx, 'install'),
+              icon: const Icon(Icons.download_rounded, size: 18),
+              label: const Text('Installer'),
+            ),
+        ],
+      ),
+    );
+    if (!mounted || action == null) return;
+    switch (action) {
+      case 'install': await _install(item);
+      case 'remove': await _uninstall(item, folder!);
+      case 'apply': await _apply(folder!);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return DefaultTabController(
+      length: 2,
+      child: DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.9,
+        minChildSize: 0.4,
+        maxChildSize: 0.95,
+        builder: (ctx, scroll) => Column(children: [
+          const SizedBox(height: 8),
+          Container(
+            width: 40, height: 4,
+            decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2)),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 4, 0),
+            child: Row(children: [
+              const Icon(Icons.palette_rounded, color: Colors.purpleAccent),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Text('Thème EmulationStation',
+                    style: TextStyle(color: AppColors.text, fontSize: 16, fontWeight: FontWeight.w800)),
+              ),
+              IconButton(
+                onPressed: _loading || _applying ? null : _load,
+                icon: const Icon(Icons.refresh_rounded, size: 20, color: AppColors.textMuted),
+              ),
+              IconButton(
+                onPressed: () => Navigator.of(context).pop(),
+                icon: const Icon(Icons.close_rounded, size: 20, color: AppColors.textMuted),
+              ),
+            ]),
+          ),
+          TabBar(tabs: [
+            Tab(text: 'Installés (${_themes.length})'),
+            Tab(text: 'Catalogue${_catalog.isEmpty ? '' : ' (${_catalog.length})'}'),
+          ]),
+          if (_applying) const LinearProgressIndicator(minHeight: 2),
+          Expanded(
+            child: TabBarView(children: [
+              _installedGrid(scroll),
+              _catalogGrid(),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  Widget _installedGrid(ScrollController scroll) {
+    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_error != null) {
+      return Center(child: Text(_error!, style: const TextStyle(color: AppColors.textSecondary)));
+    }
+    return GridView.builder(
+      controller: scroll,
+      padding: const EdgeInsets.all(14),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        mainAxisSpacing: 10,
+        crossAxisSpacing: 10,
+        childAspectRatio: 1.25,
+      ),
+      itemCount: _themes.length,
+      itemBuilder: (_, i) => _themeTile(_themes[i]),
+    );
+  }
+
+  Widget _catalogGrid() {
+    if (_catalogLoading) return const Center(child: CircularProgressIndicator());
+    if (_catalogError != null || _catalog.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(_catalogError ?? 'Catalogue vide.',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: AppColors.textSecondary)),
         ),
-      ]),
+      );
+    }
+    final accent = Theme.of(context).colorScheme.primary;
+    return GridView.builder(
+      controller: _catalogScroll,
+      padding: const EdgeInsets.all(14),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        mainAxisSpacing: 10,
+        crossAxisSpacing: 10,
+        childAspectRatio: 1.15,
+      ),
+      itemCount: _catalog.length,
+      itemBuilder: (_, i) {
+        final item = _catalog[i];
+        final installed = _installedFor(item);
+        final isCurrent = installed != null && installed['name'] == _current;
+        final img = item['_img'].toString();
+        return Material(
+          color: AppColors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            side: BorderSide(color: isCurrent ? accent : AppColors.border, width: isCurrent ? 2 : 1),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: _applying ? null : () => _showCatalogItem(item),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Expanded(
+                child: img.isEmpty
+                    ? Container(color: Colors.black26)
+                    : Image.network(img, fit: BoxFit.cover, gaplessPlayback: true,
+                        cacheWidth: 400,
+                        errorBuilder: (_, __, ___) => Container(color: Colors.black26)),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(10, 6, 8, 6),
+                child: Row(children: [
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(item['_name'].toString(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: AppColors.text, fontSize: 12.5, fontWeight: FontWeight.w700)),
+                      Text((item['author'] ?? '').toString(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: AppColors.textMuted, fontSize: 10.5)),
+                    ]),
+                  ),
+                  if (installed != null)
+                    Icon(isCurrent ? Icons.check_circle_rounded : Icons.download_done_rounded,
+                        size: 16, color: isCurrent ? accent : AppColors.success),
+                ]),
+              ),
+            ]),
+          ),
+        );
+      },
     );
   }
 
@@ -572,18 +894,18 @@ class _ThemeSheetState extends State<_ThemeSheet> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Expanded(
             child: web != null
-                ? Image.network(web, fit: BoxFit.cover, gaplessPlayback: true,
+                ? Image.network(web, fit: BoxFit.cover, gaplessPlayback: true, cacheWidth: 400,
                     errorBuilder: (_, __, ___) => preview != null
                         ? Image.memory(preview, fit: BoxFit.cover)
                         : Container(color: Colors.black26))
                 : preview != null
-                ? Image.memory(preview, fit: BoxFit.cover, gaplessPlayback: true)
-                : Container(
-                    color: Colors.black26,
-                    alignment: Alignment.center,
-                    child: Icon(Icons.wallpaper_rounded,
-                        color: selected ? accent : Colors.white24, size: 30),
-                  ),
+                    ? Image.memory(preview, fit: BoxFit.cover, gaplessPlayback: true)
+                    : Container(
+                        color: Colors.black26,
+                        alignment: Alignment.center,
+                        child: Icon(Icons.wallpaper_rounded,
+                            color: selected ? accent : Colors.white24, size: 30),
+                      ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(10, 7, 8, 7),
@@ -604,6 +926,95 @@ class _ThemeSheetState extends State<_ThemeSheet> {
           ),
         ]),
       ),
+    );
+  }
+}
+
+/// Suit l'installation en lisant le fichier de progression écrit sur Batocera.
+class _InstallProgressDialog extends StatefulWidget {
+  final SshService ssh;
+  final String name;
+  const _InstallProgressDialog({required this.ssh, required this.name});
+
+  @override
+  State<_InstallProgressDialog> createState() => _InstallProgressDialogState();
+}
+
+class _InstallProgressDialogState extends State<_InstallProgressDialog> {
+  Map<String, dynamic> _st = const {'state': 'prepare'};
+  bool _stop = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _poll();
+  }
+
+  @override
+  void dispose() {
+    _stop = true;
+    super.dispose();
+  }
+
+  Future<void> _poll() async {
+    final started = DateTime.now();
+    while (!_stop) {
+      await Future.delayed(const Duration(seconds: 1));
+      if (_stop || !mounted) return;
+      try {
+        final raw = await _run(widget.ssh, 'cat /tmp/.foclabroc_theme_install.json 2>/dev/null');
+        if (raw.isNotEmpty) {
+          final st = jsonDecode(raw) as Map<String, dynamic>;
+          if (!mounted) return;
+          setState(() => _st = st);
+          if (st['state'] == 'done' || st['state'] == 'error') {
+            Navigator.of(context).pop(st);
+            return;
+          }
+        }
+      } catch (_) {}
+      if (DateTime.now().difference(started).inMinutes >= 20) {
+        if (mounted) Navigator.of(context).pop(const {'state': 'error', 'error': 'timeout'});
+        return;
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = _st['state'];
+    final done = (_st['done'] as num?)?.toDouble() ?? 0;
+    final total = (_st['total'] as num?)?.toDouble() ?? 0;
+    final value = state == 'download' && total > 0 ? (done / total).clamp(0.0, 1.0) : null;
+    final label = switch (state) {
+      'download' => 'Téléchargement…',
+      'extract' => 'Extraction…',
+      _ => 'Préparation…',
+    };
+    return AlertDialog(
+      title: Text(widget.name),
+      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(label),
+        const SizedBox(height: 14),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(6),
+          child: LinearProgressIndicator(value: value, minHeight: 8),
+        ),
+        const SizedBox(height: 8),
+        if (done > 0)
+          Text(
+            '${(done / 1048576).toStringAsFixed(1)}${total > 0 ? ' / ${(total / 1048576).toStringAsFixed(1)}' : ''} Mo',
+            style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+          ),
+        const SizedBox(height: 6),
+        const Text('Batocera télécharge le thème lui-même : tu peux masquer cette fenêtre.', style: TextStyle(color: AppColors.textMuted, fontSize: 11.5)),
+      ]),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(const {'state': 'background'}),
+          child: const Text('Masquer'),
+        ),
+      ],
     );
   }
 }
