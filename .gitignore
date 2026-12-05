@@ -45,3 +45,7 @@ app.*.map.json
 /android/app/release
 
 batocera_remote_en/build/
+
+# Clé de signature générée par la CI GitHub (ne jamais commiter)
+key.properties
+**/android/key.properties

@@ -1,0 +1,118 @@
+# Foclabroc Remote — APK FR + EN compilés par GitHub (bouton « Run workflow » dans l'onglet Actions)
+# Les APK sont signés avec TA clé debug (secret DEBUG_KEYSTORE_B64, même valeur que
+# Pixel Trade / Foclaboard), donc ils s'installent par-dessus l'appli déjà installée.
+# Résultat : foclabroc.remote.V<version>.FR.apk et .EN.apk dans « Artifacts », et dans
+# la release « release » si « publier » est coché (c'est elle que l'appli lit pour se
+# mettre à jour : UpdateCheckService).
+name: APK Android
+
+on:
+  workflow_dispatch:
+    inputs:
+      publier:
+        description: "Ajouter les APK à la release « release » (mise à jour auto dans l'appli)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Clé de signature
+        env:
+          KEY: ${{ secrets.DEBUG_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "::error::Secret DEBUG_KEYSTORE_B64 manquant (Settings > Secrets and variables > Actions)"
+            exit 1
+          fi
+          mkdir -p ~/.android
+          echo "$KEY" | base64 -d > ~/.android/debug.keystore
+          # signature explicite pour les deux projets (FR à la racine, EN dans batocera_remote_en)
+          for d in android batocera_remote_en/android; do
+            printf 'storeFile=%s\nstorePassword=android\nkeyAlias=androiddebugkey\nkeyPassword=android\n' "$HOME/.android/debug.keystore" > "$d/key.properties"
+          done
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Versions (pubspec FR = pubspec EN = kAppVersion)
+        id: v
+        run: |
+          V=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')
+          VEN=$(grep '^version:' batocera_remote_en/pubspec.yaml | sed 's/version: *//; s/+.*//')
+          CFR=$(grep "kAppVersion = " lib/screens/home_screen.dart | sed "s/.*'\(.*\)-FR'.*/\1/")
+          CEN=$(grep "kAppVersion = " batocera_remote_en/lib/screens/home_screen.dart | sed "s/.*'\(.*\)-EN'.*/\1/")
+          # nom de l'APK : X.Y (le dernier chiffre est toujours 0)
+          S=$(echo "$V" | cut -d. -f1-2)
+          if [ "$V" != "$VEN" ] || [ "$S" != "$CFR" ] || [ "$S" != "$CEN" ]; then
+            echo "::error::Versions différentes : pubspec FR $V, pubspec EN $VEN, kAppVersion FR $CFR, EN $CEN"
+            exit 1
+          fi
+          echo "short=$S" >> "$GITHUB_OUTPUT"
+
+      - name: Symétrie FR / EN
+        run: python3 check_fr_en.py
+
+      - name: Analyse (erreurs seulement)
+        run: |
+          flutter pub get
+          (cd batocera_remote_en && flutter pub get)
+          flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: "Compilation FR + EN (3 essais, le NDK se télécharge parfois mal)"
+        run: |
+          build() {
+            for i in 1 2 3; do
+              flutter build apk --release && return 0
+              echo "::warning::Essai $i échoué ($PWD), nettoyage du NDK et nouvel essai"
+              rm -rf "$ANDROID_HOME"/ndk
+              sleep 10
+            done
+            return 1
+          }
+          build
+          (cd batocera_remote_en && build)
+
+      - name: Vérification de la signature (même clé que l'appli installée)
+        run: |
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          for apk in build/app/outputs/flutter-apk/app-release.apk batocera_remote_en/build/app/outputs/flutter-apk/app-release.apk; do
+            "$APKSIGNER" verify --print-certs "$apk" | tee certs.txt
+            grep -qi "457526b68d8f904b3c1dca7a82bfd4508106131f822d4a1c276f667e7fe38ffb" certs.txt \
+              || { echo "::error::$apk n'est pas signé avec ta clé : il ne s'installerait pas par-dessus l'appli"; exit 1; }
+          done
+
+      - name: Noms des APK
+        run: |
+          S=${{ steps.v.outputs.short }}
+          cp build/app/outputs/flutter-apk/app-release.apk "foclabroc.remote.V$S.FR.apk"
+          cp batocera_remote_en/build/app/outputs/flutter-apk/app-release.apk "foclabroc.remote.V$S.EN.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: foclabroc.remote.V${{ steps.v.outputs.short }}
+          path: foclabroc.remote.V${{ steps.v.outputs.short }}.*.apk
+
+      - name: Release
+        if: ${{ inputs.publier }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          S=${{ steps.v.outputs.short }}
+          if ! gh release view release >/dev/null 2>&1; then
+            gh release create release --title "foclabroc remote" --notes "APK FR et EN de Foclabroc Remote" --latest
+          fi
+          gh release upload release "foclabroc.remote.V$S.FR.apk" "foclabroc.remote.V$S.EN.apk" --clobber
