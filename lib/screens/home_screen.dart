@@ -21,7 +21,7 @@ import 'quiz_audio_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/update_installer.dart';
 
-const kAppVersion = '3.20-FR';
+const kAppVersion = '3.21-FR';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
