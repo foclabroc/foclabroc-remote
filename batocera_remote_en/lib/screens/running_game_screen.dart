@@ -10,6 +10,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../models/app_state.dart';
 import '../theme/app_theme.dart';
+import '../utils/cheevos.dart';
 
 class RunningGameScreen extends StatefulWidget {
   /// Onglet visible ? Sans ça, les mesures tournaient en continu (jusqu'à une
@@ -946,7 +947,8 @@ print("\n")
     final accent = Theme.of(context).colorScheme.primary;
     final hasGame = _gameInfo.isNotEmpty;
     final hasManual = _gameInfo.containsKey('manual');
-    final hasCheevos = _gameInfo.containsKey('cheevosId');
+    // Même règle qu'ES : identifiant > 0 (avant : présent = allumé, même « 0 »)
+    final hasCheevos = cheevosIdOf(_gameInfo['cheevosId']) > 0;
 
     return Scaffold(
       body: SafeArea(

@@ -10,6 +10,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../models/app_state.dart';
 import 'game_detail_screen.dart';
 import '../theme/app_theme.dart';
+import '../utils/cheevos.dart';
 
 class GamesScreen extends StatefulWidget {
   const GamesScreen({super.key});
@@ -579,7 +580,7 @@ final systems = list
         final game = results[i];
         final sysFull = game['_systemFullname']?.toString() ?? '';
         final isFav = game['favorite'] == 'true';
-        final hasAch = game['cheevosId'] != null && game['cheevosId'].toString().isNotEmpty && game['cheevosId'].toString() != '0';
+        final hasAch = hasCheevos(game);
         return Card(
           margin: const EdgeInsets.symmetric(vertical: 3, horizontal: 2),
           child: InkWell(
@@ -995,9 +996,7 @@ class _GamesListScreenState extends State<_GamesListScreen> {
                             final game = games[i];
                             final name = game['name']?.toString() ?? '';
                             final isFav = game['favorite'] == 'true';
-                            final hasAchievements = game['cheevosId'] != null &&
-                                game['cheevosId'].toString().isNotEmpty &&
-                                game['cheevosId'].toString() != '0';
+                            final hasAchievements = hasCheevos(game);
                             final playcount = int.tryParse(
                                 game['playcount']?.toString() ?? '0') ?? 0;
                             return Card(

@@ -16,6 +16,7 @@ import '../services/metadata_service.dart';
 import '../widgets/metadata_editor_dialog.dart';
 import '../widgets/media_editor_dialog.dart';
 import '../theme/app_theme.dart';
+import '../utils/cheevos.dart';
 
 class GameDetailScreen extends StatefulWidget {
   final Map<String, dynamic> game;
@@ -944,8 +945,9 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
     final accent = Theme.of(context).colorScheme.primary;
     final game = widget.game;
     final name = game['name'] ?? 'Jeu inconnu';
-    final cheevosId = game['cheevosId']?.toString();
-    final hasRA = cheevosId != null && cheevosId != 'null' && cheevosId.isNotEmpty;
+    // Même règle qu'ES : identifiant > 0 (avant : « 0 » allumait le bouton)
+    final cheevosId = cheevosIdOf(game['cheevosId']).toString();
+    final hasRA = hasCheevos(game);
     // Utilise le résultat du check réel (_checkMediaAvailability) au lieu de
     // la simple présence du champ dans l'API — celle-ci expose une route
     // même quand le fichier n'existe pas. `null` = check en cours → bouton

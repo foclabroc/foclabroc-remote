@@ -20,6 +20,7 @@ Historique complet des versions depuis la création du projet.
 - **Connexion** : canaux SSH de téléchargement correctement fermés (ils s'accumulaient à chaque image chargée)
 - **Connexion** : la reconnexion automatique continue d'essayer (5 s, 10 s, 20 s puis 40 s) au lieu d'abandonner après un échec ; coupure réseau silencieuse détectée en 10 s
 - **Jeu en cours** : temps de jeu et stats CPU/RAM mesurés seulement quand l'onglet est affiché (avant : jusqu'à 10 commandes SSH par seconde en arrière-plan)
+- **RetroAchievements** : même règle qu'EmulationStation partout (Bibliothèque, fiche du jeu, Jeu en cours) : allumé seulement si l'identifiant RA est > 0 (avant : « 0 » allumait le bouton dans la fiche et Jeu en cours)
 
 ---
 
