@@ -13,6 +13,7 @@ import 'ssh_terminal_screen.dart';
 import 'file_manager_screen.dart';
 import 'running_game_screen.dart';
 import 'games_screen.dart';
+import 'history_screen.dart';
 import 'wine_tools_screen.dart';
 import 'foclabroc_tools_screen.dart';
 import 'links_screen.dart';
@@ -48,6 +49,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _TabInfo(icon: Icons.gamepad_rounded,        label: 'Pad virtuel'),
     _TabInfo(icon: Icons.sports_esports_rounded, label: 'Jeu en cours'),
     _TabInfo(icon: Icons.library_books_rounded,  label: 'Bibliothèque'),
+    _TabInfo(icon: Icons.history_rounded,        label: 'Historique'),
     _TabInfo(icon: Icons.camera_alt_rounded,     label: 'Capture'),
     _TabInfo(icon: Icons.terminal_rounded,       label: 'Terminal SSH'),
     _TabInfo(icon: Icons.folder_rounded,         label: 'Fichiers'),
@@ -264,13 +266,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       1 => const VirtualPadScreen(),
       2 => RunningGameScreen(visible: _runningVisible),
       3 => const GamesScreen(),
-      4 => const CaptureScreen(),
-      5 => const SshTerminalScreen(),
-      6 => const FileManagerScreen(),
-      7 => const SystemScreen(),
-      8 => const WineToolsScreen(),
-      9 => const FoclabroctoolsScreen(),
-      10 => const LinksScreen(),
+      4 => const HistoryScreen(asTab: true),
+      5 => const CaptureScreen(),
+      6 => const SshTerminalScreen(),
+      7 => const FileManagerScreen(),
+      8 => const SystemScreen(),
+      9 => const WineToolsScreen(),
+      10 => const FoclabroctoolsScreen(),
+      11 => const LinksScreen(),
       _ => const MiniGamesScreen(),
     }),
   );
@@ -368,9 +371,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   static const _sections = <(String, List<int>)>[
     ('Contrôle', [0, 1, 2]),
-    ('Jeux & médias', [3, 4]),
-    ('Outils', [5, 6, 7, 8, 9]),
-    ('Plus', [10, 11]),
+    ('Jeux & médias', [3, 4, 5]),
+    ('Outils', [6, 7, 8, 9, 10]),
+    ('Plus', [11, 12]),
   ];
 
   Widget _buildDrawer(AppState state, bool connected, Color accent) {

@@ -9,7 +9,6 @@ import 'package:provider/provider.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../models/app_state.dart';
 import 'game_detail_screen.dart';
-import 'history_screen.dart';
 import '../theme/app_theme.dart';
 import '../utils/cheevos.dart';
 
@@ -421,28 +420,6 @@ final systems = list
                       child: Text('Library', style: Theme.of(context).textTheme.headlineMedium),
                     ),
                   ),
-                  // Historique des parties (tous systèmes)
-                  if (state.isConnected) ...[
-                    GestureDetector(
-                      onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                        builder: (_) => HistoryScreen(
-                          fetchImage: _fetchImage,
-                          systemLogos: _logoCache,
-                          allGames: _allGames.isEmpty ? null : _allGames,
-                        ),
-                      )),
-                      behavior: HitTestBehavior.opaque,
-                      child: const Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.history_rounded, color: Colors.white54, size: 20),
-                          SizedBox(height: 2),
-                          Text('History', style: TextStyle(color: Colors.white38, fontSize: 9)),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                  ],
                   if (state.isConnected)
                     _loadingRandom
                         ? const SizedBox(

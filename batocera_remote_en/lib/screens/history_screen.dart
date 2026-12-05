@@ -12,15 +12,20 @@ import 'game_detail_screen.dart';
 /// avec date, nombre de parties et temps de jeu (lastplayed / playcount /
 /// gametime du gamelist, lus par l'API d'EmulationStation).
 class HistoryScreen extends StatefulWidget {
-  final Future<Uint8List?> Function(String) fetchImage;
+  /// Récupération des images (celle de la Bibliothèque, avec son cache) ;
+  /// si absente, l'écran télécharge lui-même.
+  final Future<Uint8List?> Function(String)? fetchImage;
   final Map<String, Uint8List> systemLogos;
   final List<Map<String, dynamic>>? allGames;
+  /// Onglet du menu latéral (en-tête comme les autres onglets, pas d'AppBar)
+  final bool asTab;
 
   const HistoryScreen({
     super.key,
-    required this.fetchImage,
+    this.fetchImage,
     this.systemLogos = const {},
     this.allGames,
+    this.asTab = false,
   });
 
   @override
@@ -55,15 +60,43 @@ print(json.dumps(out[:200]))
 
 class _HistoryScreenState extends State<HistoryScreen> {
   List<Map<String, dynamic>> _games = [];
-  bool _loading = true;
+  bool _loading = false;
   String? _error;
   String _filter = ''; // système filtré ('' = tous)
+  final Map<String, Uint8List> _logos = {}; // logos chargés par cet écran
 
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  Future<Uint8List?> _fetch(String path) async {
+    if (widget.fetchImage != null) return widget.fetchImage!(path);
+    final ssh = context.read<AppState>().ssh;
+    try {
+      if (path.startsWith('/userdata/') || path.startsWith('/usr/')) {
+        return await ssh.downloadFile(path);
+      }
+      final client = ssh.client;
+      if (client == null) return null;
+      final url = path.startsWith('http') ? path : 'http://127.0.0.1:1234$path';
+      final s = await client.execute("curl -s --max-time 8 '${url.replaceAll("'", '')}'");
+      final b = await s.stdout.fold<List<int>>([], (a, x) => a..addAll(x));
+      await s.done;
+      return b.length > 100 ? Uint8List.fromList(b) : null;
+    } catch (_) {
+      return null;
+    }
   }
+
+  /// Logos des systèmes présents dans l'historique (si la Bibliothèque ne
+  /// les a pas déjà fournis)
+  Future<void> _loadLogos() async {
+    final names = {for (final g in _games) g['_systemName'].toString()};
+    for (final n in names) {
+      if (!mounted) return;
+      if (widget.systemLogos.containsKey(n) || _logos.containsKey(n)) continue;
+      final b = await _fetch('/systems/$n/logo');
+      if (b != null && mounted) setState(() => _logos[n] = b);
+    }
+  }
+
+  bool _wasConnected = false;
 
   Future<void> _load() async {
     final state = context.read<AppState>();
@@ -82,6 +115,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
           .cast<Map<String, dynamic>>();
       if (!mounted) return;
       setState(() { _games = list; _loading = false; });
+      _loadLogos();
     } catch (e) {
       if (!mounted) return;
       setState(() { _loading = false; _error = 'Could not read the history (EmulationStation not responding?).'; });
@@ -158,6 +192,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Chargement à chaque (re)connexion : l'onglet existe dès le démarrage,
+    // souvent avant que la connexion SSH soit établie
+    final connected = context.select<AppState, bool>((s) => s.isConnected);
+    if (connected && !_wasConnected) {
+      WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) _load(); });
+    }
+    _wasConnected = connected;
     final systems = <String, String>{};
     for (final g in _games) {
       systems[g['_systemName'].toString()] = g['_systemFullname'].toString();
@@ -169,18 +210,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
     // Totaux de la sélection
     final totalTime = shown.fold<int>(0, (s, g) => s + (int.tryParse('${g['gametime'] ?? 0}') ?? 0));
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Play history'),
-        actions: [
-          IconButton(
-            tooltip: 'Refresh',
-            onPressed: _loading ? null : _load,
-            icon: const Icon(Icons.refresh_rounded),
-          ),
-        ],
-      ),
-      body: _loading
+    final content = !connected && _games.isEmpty
+        ? _empty(Icons.link_off_rounded, 'Not connected')
+        : _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
               ? _empty(Icons.error_outline_rounded, _error!)
@@ -214,7 +246,47 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         ]),
                       ),
                       Expanded(child: _list(shown)),
-                    ]),
+                    ]);
+
+    if (widget.asTab) {
+      // Onglet : en-tête comme la Bibliothèque (place pour le bouton menu)
+      return Scaffold(
+        body: SafeArea(
+          child: Column(children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(64, 8, 12, 0),
+              child: Row(children: [
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text('History', style: Theme.of(context).textTheme.headlineMedium),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Refresh',
+                  onPressed: _loading ? null : _load,
+                  icon: const Icon(Icons.refresh_rounded, color: Colors.white54),
+                ),
+              ]),
+            ),
+            Expanded(child: content),
+          ]),
+        ),
+      );
+    }
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Play history'),
+        actions: [
+          IconButton(
+            tooltip: 'Refresh',
+            onPressed: _loading ? null : _load,
+            icon: const Icon(Icons.refresh_rounded),
+          ),
+        ],
+      ),
+      body: content,
     );
   }
 
@@ -261,7 +333,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   Widget _tile(Map<String, dynamic> game, DateTime? played) {
     final sys = game['_systemName']?.toString() ?? '';
-    final logo = widget.systemLogos[sys];
+    final logo = widget.systemLogos[sys] ?? _logos[sys];
     final count = int.tryParse('${game['playcount'] ?? 0}') ?? 0;
     final time = _duration(int.tryParse('${game['gametime'] ?? 0}') ?? 0);
     final details = [
@@ -283,7 +355,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
           onTap: () => Navigator.of(context).push(MaterialPageRoute(
             builder: (_) => GameDetailScreen(
               game: game,
-              fetchImage: widget.fetchImage,
+              fetchImage: _fetch,
               systemLogo: logo,
               allGames: widget.allGames,
             ),
