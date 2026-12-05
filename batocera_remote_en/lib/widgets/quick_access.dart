@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -286,7 +287,19 @@ try:
             cur = s.get('value') or ''
 except Exception:
     pass
-print(json.dumps({'current': cur, 'themes': sorted(themes.values(), key=lambda t: t['name'].lower())}))
+# catalogue des thèmes de Batocera (même adresse que l'installateur d'ES)
+conf = {}
+try:
+    for l in open('/userdata/system/batocera.conf', encoding='utf-8', errors='replace'):
+        if l.startswith(('global.themes.url=', 'global.updates.url=')):
+            k, v = l.strip().split('=', 1)
+            conf[k] = v
+except Exception:
+    pass
+catalog = conf.get('global.themes.url') or \
+    (conf.get('global.updates.url') or 'https://updates.batocera.org').rstrip('/') + '/themes.json'
+print(json.dumps({'current': cur, 'catalog': catalog,
+                  'themes': sorted(themes.values(), key=lambda t: t['name'].lower())}))
 ''';
 
 /// Écrit ThemeSet dans es_settings.cfg (écriture atomique).
@@ -376,6 +389,40 @@ class _ThemeSheetState extends State<_ThemeSheet> {
   bool _applying = false;
   String? _error;
   final Map<String, Uint8List?> _previews = {};
+  // Aperçus du catalogue Batocera (comme l'installateur de thèmes d'ES),
+  // par nom de dossier installé en minuscules → URL de la capture
+  final Map<String, String> _webPreviews = {};
+
+  /// Lit le catalogue (themes.json) depuis le téléphone : chaque thème y a une
+  /// capture. Correspondance avec les dossiers installés comme ES : nom du
+  /// dépôt git, nom du dépôt + « -master », ou nom du thème.
+  Future<void> _loadCatalog(String url) async {
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
+    try {
+      final req = await client.getUrl(Uri.parse(url));
+      req.headers.set('User-Agent', 'foclabroc-remote');
+      final resp = await req.close().timeout(const Duration(seconds: 12));
+      if (resp.statusCode != 200) return;
+      final data = jsonDecode(await resp.transform(utf8.decoder).join()) as Map<String, dynamic>;
+      final base = url.substring(0, url.lastIndexOf('/'));
+      final map = <String, String>{};
+      for (final item in (data['data'] as List? ?? const []).cast<Map<String, dynamic>>()) {
+        final shot = (item['screenshot'] ?? '').toString();
+        if (shot.isEmpty) continue;
+        final img = shot.startsWith('http') ? shot : '$base/$shot';
+        final repo = (item['theme_url'] ?? '').toString().replaceAll(RegExp(r'/+$'), '');
+        final repoName = repo.split('/').last.toLowerCase();
+        for (final k in [repoName, '$repoName-master', (item['theme'] ?? '').toString().toLowerCase()]) {
+          if (k.isNotEmpty) map.putIfAbsent(k, () => img);
+        }
+      }
+      if (mounted) setState(() => _webPreviews.addAll(map));
+    } catch (_) {
+      // pas d'internet : on garde les aperçus locaux
+    } finally {
+      client.close();
+    }
+  }
 
   @override
   void initState() {
@@ -394,6 +441,8 @@ class _ThemeSheetState extends State<_ThemeSheet> {
         _themes = (data['themes'] as List).cast<Map<String, dynamic>>();
         _loading = false;
       });
+      final catalog = (data['catalog'] ?? '').toString();
+      if (catalog.startsWith('http')) _loadCatalog(catalog);
       for (final t in _themes) {
         final p = (t['preview'] ?? '').toString();
         if (p.isEmpty) continue;
@@ -510,6 +559,7 @@ class _ThemeSheetState extends State<_ThemeSheet> {
     final selected = name == _current;
     final accent = Theme.of(context).colorScheme.primary;
     final preview = _previews[(t['preview'] ?? '').toString()];
+    final web = _webPreviews[name.toLowerCase()];
     return Material(
       color: AppColors.surface,
       shape: RoundedRectangleBorder(
@@ -521,7 +571,12 @@ class _ThemeSheetState extends State<_ThemeSheet> {
         onTap: _applying ? null : () => _apply(name),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Expanded(
-            child: preview != null
+            child: web != null
+                ? Image.network(web, fit: BoxFit.cover, gaplessPlayback: true,
+                    errorBuilder: (_, __, ___) => preview != null
+                        ? Image.memory(preview, fit: BoxFit.cover)
+                        : Container(color: Colors.black26))
+                : preview != null
                 ? Image.memory(preview, fit: BoxFit.cover, gaplessPlayback: true)
                 : Container(
                     color: Colors.black26,

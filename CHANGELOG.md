@@ -7,6 +7,7 @@ Historique complet des versions depuis la création du projet.
 ## v3.23.0+53 — Décembre 2026
 
 ### ✨ Amélioration
+- **Thème EmulationStation** : aperçus des thèmes tirés du catalogue Batocera (le même que l'installateur de thèmes d'ES), pour tous les thèmes installés depuis le catalogue ; l'aperçu local reste utilisé à défaut
 - **Historique des parties** : devient un onglet du menu latéral (section Jeux & médias, entre Bibliothèque et Capture) au lieu d'un bouton dans la Bibliothèque ; il se charge à chaque connexion
 
 ---
