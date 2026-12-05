@@ -43,9 +43,12 @@ jobs:
           distribution: temurin
           java-version: "21"
 
+      # Flutter figé sur la 3.38 (comme en local) : la dernière stable exige
+      # Gradle 9.3+ / AGP 9, alors que le projet est en Gradle 8.14 / AGP 8.11
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: 3.38.x
           cache: true
 
       - name: Versions (pubspec FR = pubspec EN = kAppVersion)
