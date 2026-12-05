@@ -4,12 +4,19 @@ Historique complet des versions depuis la création du projet.
 
 ---
 
+## v3.23.0+53 — Décembre 2026
+
+### ✨ Amélioration
+- **Historique des parties** : devient un onglet du menu latéral (section Jeux & médias, entre Bibliothèque et Capture) au lieu d'un bouton dans la Bibliothèque ; il se charge à chaque connexion
+
+---
+
 ## v3.22.0+52 — Décembre 2026
 
 ### ✨ Amélioration
 - **Jeux épinglés** : jusqu'à 4 jeux épinglés depuis leur fiche (icône punaise), lançables en un geste depuis l'écran Connexion (ferme le jeu en cours si besoin) ; appui long pour désépingler
 - **Thème EmulationStation** (onglet Système) : liste des thèmes installés (avec aperçu quand le thème en fournit un) et application en un geste ; ES redémarre avec le nouveau thème (refusé pendant une partie)
-- **Historique des parties** (nouvel onglet « Historique » du menu, entre Bibliothèque et Capture) : derniers jeux lancés, tous systèmes confondus, regroupés par période (aujourd'hui, hier, cette semaine…), avec la date, le nombre de parties et le temps de jeu ; filtre par système, temps total, relance en un geste ou ouverture de la fiche du jeu
+- **Historique des parties** (bouton « Historique » dans la Bibliothèque) : derniers jeux lancés, tous systèmes confondus, regroupés par période (aujourd'hui, hier, cette semaine…), avec la date, le nombre de parties et le temps de jeu ; filtre par système, temps total, relance en un geste ou ouverture de la fiche du jeu
 - **Succès RetroAchievements dans la Bibliothèque** : depuis la fiche d'un jeu, même non lancé, la progression et la liste des succès s'affichent dans l'appli (avant : ouvrait seulement le site)
 - **Sauvegardes d'état** : chargement depuis l'appli aussi sur Batocera 43/44 (jeux RetroArch), de deux façons :
   - **relance sur la sauvegarde**, comme le menu de Batocera : la sauvegarde choisie est copiée en sauvegarde auto (l'ancienne gardée en `.bak`), le chargement auto est activé pour ce jeu le temps du lancement, puis le jeu est relancé dessus ;
