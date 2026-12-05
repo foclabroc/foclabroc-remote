@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/app_state.dart';
+import '../theme/app_theme.dart';
 
 class StatusBar extends StatefulWidget {
   const StatusBar({super.key});
@@ -61,10 +62,12 @@ class _StatusBarState extends State<StatusBar> {
         "df -h /userdata | awk 'NR==2 {print \$3\"/\"\$2\" (\"\$5\")\"}'"
       );
 
-      if (mounted) setState(() {
+      if (mounted) {
+        setState(() {
         _ip = ip;
         _storage = storage;
       });
+      }
     } catch (_) {}
   }
 
@@ -79,7 +82,7 @@ class _StatusBarState extends State<StatusBar> {
       bottom: false,
       child: Container(
         width: double.infinity,
-        color: const Color(0xFF161A22),
+        color: AppColors.appBar,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         child: Row(
           children: [

@@ -89,9 +89,9 @@ class _QuizScreenState extends State<QuizScreen> {
                   child: Container(
                     width: 36, height: 36,
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.06),
+                      color: Colors.white.withValues(alpha: 0.06),
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: Colors.white.withOpacity(0.1)),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
                     ),
                     child: Icon(
                       QuizAudio.enabled ? Icons.volume_up_rounded : Icons.volume_off_rounded,
@@ -114,14 +114,14 @@ class _QuizScreenState extends State<QuizScreen> {
                   decoration: BoxDecoration(
                     color: const Color(0xFF1C2230),
                     borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: accent.withOpacity(0.2)),
+                    border: Border.all(color: accent.withValues(alpha: 0.2)),
                   ),
                   child: Column(children: [
                     Container(
                       width: 100, height: 100,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: accent.withOpacity(0.1),
+                        color: accent.withValues(alpha: 0.1),
                       ),
                       child: Icon(Icons.quiz_rounded, size: 56, color: accent),
                     ),
@@ -146,13 +146,13 @@ class _QuizScreenState extends State<QuizScreen> {
                   decoration: BoxDecoration(
                     color: const Color(0xFF1C2230),
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.amberAccent.withOpacity(0.25)),
+                    border: Border.all(color: Colors.amberAccent.withValues(alpha: 0.25)),
                   ),
                   child: Row(children: [
                     Container(
                       width: 48, height: 48,
                       decoration: BoxDecoration(
-                        color: Colors.amberAccent.withOpacity(0.12),
+                        color: Colors.amberAccent.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: const Icon(Icons.emoji_events_rounded, color: Colors.amberAccent, size: 26),
@@ -192,17 +192,17 @@ class _QuizScreenState extends State<QuizScreen> {
                     color: const Color(0xFF1C2230),
                     borderRadius: BorderRadius.circular(16),
                   ),
-                  child: Column(children: [
-                    _RuleRow(icon: Icons.image_rounded, color: Colors.cyanAccent,
+                  child: const Column(children: [
+                    const _RuleRow(icon: Icons.image_rounded, color: Colors.cyanAccent,
                         text: '$_totalQuestions screenshots to identify'),
-                    const SizedBox(height: 10),
-                    _RuleRow(icon: Icons.timer_rounded, color: Colors.orangeAccent,
+                    SizedBox(height: 10),
+                    const _RuleRow(icon: Icons.timer_rounded, color: Colors.orangeAccent,
                         text: '$_timePerQuestion seconds per question'),
-                    const SizedBox(height: 10),
-                    _RuleRow(icon: Icons.star_rounded, color: Colors.amberAccent,
+                    SizedBox(height: 10),
+                    const _RuleRow(icon: Icons.star_rounded, color: Colors.amberAccent,
                         text: 'Points = 10 + time bonus (max ${10 + _timePerQuestion} pts)'),
-                    const SizedBox(height: 10),
-                    _RuleRow(icon: Icons.local_fire_department_rounded, color: Colors.deepOrangeAccent,
+                    SizedBox(height: 10),
+                    const _RuleRow(icon: Icons.local_fire_department_rounded, color: Colors.deepOrangeAccent,
                         text: 'Answer streak = bonus 🔥'),
                   ]),
                 ),
@@ -315,6 +315,7 @@ class _QuizGameScreenState extends State<_QuizGameScreen> {
       final key = md5.convert(utf8.encode(path)).toString();
       final cacheFile = File('${cacheFolder.path}/$key');
       if (await cacheFile.exists()) return await cacheFile.readAsBytes();
+      if (!mounted) return null;
       final state = context.read<AppState>();
       final session = await state.ssh.client!.execute('curl -s "http://127.0.0.1:1234$path"');
       final bytes = await session.stdout.fold<List<int>>([], (a, b) => a..addAll(b));
@@ -563,9 +564,9 @@ class _QuizGameScreenState extends State<_QuizGameScreen> {
                 child: Container(
                   width: 36, height: 36,
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.06),
+                    color: Colors.white.withValues(alpha: 0.06),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: Colors.white.withOpacity(0.1)),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
                   ),
                   child: const Icon(Icons.close_rounded, color: Colors.white54, size: 18),
                 ),
@@ -661,7 +662,7 @@ class _QuizGameScreenState extends State<_QuizGameScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.05),
+                  color: Colors.white.withValues(alpha: 0.05),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
@@ -688,8 +689,8 @@ class _QuizGameScreenState extends State<_QuizGameScreen> {
                   Color text = Colors.white70;
                   IconData? trailing;
                   if (_answered) {
-                    if (isCorrect) { bg = Colors.green.withOpacity(0.18); border = Colors.greenAccent; text = Colors.greenAccent; trailing = Icons.check_circle_rounded; }
-                    else if (isSelected) { bg = Colors.redAccent.withOpacity(0.18); border = Colors.redAccent; text = Colors.redAccent; trailing = Icons.cancel_rounded; }
+                    if (isCorrect) { bg = Colors.green.withValues(alpha: 0.18); border = Colors.greenAccent; text = Colors.greenAccent; trailing = Icons.check_circle_rounded; }
+                    else if (isSelected) { bg = Colors.redAccent.withValues(alpha: 0.18); border = Colors.redAccent; text = Colors.redAccent; trailing = Icons.cancel_rounded; }
                     else { text = Colors.white24; border = Colors.white10; }
                   }
                   final name = _cleanName(_choices[i]['name']?.toString() ?? '?');
@@ -712,10 +713,10 @@ class _QuizGameScreenState extends State<_QuizGameScreen> {
                               width: 26, height: 26,
                               decoration: BoxDecoration(
                                 color: _answered && isCorrect
-                                    ? Colors.greenAccent.withOpacity(0.2)
+                                    ? Colors.greenAccent.withValues(alpha: 0.2)
                                     : _answered && isSelected
-                                        ? Colors.redAccent.withOpacity(0.2)
-                                        : Colors.white.withOpacity(0.06),
+                                        ? Colors.redAccent.withValues(alpha: 0.2)
+                                        : Colors.white.withValues(alpha: 0.06),
                                 borderRadius: BorderRadius.circular(7),
                               ),
                               child: Center(child: Text(['A', 'B', 'C', 'D'][i],
@@ -763,9 +764,9 @@ class _QuizGameScreenState extends State<_QuizGameScreen> {
               width: double.infinity,
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
-                color: scoreColor.withOpacity(0.1),
+                color: scoreColor.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: scoreColor.withOpacity(0.3)),
+                border: Border.all(color: scoreColor.withValues(alpha: 0.3)),
               ),
               child: Column(children: [
                 Text(emoji, style: const TextStyle(fontSize: 56)),
@@ -773,7 +774,7 @@ class _QuizGameScreenState extends State<_QuizGameScreen> {
                 Text(msg, style: TextStyle(color: scoreColor, fontSize: 16, fontWeight: FontWeight.w700), textAlign: TextAlign.center),
                 const SizedBox(height: 16),
                 Text('$_score pts', style: const TextStyle(color: Colors.white, fontSize: 44, fontWeight: FontWeight.w900)),
-                Text('$pct% correct answers', style: TextStyle(color: scoreColor.withOpacity(0.7), fontSize: 13)),
+                Text('$pct% correct answers', style: TextStyle(color: scoreColor.withValues(alpha: 0.7), fontSize: 13)),
               ]),
             ),
 
@@ -799,9 +800,9 @@ class _QuizGameScreenState extends State<_QuizGameScreen> {
                   children: List.generate(_answers.length, (i) => Container(
                     width: 32, height: 32,
                     decoration: BoxDecoration(
-                      color: _answers[i] ? Colors.greenAccent.withOpacity(0.15) : Colors.redAccent.withOpacity(0.15),
+                      color: _answers[i] ? Colors.greenAccent.withValues(alpha: 0.15) : Colors.redAccent.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: _answers[i] ? Colors.greenAccent.withOpacity(0.5) : Colors.redAccent.withOpacity(0.5)),
+                      border: Border.all(color: _answers[i] ? Colors.greenAccent.withValues(alpha: 0.5) : Colors.redAccent.withValues(alpha: 0.5)),
                     ),
                     child: Center(child: Text('${i + 1}',
                         style: TextStyle(color: _answers[i] ? Colors.greenAccent : Colors.redAccent, fontSize: 12, fontWeight: FontWeight.w700))),
@@ -872,9 +873,9 @@ class _StatCard extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.08),
+        color: color.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withOpacity(0.25)),
+        border: Border.all(color: color.withValues(alpha: 0.25)),
       ),
       child: Column(children: [
         Icon(icon, color: color, size: 18),

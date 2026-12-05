@@ -29,7 +29,7 @@ class SshService {
         username: username,
         onPasswordRequest: () => password,
         // Algorithmes rapides en priorité
-        algorithms: SSHAlgorithms(
+        algorithms: const SSHAlgorithms(
           kex: [SSHKexType.x25519],
           cipher: [SSHCipherType.aes128ctr, SSHCipherType.aes256ctr],
           mac: [SSHMacType.hmacSha1, SSHMacType.hmacSha256],
@@ -154,8 +154,8 @@ class SshService {
 
   Future<void> setVolume(int percent) async {
     await execute(
-      'amixer sset Master ${percent}% 2>/dev/null || '
-      'pactl set-sink-volume @DEFAULT_SINK@ ${percent}%',
+      'amixer sset Master $percent% 2>/dev/null || '
+      'pactl set-sink-volume @DEFAULT_SINK@ $percent%',
     );
     // Sauvegarder dans batocera.conf pour persistance
     try {
@@ -187,7 +187,8 @@ class SshService {
   Future<String> getSystemInfo() async {
     return await execute(
       'echo "Hostname: \$(hostname)" && '
-      'echo "IP: \$(hostname -I | awk \'{print \$1}\')" && '
+      // Pas d'apostrophe ici : execute() enveloppe déjà la commande dans '…'
+      'echo "IP: \$(hostname -I | cut -d" " -f1)" && '
       'echo "Uptime: \$(uptime -p)" && '
       'echo "Batocera: \$(cat /usr/share/batocera/batocera.version 2>/dev/null || echo N/A)"',
     );

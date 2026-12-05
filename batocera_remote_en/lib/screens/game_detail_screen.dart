@@ -15,6 +15,7 @@ import '../models/app_state.dart';
 import '../services/metadata_service.dart';
 import '../widgets/metadata_editor_dialog.dart';
 import '../widgets/media_editor_dialog.dart';
+import '../theme/app_theme.dart';
 
 class GameDetailScreen extends StatefulWidget {
   final Map<String, dynamic> game;
@@ -51,7 +52,6 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
     final all = widget.allGames;
     if (all == null || all.isEmpty) return;
     final game = all[Random().nextInt(all.length)];
-    final sysName = game['_systemName']?.toString() ?? '';
     Navigator.of(context).pushReplacement(MaterialPageRoute(
       builder: (_) => GameDetailScreen(
         game: game,
@@ -86,11 +86,13 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
 
     // Nothing to check if no field is present
     if (map.isEmpty && manual.isEmpty && video.isEmpty) {
-      if (mounted) setState(() {
+      if (mounted) {
+        setState(() {
         _mapAvailable = false;
         _manualAvailable = false;
         _videoAvailable = false;
       });
+      }
       return;
     }
 
@@ -99,16 +101,16 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
       // Builds a shell script that tests each path and prints "<key>=1" if
       // the media exists, "<key>=0" otherwise.
       String testCmd(String key, String path) {
-        if (path.isEmpty) return 'echo ${key}=0';
+        if (path.isEmpty) return 'echo $key=0';
         if (path.startsWith('/usr/') || path.startsWith('/userdata/')) {
           // Local file: test -f + size > 0
-          return '([ -s ${_shQ(path)} ] && echo ${key}=1 || echo ${key}=0)';
+          return '([ -s ${_shQ(path)} ] && echo $key=1 || echo $key=0)';
         }
         // API route: HEAD, check Content-Length
         final url = 'http://127.0.0.1:1234$path';
         return '(len=\$(curl -sI --max-time 6 ${_shQ(url)} 2>/dev/null | '
             'grep -i "^content-length" | tr -dc "0-9"); '
-            '[ -n "\$len" ] && [ "\$len" -gt 0 ] && echo ${key}=1 || echo ${key}=0)';
+            '[ -n "\$len" ] && [ "\$len" -gt 0 ] && echo $key=1 || echo $key=0)';
       }
 
       final full = '${testCmd("map", map)}; '
@@ -163,10 +165,12 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
     await Future.wait([
       if (logoPath != null && logoPath.isNotEmpty)
         _fetchCached(logoPath).then((bytes) {
-          if (mounted) setState(() {
+          if (mounted) {
+            setState(() {
             if (bytes != null) _wheelBytes = bytes;
             _wheelTried = true;
           });
+          }
         })
       else
         Future.value(null).then((_) {
@@ -174,10 +178,12 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
         }),
       if (thumb != null && thumb.isNotEmpty)
         _fetchCached(thumb).then((bytes) {
-          if (mounted) setState(() {
+          if (mounted) {
+            setState(() {
             if (bytes != null) _thumbBytes = bytes;
             _thumbTried = true;
           });
+          }
         })
       else
         Future.value(null).then((_) {
@@ -185,10 +191,12 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
         }),
       if (img != null && img.isNotEmpty)
         _fetchCached(img).then((bytes) {
-          if (mounted) setState(() {
+          if (mounted) {
+            setState(() {
             if (bytes != null) _imageBytes = bytes;
             _imageTried = true;
           });
+          }
         })
       else
         Future.value(null).then((_) {
@@ -274,7 +282,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
     if (systemName.isEmpty || romPath.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         content: Text('Incomplete game info'),
-        backgroundColor: Color(0xFF1C2230),
+        backgroundColor: AppColors.surface,
         behavior: SnackBarBehavior.floating,
       ));
       return;
@@ -321,7 +329,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
         context: context,
         useRootNavigator: true,
         builder: (_) => AlertDialog(
-          backgroundColor: const Color(0xFF1C2230),
+          backgroundColor: AppColors.surface,
           title: const Row(children: [
             Icon(Icons.warning_amber_rounded, color: Colors.orangeAccent, size: 22),
             SizedBox(width: 8),
@@ -340,7 +348,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
             ),
             ElevatedButton(
               onPressed: () => Navigator.of(context, rootNavigator: true).pop(true),
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFE02020)),
+              style: ElevatedButton.styleFrom(backgroundColor: AppColors.accent),
               child: const Text('Close game and save'),
             ),
           ],
@@ -349,7 +357,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
       if (confirm != true || !mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         content: Text('Closing current game...', style: TextStyle(color: Colors.white)),
-        backgroundColor: Color(0xFF1C2230),
+        backgroundColor: AppColors.surface,
         behavior: SnackBarBehavior.floating,
         duration: Duration(seconds: 3),
       ));
@@ -414,7 +422,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Row(children: [
         Icon(ok ? Icons.check_circle_rounded : Icons.error_rounded,
-            color: ok ? Colors.greenAccent : Colors.redAccent, size: 18),
+            color: ok ? AppColors.success : AppColors.danger, size: 18),
         const SizedBox(width: 10),
         Expanded(child: Text(
           ok
@@ -424,7 +432,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
               : 'Save failed',
           style: const TextStyle(color: Colors.white))),
       ]),
-      backgroundColor: const Color(0xFF1C2230),
+      backgroundColor: AppColors.surface,
       behavior: SnackBarBehavior.floating,
       duration: const Duration(seconds: 3),
     ));
@@ -456,7 +464,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
     if (systemName.isEmpty || romPath.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         content: Text('Incomplete game info'),
-        backgroundColor: Color(0xFF1C2230),
+        backgroundColor: AppColors.surface,
         behavior: SnackBarBehavior.floating,
       ));
       return;
@@ -523,7 +531,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
         context: context,
         useRootNavigator: true,
         builder: (_) => AlertDialog(
-          backgroundColor: const Color(0xFF1C2230),
+          backgroundColor: AppColors.surface,
           title: const Row(children: [
             Icon(Icons.warning_amber_rounded, color: Colors.orangeAccent, size: 22),
             SizedBox(width: 8),
@@ -542,7 +550,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
             ),
             ElevatedButton(
               onPressed: () => Navigator.of(context, rootNavigator: true).pop(true),
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFE02020)),
+              style: ElevatedButton.styleFrom(backgroundColor: AppColors.accent),
               child: const Text('Close game and save'),
             ),
           ],
@@ -551,7 +559,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
       if (confirm != true || !mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         content: Text('Closing current game...', style: TextStyle(color: Colors.white)),
-        backgroundColor: Color(0xFF1C2230),
+        backgroundColor: AppColors.surface,
         behavior: SnackBarBehavior.floating,
         duration: Duration(seconds: 3),
       ));
@@ -721,7 +729,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
       content: Row(children: [
         Icon(
           ok ? Icons.check_circle_rounded : (partial ? Icons.warning_amber_rounded : Icons.error_rounded),
-          color: ok ? Colors.greenAccent : (partial ? Colors.orangeAccent : Colors.redAccent),
+          color: ok ? AppColors.success : (partial ? Colors.orangeAccent : AppColors.danger),
           size: 18,
         ),
         const SizedBox(width: 10),
@@ -736,7 +744,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                     '${failures.isNotEmpty ? " · ${failures.length} failed" : " · gamelist write failed"}'),
           style: const TextStyle(color: Colors.white))),
       ]),
-      backgroundColor: const Color(0xFF1C2230),
+      backgroundColor: AppColors.surface,
       behavior: SnackBarBehavior.floating,
       duration: const Duration(seconds: 3),
     ));
@@ -815,7 +823,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
         Navigator.of(context, rootNavigator: true).pop();
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text('Error: $e', style: const TextStyle(color: Colors.white)),
-          backgroundColor: Colors.redAccent,
+          backgroundColor: AppColors.danger,
         ));
       }
     }
@@ -838,7 +846,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
   void _showUnavailable(String label) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text('$label not available', style: const TextStyle(color: Colors.white)),
-      backgroundColor: const Color(0xFF1C2230),
+      backgroundColor: AppColors.surface,
       behavior: SnackBarBehavior.floating,
       duration: const Duration(seconds: 2),
     ));
@@ -881,7 +889,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
       if (bytes == null) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text('Failed to load file', style: TextStyle(color: Colors.white)),
-          backgroundColor: Colors.redAccent,
+          backgroundColor: AppColors.danger,
         ));
         return;
       }
@@ -904,7 +912,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
           builder: (_) => Scaffold(
             backgroundColor: Colors.black,
             appBar: AppBar(
-              backgroundColor: const Color(0xFF161A22),
+              backgroundColor: AppColors.appBar,
               title: Text(title, style: const TextStyle(fontSize: 15)),
             ),
             body: InteractiveViewer(
@@ -918,7 +926,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
         Navigator.of(context, rootNavigator: true).pop();
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text('Error: $e', style: const TextStyle(color: Colors.white)),
-          backgroundColor: Colors.redAccent,
+          backgroundColor: AppColors.danger,
         ));
       }
     }
@@ -940,9 +948,9 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
     final hasMap = _mapAvailable ?? false;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0D0F14),
+      backgroundColor: AppColors.bg,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF161A22),
+        backgroundColor: AppColors.appBar,
         elevation: 0,
         title: Text(name.toString(),
             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
@@ -956,7 +964,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
             ),
           if (hasRA)
             IconButton(
-              icon: const Icon(Icons.emoji_events_rounded, color: Colors.amberAccent, size: 20),
+              icon: const Icon(Icons.emoji_events_rounded, color: AppColors.warning, size: 20),
               onPressed: () => launchUrl(
                 Uri.parse('https://retroachievements.org/game/$cheevosId'),
                 mode: LaunchMode.externalApplication,
@@ -1087,7 +1095,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                     if (game['releasedate'] != null && game['releasedate'].toString().length >= 4)
                       _InfoChip(label: game['releasedate'].toString().substring(0, 4), icon: Icons.calendar_today_rounded),
                     if (game['favorite'] == 'true')
-                      _InfoChip(label: 'Favorite', icon: Icons.star_rounded, color: Colors.amberAccent),
+                      const _InfoChip(label: 'Favorite', icon: Icons.star_rounded, color: AppColors.warning),
                     _InfoChip(
                       label: int.tryParse(game['playcount']?.toString() ?? '0') == 0
                           ? 'Never played' : 'Played ${game['playcount']} times',
@@ -1123,7 +1131,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                               if (context.mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
                                   content: Text('Closing current game...', style: TextStyle(color: Colors.white)),
-                                  backgroundColor: Color(0xFF1C2230),
+                                  backgroundColor: AppColors.surface,
                                   behavior: SnackBarBehavior.floating,
                                   duration: Duration(seconds: 3),
                                 ));
@@ -1132,14 +1140,16 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                               await Future.delayed(const Duration(seconds: 2));
                             }
                             state.markLaunchingGame(); // block pending finalization
-                            final session = await state.ssh.client!.execute('curl -s -X POST http://127.0.0.1:1234/launch -d "$gamePath"');
+                            final session = await state.ssh.client!.execute("curl -s -X POST http://127.0.0.1:1234/launch -d '${gamePath.replaceAll("'", r"'\''")}'");
                             await session.done;
                           } catch (_) {}
-                          if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
                             content: Text('Launching...', style: TextStyle(color: Colors.white)),
-                            backgroundColor: Color(0xFF1C2230),
+                            backgroundColor: AppColors.surface,
                             behavior: SnackBarBehavior.floating,
                           ));
+                          }
                         },
                         icon: const Icon(Icons.play_arrow_rounded, size: 22),
                         label: const Text('Launch', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
@@ -1174,12 +1184,12 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                       child: OutlinedButton.icon(
                         onPressed: hasMap ? _openMap : () => _showUnavailable('Map'),
                         icon: Icon(Icons.map_rounded, size: 16,
-                            color: hasMap ? Colors.greenAccent : Colors.white24),
+                            color: hasMap ? AppColors.success : Colors.white24),
                         label: Text('Map',
-                            style: TextStyle(color: hasMap ? Colors.greenAccent : Colors.white24)),
+                            style: TextStyle(color: hasMap ? AppColors.success : Colors.white24)),
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: hasMap ? Colors.greenAccent : Colors.white24,
-                          side: BorderSide(color: hasMap ? Colors.greenAccent : Colors.white12),
+                          foregroundColor: hasMap ? AppColors.success : Colors.white24,
+                          side: BorderSide(color: hasMap ? AppColors.success : Colors.white12),
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         ),
@@ -1223,12 +1233,12 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                               )
                           : () => _showUnavailable('Achievements'),
                       icon: Icon(Icons.emoji_events_rounded, size: 18,
-                          color: hasRA ? Colors.amberAccent : Colors.white24),
+                          color: hasRA ? AppColors.warning : Colors.white24),
                       label: Text('View on RetroAchievements',
-                          style: TextStyle(color: hasRA ? Colors.amberAccent : Colors.white24)),
+                          style: TextStyle(color: hasRA ? AppColors.warning : Colors.white24)),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: hasRA ? Colors.amberAccent : Colors.white24,
-                        side: BorderSide(color: hasRA ? Colors.amberAccent : Colors.white12),
+                        foregroundColor: hasRA ? AppColors.warning : Colors.white24,
+                        side: BorderSide(color: hasRA ? AppColors.warning : Colors.white12),
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
@@ -1241,12 +1251,12 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                     width: double.infinity,
                     child: OutlinedButton.icon(
                       onPressed: _editMetadata,
-                      icon: const Icon(Icons.edit_note_rounded, size: 18, color: Color(0xFFE02020)),
+                      icon: const Icon(Icons.edit_note_rounded, size: 18, color: AppColors.accent),
                       label: const Text('Edit metadata',
-                          style: TextStyle(color: Color(0xFFE02020))),
+                          style: TextStyle(color: AppColors.accent)),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFFE02020),
-                        side: const BorderSide(color: Color(0xFFE02020)),
+                        foregroundColor: AppColors.accent,
+                        side: const BorderSide(color: AppColors.accent),
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
@@ -1259,12 +1269,12 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                     width: double.infinity,
                     child: OutlinedButton.icon(
                       onPressed: _editMedia,
-                      icon: const Icon(Icons.image_rounded, size: 18, color: Color(0xFFE02020)),
+                      icon: const Icon(Icons.image_rounded, size: 18, color: AppColors.accent),
                       label: const Text('Edit media',
-                          style: TextStyle(color: Color(0xFFE02020))),
+                          style: TextStyle(color: AppColors.accent)),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFFE02020),
-                        side: const BorderSide(color: Color(0xFFE02020)),
+                        foregroundColor: AppColors.accent,
+                        side: const BorderSide(color: AppColors.accent),
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
@@ -1323,9 +1333,9 @@ class _PdfViewerScreenState extends State<_PdfViewerScreen> {
   Widget build(BuildContext context) {
     final accent = Theme.of(context).colorScheme.primary;
     return Scaffold(
-      backgroundColor: const Color(0xFF0D0F14),
+      backgroundColor: AppColors.bg,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF161A22),
+        backgroundColor: AppColors.appBar,
         elevation: 0,
         title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(widget.title,
@@ -1486,7 +1496,7 @@ class _MediaPlaceholder extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(10),
-        color: const Color(0xFF1C2230),
+        color: AppColors.surface,
         border: Border.all(color: Colors.white12),
       ),
       child: Center(

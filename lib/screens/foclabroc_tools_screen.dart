@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/app_state.dart';
+import '../theme/app_theme.dart';
 
 // ─── Foclabroc Tools ─────────────────────────────────────────────────────────
 
@@ -68,7 +69,7 @@ class FoclabroctoolsScreen extends StatelessWidget {
                     icon: Icons.play_circle_rounded,
                     title: 'YouTube TV',
                     subtitle: 'Installe YouTube TV dans Ports\n(Batocera x86_64)',
-                    color: Colors.redAccent,
+                    color: AppColors.danger,
                     onTap: () => Navigator.of(context).push(MaterialPageRoute(
                       builder: (_) => const _YoutubeTvInstallScreen(),
                     )),
@@ -78,7 +79,7 @@ class FoclabroctoolsScreen extends StatelessWidget {
                     icon: Icons.build_rounded,
                     title: 'Foclabroc Toolbox → Ports',
                     subtitle: 'Installe la Toolbox dans Ports\npour y accéder depuis Batocera',
-                    color: Colors.amberAccent,
+                    color: AppColors.warning,
                     onTap: () => Navigator.of(context).push(MaterialPageRoute(
                       builder: (_) => const _FoclabrocToolboxInstallScreen(),
                     )),
@@ -131,7 +132,7 @@ class _FoclabrocToolCard extends StatelessWidget {
             Container(
               width: 44, height: 44,
               decoration: BoxDecoration(
-                color: color.withOpacity(0.12),
+                color: color.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(icon, color: color, size: 22),
@@ -186,7 +187,7 @@ class _Nes3dInstallScreenState extends State<_Nes3dInstallScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1C2230),
+        backgroundColor: AppColors.surface,
         title: const Row(children: [
           Icon(Icons.view_in_ar_rounded, color: Colors.tealAccent, size: 22),
           SizedBox(width: 10),
@@ -204,9 +205,9 @@ class _Nes3dInstallScreenState extends State<_Nes3dInstallScreen> {
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: Colors.orangeAccent.withOpacity(0.08),
+                color: Colors.orangeAccent.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: Colors.orangeAccent.withOpacity(0.2)),
+                border: Border.all(color: Colors.orangeAccent.withValues(alpha: 0.2)),
               ),
               child: const Row(children: [
                 Icon(Icons.warning_amber_rounded, color: Colors.orangeAccent, size: 14),
@@ -356,9 +357,9 @@ class _Nes3dInstallScreenState extends State<_Nes3dInstallScreen> {
       await showDialog(
         context: context,
         builder: (ctx) => AlertDialog(
-          backgroundColor: const Color(0xFF1C2230),
+          backgroundColor: AppColors.surface,
           title: const Row(children: [
-            Icon(Icons.check_circle_rounded, color: Color(0xFF50FA7B), size: 22),
+            Icon(Icons.check_circle_rounded, color: AppColors.success, size: 22),
             SizedBox(width: 10),
             Flexible(child: Text('NES3D installé !')),
           ]),
@@ -422,9 +423,9 @@ class _Nes3dInstallScreenState extends State<_Nes3dInstallScreen> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
-                            color: Colors.tealAccent.withOpacity(0.08),
+                            color: Colors.tealAccent.withValues(alpha: 0.08),
                             borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: Colors.tealAccent.withOpacity(0.25)),
+                            border: Border.all(color: Colors.tealAccent.withValues(alpha: 0.25)),
                           ),
                           child: Text(v,
                               style: const TextStyle(color: Colors.tealAccent,
@@ -435,9 +436,9 @@ class _Nes3dInstallScreenState extends State<_Nes3dInstallScreen> {
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: Colors.orangeAccent.withOpacity(0.07),
+                        color: Colors.orangeAccent.withValues(alpha: 0.07),
                         borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: Colors.orangeAccent.withOpacity(0.2)),
+                        border: Border.all(color: Colors.orangeAccent.withValues(alpha: 0.2)),
                       ),
                       child: const Row(children: [
                         Icon(Icons.storage_rounded, color: Colors.orangeAccent, size: 14),
@@ -492,9 +493,9 @@ class _Nes3dInstallScreenState extends State<_Nes3dInstallScreen> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0A0C10),
+                      color: AppColors.bgDeep,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: Colors.white.withOpacity(0.06)),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
                     ),
                     child: SingleChildScrollView(
                       reverse: true,
@@ -551,7 +552,7 @@ class _KodiInstallScreenState extends State<_KodiInstallScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1C2230),
+        backgroundColor: AppColors.surface,
         title: const Row(children: [
           Icon(Icons.tv_rounded, color: Colors.deepPurpleAccent, size: 22),
           SizedBox(width: 10),
@@ -570,17 +571,17 @@ class _KodiInstallScreenState extends State<_KodiInstallScreen> {
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: Colors.redAccent.withOpacity(0.08),
+                color: AppColors.danger.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: Colors.redAccent.withOpacity(0.2)),
+                border: Border.all(color: AppColors.danger.withValues(alpha: 0.2)),
               ),
               child: const Row(children: [
                 Icon(Icons.warning_amber_rounded,
-                    color: Colors.redAccent, size: 14),
+                    color: AppColors.danger, size: 14),
                 SizedBox(width: 6),
                 Expanded(child: Text(
                   'Le dossier .kodi sera entièrement supprimé et remplacé.',
-                  style: TextStyle(color: Colors.redAccent, fontSize: 11),
+                  style: TextStyle(color: AppColors.danger, fontSize: 11),
                 )),
               ]),
             ),
@@ -671,9 +672,9 @@ class _KodiInstallScreenState extends State<_KodiInstallScreen> {
       await showDialog(
         context: context,
         builder: (ctx) => AlertDialog(
-          backgroundColor: const Color(0xFF1C2230),
+          backgroundColor: AppColors.surface,
           title: const Row(children: [
-            Icon(Icons.check_circle_rounded, color: Color(0xFF50FA7B), size: 22),
+            Icon(Icons.check_circle_rounded, color: AppColors.success, size: 22),
             SizedBox(width: 10),
             Flexible(child: Text('Pack Kodi installé !')),
           ]),
@@ -747,11 +748,11 @@ class _KodiInstallScreenState extends State<_KodiInstallScreen> {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
-                            color: Colors.deepPurpleAccent.withOpacity(0.08),
+                            color: Colors.deepPurpleAccent.withValues(alpha: 0.08),
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(
                                 color:
-                                    Colors.deepPurpleAccent.withOpacity(0.25)),
+                                    Colors.deepPurpleAccent.withValues(alpha: 0.25)),
                           ),
                           child: Text(e,
                               style: const TextStyle(
@@ -764,20 +765,20 @@ class _KodiInstallScreenState extends State<_KodiInstallScreen> {
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: Colors.redAccent.withOpacity(0.07),
+                        color: AppColors.danger.withValues(alpha: 0.07),
                         borderRadius: BorderRadius.circular(6),
                         border:
-                            Border.all(color: Colors.redAccent.withOpacity(0.2)),
+                            Border.all(color: AppColors.danger.withValues(alpha: 0.2)),
                       ),
                       child: const Row(children: [
                         Icon(Icons.warning_amber_rounded,
-                            color: Colors.redAccent, size: 14),
+                            color: AppColors.danger, size: 14),
                         SizedBox(width: 6),
                         Expanded(
                           child: Text(
                             'Remplace entièrement le dossier .kodi existant',
                             style: TextStyle(
-                                color: Colors.redAccent, fontSize: 11),
+                                color: AppColors.danger, fontSize: 11),
                           ),
                         ),
                       ]),
@@ -832,10 +833,10 @@ class _KodiInstallScreenState extends State<_KodiInstallScreen> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0A0C10),
+                      color: AppColors.bgDeep,
                       borderRadius: BorderRadius.circular(10),
                       border:
-                          Border.all(color: Colors.white.withOpacity(0.06)),
+                          Border.all(color: Colors.white.withValues(alpha: 0.06)),
                     ),
                     child: SingleChildScrollView(
                       reverse: true,
@@ -896,7 +897,7 @@ class _MusicPackInstallScreenState extends State<_MusicPackInstallScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1C2230),
+        backgroundColor: AppColors.surface,
         title: const Row(children: [
           Icon(Icons.music_note_rounded, color: Colors.pinkAccent, size: 22),
           SizedBox(width: 10),
@@ -915,9 +916,9 @@ class _MusicPackInstallScreenState extends State<_MusicPackInstallScreen> {
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: Colors.pinkAccent.withOpacity(0.08),
+                color: Colors.pinkAccent.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: Colors.pinkAccent.withOpacity(0.2)),
+                border: Border.all(color: Colors.pinkAccent.withValues(alpha: 0.2)),
               ),
               child: const Row(children: [
                 Icon(Icons.info_rounded, color: Colors.pinkAccent, size: 14),
@@ -1014,9 +1015,9 @@ class _MusicPackInstallScreenState extends State<_MusicPackInstallScreen> {
       await showDialog(
         context: context,
         builder: (ctx) => AlertDialog(
-          backgroundColor: const Color(0xFF1C2230),
+          backgroundColor: AppColors.surface,
           title: const Row(children: [
-            Icon(Icons.check_circle_rounded, color: Color(0xFF50FA7B), size: 22),
+            Icon(Icons.check_circle_rounded, color: AppColors.success, size: 22),
             SizedBox(width: 10),
             Flexible(child: Text('Pack Music installé !')),
           ]),
@@ -1090,10 +1091,10 @@ class _MusicPackInstallScreenState extends State<_MusicPackInstallScreen> {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
-                            color: Colors.pinkAccent.withOpacity(0.08),
+                            color: Colors.pinkAccent.withValues(alpha: 0.08),
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(
-                                color: Colors.pinkAccent.withOpacity(0.25)),
+                                color: Colors.pinkAccent.withValues(alpha: 0.25)),
                           ),
                           child: Text(e,
                               style: const TextStyle(
@@ -1106,10 +1107,10 @@ class _MusicPackInstallScreenState extends State<_MusicPackInstallScreen> {
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: Colors.pinkAccent.withOpacity(0.07),
+                        color: Colors.pinkAccent.withValues(alpha: 0.07),
                         borderRadius: BorderRadius.circular(6),
                         border: Border.all(
-                            color: Colors.pinkAccent.withOpacity(0.2)),
+                            color: Colors.pinkAccent.withValues(alpha: 0.2)),
                       ),
                       child: const Row(children: [
                         Icon(Icons.folder_rounded,
@@ -1169,10 +1170,10 @@ class _MusicPackInstallScreenState extends State<_MusicPackInstallScreen> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0A0C10),
+                      color: AppColors.bgDeep,
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(
-                          color: Colors.white.withOpacity(0.06)),
+                          color: Colors.white.withValues(alpha: 0.06)),
                     ),
                     child: SingleChildScrollView(
                       reverse: true,
@@ -1260,7 +1261,7 @@ class _WindowsGamesScreenState extends State<_WindowsGamesScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1C2230),
+        backgroundColor: AppColors.surface,
         title: Row(children: [
           const Icon(Icons.videogame_asset_rounded, color: Colors.orangeAccent, size: 22),
           const SizedBox(width: 10),
@@ -1273,9 +1274,9 @@ class _WindowsGamesScreenState extends State<_WindowsGamesScreen> {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: Colors.orangeAccent.withOpacity(0.08),
+              color: Colors.orangeAccent.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: Colors.orangeAccent.withOpacity(0.2)),
+              border: Border.all(color: Colors.orangeAccent.withValues(alpha: 0.2)),
             ),
             child: Row(children: [
               const Icon(Icons.storage_rounded, color: Colors.orangeAccent, size: 14),
@@ -1414,8 +1415,8 @@ class _WindowsGamesScreenState extends State<_WindowsGamesScreen> {
 
     // 5. Téléchargement images + vidéo gamelist
     _appendLog('\n🖼️ Téléchargement des images...');
-    final imgDir = '$_winDir/images';
-    final vidDir = '$_winDir/videos';
+    const imgDir = '$_winDir/images';
+    const vidDir = '$_winDir/videos';
     await _exec('mkdir -p "$imgDir" "$vidDir"');
     await _exec('curl -sL -o "$imgDir/$gitName-s.png" "$_baseImgUrl/$gitName-s.png" 2>/dev/null');
     await _exec('curl -sL -o "$imgDir/$gitName-w.png" "$_baseImgUrl/$gitName-w.png" 2>/dev/null');
@@ -1425,9 +1426,9 @@ class _WindowsGamesScreenState extends State<_WindowsGamesScreen> {
 
     // 6. Mise à jour gamelist
     _appendLog('📋 Mise à jour du gamelist...');
-    final gamelistFile = '$_winDir/gamelist.xml';
-    final xmlBin = '/userdata/system/pro/extra/xmlstarlet';
-    final xmlLink = '/usr/bin/xmlstarlet';
+    const gamelistFile = '$_winDir/gamelist.xml';
+    const xmlBin = '/userdata/system/pro/extra/xmlstarlet';
+    const xmlLink = '/usr/bin/xmlstarlet';
     final gameFinal = gameFinalStr;
     await _exec('[ -f "$gamelistFile" ] || echo \'<?xml version="1.0" encoding="UTF-8"?><gameList></gameList>\' > "$gamelistFile"');
     await _exec('[ -f "$xmlBin" ] || (mkdir -p /userdata/system/pro/extra && curl -sL "https://github.com/foclabroc/toolbox/raw/refs/heads/main/app/xmlstarlet" -o "$xmlBin" && chmod +x "$xmlBin" && ln -sf "$xmlBin" "$xmlLink")');
@@ -1464,9 +1465,9 @@ class _WindowsGamesScreenState extends State<_WindowsGamesScreen> {
       await showDialog(
         context: context,
         builder: (ctx) => AlertDialog(
-          backgroundColor: const Color(0xFF1C2230),
+          backgroundColor: AppColors.surface,
           title: const Row(children: [
-            Icon(Icons.check_circle_rounded, color: Color(0xFF50FA7B), size: 22),
+            Icon(Icons.check_circle_rounded, color: AppColors.success, size: 22),
             SizedBox(width: 10),
             Flexible(child: Text('Installation terminée !')),
           ]),
@@ -1529,7 +1530,7 @@ class _WindowsGamesScreenState extends State<_WindowsGamesScreen> {
                               Container(
                                 width: 38, height: 38,
                                 decoration: BoxDecoration(
-                                  color: Colors.orangeAccent.withOpacity(0.10),
+                                  color: Colors.orangeAccent.withValues(alpha: 0.10),
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: isInstalling
@@ -1585,9 +1586,9 @@ class _WindowsGamesScreenState extends State<_WindowsGamesScreen> {
                       constraints: const BoxConstraints(maxHeight: 130),
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF0A0C10),
+                        color: AppColors.bgDeep,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: Colors.white.withOpacity(0.06)),
+                        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
                       ),
                       child: SingleChildScrollView(
                         reverse: true,
@@ -1645,9 +1646,9 @@ class _YoutubeTvInstallScreenState extends State<_YoutubeTvInstallScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1C2230),
+        backgroundColor: AppColors.surface,
         title: const Row(children: [
-          Icon(Icons.play_circle_rounded, color: Colors.redAccent, size: 22),
+          Icon(Icons.play_circle_rounded, color: AppColors.danger, size: 22),
           SizedBox(width: 10),
           Flexible(child: Text('Installer YouTube TV ?', overflow: TextOverflow.ellipsis)),
         ]),
@@ -1660,16 +1661,16 @@ class _YoutubeTvInstallScreenState extends State<_YoutubeTvInstallScreen> {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: Colors.redAccent.withOpacity(0.08),
+              color: AppColors.danger.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: Colors.redAccent.withOpacity(0.2)),
+              border: Border.all(color: AppColors.danger.withValues(alpha: 0.2)),
             ),
             child: const Row(children: [
-              Icon(Icons.warning_amber_rounded, color: Colors.redAccent, size: 14),
+              Icon(Icons.warning_amber_rounded, color: AppColors.danger, size: 14),
               SizedBox(width: 6),
               Expanded(child: Text(
                 'Batocera x86_64 uniquement.',
-                style: TextStyle(color: Colors.redAccent, fontSize: 11),
+                style: TextStyle(color: AppColors.danger, fontSize: 11),
               )),
             ]),
           ),
@@ -1678,7 +1679,7 @@ class _YoutubeTvInstallScreenState extends State<_YoutubeTvInstallScreen> {
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent, foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger, foregroundColor: Colors.white),
             child: const Text('Installer'),
           ),
         ],
@@ -1695,7 +1696,7 @@ class _YoutubeTvInstallScreenState extends State<_YoutubeTvInstallScreen> {
 
     // 2. Téléchargement de l\'app avec progression
     _appendLog('\n⬇️ Téléchargement de YouTube TV...');
-    final tmpZip = '$_appDir/temp/youtube-tv.zip';
+    const tmpZip = '$_appDir/temp/youtube-tv.zip';
     await _exec('rm -f /tmp/_ytv_done');
     await _exec('wget -q --tries=3 --timeout=120 -O "$tmpZip" "$_appUrl" && touch /tmp/_ytv_done || touch /tmp/_ytv_done &');
 
@@ -1782,9 +1783,9 @@ class _YoutubeTvInstallScreenState extends State<_YoutubeTvInstallScreen> {
 
     // 9. Gamelist
     _appendLog('\n📋 Mise à jour du gamelist...');
-    final gamelistFile = '$_portsDir/gamelist.xml';
-    final xmlBin = '/userdata/system/pro/extra/xmlstarlet';
-    final xmlLink = '/usr/bin/xmlstarlet';
+    const gamelistFile = '$_portsDir/gamelist.xml';
+    const xmlBin = '/userdata/system/pro/extra/xmlstarlet';
+    const xmlLink = '/usr/bin/xmlstarlet';
     await _exec('[ -f "$gamelistFile" ] || echo \'<?xml version="1.0" encoding="UTF-8"?><gameList></gameList>\' > "$gamelistFile"');
     await _exec('[ -f "$xmlBin" ] || (mkdir -p /userdata/system/pro/extra && curl -sL "https://github.com/foclabroc/toolbox/raw/refs/heads/main/app/xmlstarlet" -o "$xmlBin" && chmod +x "$xmlBin" && ln -sf "$xmlBin" "$xmlLink")');
     await _exec('[ -L "$xmlLink" ] || ln -sf "$xmlBin" "$xmlLink"');
@@ -1818,9 +1819,9 @@ class _YoutubeTvInstallScreenState extends State<_YoutubeTvInstallScreen> {
       await showDialog(
         context: context,
         builder: (ctx) => AlertDialog(
-          backgroundColor: const Color(0xFF1C2230),
+          backgroundColor: AppColors.surface,
           title: const Row(children: [
-            Icon(Icons.check_circle_rounded, color: Color(0xFF50FA7B), size: 22),
+            Icon(Icons.check_circle_rounded, color: AppColors.success, size: 22),
             SizedBox(width: 10),
             Flexible(child: Text('YouTube TV installé !')),
           ]),
@@ -1864,10 +1865,10 @@ class _YoutubeTvInstallScreenState extends State<_YoutubeTvInstallScreen> {
                   padding: const EdgeInsets.all(20),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const Row(children: [
-                      Icon(Icons.play_circle_rounded, color: Colors.redAccent, size: 20),
+                      Icon(Icons.play_circle_rounded, color: AppColors.danger, size: 20),
                       SizedBox(width: 8),
                       Text('YouTube TV pour Batocera',
-                          style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.w700, fontSize: 15)),
+                          style: TextStyle(color: AppColors.danger, fontWeight: FontWeight.w700, fontSize: 15)),
                     ]),
                     const SizedBox(height: 10),
                     const Text(
@@ -1880,26 +1881,26 @@ class _YoutubeTvInstallScreenState extends State<_YoutubeTvInstallScreen> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
-                            color: Colors.redAccent.withOpacity(0.08),
+                            color: AppColors.danger.withValues(alpha: 0.08),
                             borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: Colors.redAccent.withOpacity(0.25)),
+                            border: Border.all(color: AppColors.danger.withValues(alpha: 0.25)),
                           ),
-                          child: Text(e, style: const TextStyle(color: Colors.redAccent, fontSize: 11, fontWeight: FontWeight.w600)),
+                          child: Text(e, style: const TextStyle(color: AppColors.danger, fontSize: 11, fontWeight: FontWeight.w600)),
                         ),
                     ]),
                     const SizedBox(height: 12),
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: Colors.redAccent.withOpacity(0.07),
+                        color: AppColors.danger.withValues(alpha: 0.07),
                         borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: Colors.redAccent.withOpacity(0.2)),
+                        border: Border.all(color: AppColors.danger.withValues(alpha: 0.2)),
                       ),
                       child: const Row(children: [
-                        Icon(Icons.warning_amber_rounded, color: Colors.redAccent, size: 14),
+                        Icon(Icons.warning_amber_rounded, color: AppColors.danger, size: 14),
                         SizedBox(width: 6),
                         Text('Batocera x86_64 uniquement',
-                            style: TextStyle(color: Colors.redAccent, fontSize: 11)),
+                            style: TextStyle(color: AppColors.danger, fontSize: 11)),
                       ]),
                     ),
                     const SizedBox(height: 20),
@@ -1908,7 +1909,7 @@ class _YoutubeTvInstallScreenState extends State<_YoutubeTvInstallScreen> {
                       child: ElevatedButton.icon(
                         onPressed: _running ? null : _launch,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.redAccent,
+                          backgroundColor: AppColors.danger,
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           disabledBackgroundColor: Colors.white12,
@@ -1932,7 +1933,7 @@ class _YoutubeTvInstallScreenState extends State<_YoutubeTvInstallScreen> {
                   borderRadius: BorderRadius.circular(4),
                   child: const LinearProgressIndicator(
                     backgroundColor: Color(0x14FFFFFF),
-                    valueColor: AlwaysStoppedAnimation(Colors.redAccent),
+                    valueColor: AlwaysStoppedAnimation(AppColors.danger),
                     minHeight: 4,
                   ),
                 ),
@@ -1947,9 +1948,9 @@ class _YoutubeTvInstallScreenState extends State<_YoutubeTvInstallScreen> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0A0C10),
+                      color: AppColors.bgDeep,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: Colors.white.withOpacity(0.06)),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
                     ),
                     child: SingleChildScrollView(
                       reverse: true,
@@ -1999,9 +2000,9 @@ class _FoclabrocToolboxInstallScreenState extends State<_FoclabrocToolboxInstall
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1C2230),
+        backgroundColor: AppColors.surface,
         title: const Row(children: [
-          Icon(Icons.build_rounded, color: Colors.amberAccent, size: 22),
+          Icon(Icons.build_rounded, color: AppColors.warning, size: 22),
           SizedBox(width: 10),
           Flexible(child: Text('Installer dans Ports ?', overflow: TextOverflow.ellipsis)),
         ]),
@@ -2014,16 +2015,16 @@ class _FoclabrocToolboxInstallScreenState extends State<_FoclabrocToolboxInstall
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: Colors.amberAccent.withOpacity(0.08),
+              color: AppColors.warning.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: Colors.amberAccent.withOpacity(0.2)),
+              border: Border.all(color: AppColors.warning.withValues(alpha: 0.2)),
             ),
             child: const Row(children: [
-              Icon(Icons.info_rounded, color: Colors.amberAccent, size: 14),
+              Icon(Icons.info_rounded, color: AppColors.warning, size: 14),
               SizedBox(width: 6),
               Expanded(child: Text(
                 'Relance EmulationStation à la fin.',
-                style: TextStyle(color: Colors.amberAccent, fontSize: 11),
+                style: TextStyle(color: AppColors.warning, fontSize: 11),
               )),
             ]),
           ),
@@ -2032,7 +2033,7 @@ class _FoclabrocToolboxInstallScreenState extends State<_FoclabrocToolboxInstall
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.amberAccent, foregroundColor: Colors.black),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.warning, foregroundColor: Colors.black),
             child: const Text('Installer'),
           ),
         ],
@@ -2072,9 +2073,9 @@ class _FoclabrocToolboxInstallScreenState extends State<_FoclabrocToolboxInstall
 
     // 5. Gamelist
     _appendLog('\n📋 Mise à jour du gamelist...');
-    final gamelistFile = '$_portsDir/gamelist.xml';
-    final xmlBin = '/userdata/system/pro/extra/xmlstarlet';
-    final xmlLink = '/usr/bin/xmlstarlet';
+    const gamelistFile = '$_portsDir/gamelist.xml';
+    const xmlBin = '/userdata/system/pro/extra/xmlstarlet';
+    const xmlLink = '/usr/bin/xmlstarlet';
     await _exec('[ -f "$gamelistFile" ] || echo \'<?xml version="1.0" encoding="UTF-8"?><gameList></gameList>\' > "$gamelistFile"');
     await _exec('[ -f "$xmlBin" ] || (mkdir -p /userdata/system/pro/extra && curl -sL "https://github.com/foclabroc/toolbox/raw/refs/heads/main/app/xmlstarlet" -o "$xmlBin" && chmod +x "$xmlBin" && ln -sf "$xmlBin" "$xmlLink")');
     await _exec('[ -L "$xmlLink" ] || ln -sf "$xmlBin" "$xmlLink"');
@@ -2109,9 +2110,9 @@ class _FoclabrocToolboxInstallScreenState extends State<_FoclabrocToolboxInstall
       await showDialog(
         context: context,
         builder: (ctx) => AlertDialog(
-          backgroundColor: const Color(0xFF1C2230),
+          backgroundColor: AppColors.surface,
           title: const Row(children: [
-            Icon(Icons.check_circle_rounded, color: Color(0xFF50FA7B), size: 22),
+            Icon(Icons.check_circle_rounded, color: AppColors.success, size: 22),
             SizedBox(width: 10),
             Flexible(child: Text('Toolbox installée !')),
           ]),
@@ -2155,10 +2156,10 @@ class _FoclabrocToolboxInstallScreenState extends State<_FoclabrocToolboxInstall
                   padding: const EdgeInsets.all(20),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const Row(children: [
-                      Icon(Icons.build_rounded, color: Colors.amberAccent, size: 20),
+                      Icon(Icons.build_rounded, color: AppColors.warning, size: 20),
                       SizedBox(width: 8),
                       Text('Foclabroc Toolbox',
-                          style: TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.w700, fontSize: 15)),
+                          style: TextStyle(color: AppColors.warning, fontWeight: FontWeight.w700, fontSize: 15)),
                     ]),
                     const SizedBox(height: 10),
                     const Text(
@@ -2171,26 +2172,26 @@ class _FoclabrocToolboxInstallScreenState extends State<_FoclabrocToolboxInstall
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
-                            color: Colors.amberAccent.withOpacity(0.08),
+                            color: AppColors.warning.withValues(alpha: 0.08),
                             borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: Colors.amberAccent.withOpacity(0.25)),
+                            border: Border.all(color: AppColors.warning.withValues(alpha: 0.25)),
                           ),
-                          child: Text(e, style: const TextStyle(color: Colors.amberAccent, fontSize: 11, fontWeight: FontWeight.w600)),
+                          child: Text(e, style: const TextStyle(color: AppColors.warning, fontSize: 11, fontWeight: FontWeight.w600)),
                         ),
                     ]),
                     const SizedBox(height: 12),
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: Colors.amberAccent.withOpacity(0.07),
+                        color: AppColors.warning.withValues(alpha: 0.07),
                         borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: Colors.amberAccent.withOpacity(0.2)),
+                        border: Border.all(color: AppColors.warning.withValues(alpha: 0.2)),
                       ),
                       child: const Row(children: [
-                        Icon(Icons.warning_amber_rounded, color: Colors.amberAccent, size: 14),
+                        Icon(Icons.warning_amber_rounded, color: AppColors.warning, size: 14),
                         SizedBox(width: 6),
                         Text('EmulationStation sera relancé à la fin',
-                            style: TextStyle(color: Colors.amberAccent, fontSize: 11)),
+                            style: TextStyle(color: AppColors.warning, fontSize: 11)),
                       ]),
                     ),
                     const SizedBox(height: 20),
@@ -2199,7 +2200,7 @@ class _FoclabrocToolboxInstallScreenState extends State<_FoclabrocToolboxInstall
                       child: ElevatedButton.icon(
                         onPressed: _running ? null : _launch,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.amberAccent,
+                          backgroundColor: AppColors.warning,
                           foregroundColor: Colors.black,
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           disabledBackgroundColor: Colors.white12,
@@ -2223,7 +2224,7 @@ class _FoclabrocToolboxInstallScreenState extends State<_FoclabrocToolboxInstall
                   borderRadius: BorderRadius.circular(4),
                   child: const LinearProgressIndicator(
                     backgroundColor: Color(0x14FFFFFF),
-                    valueColor: AlwaysStoppedAnimation(Colors.amberAccent),
+                    valueColor: AlwaysStoppedAnimation(AppColors.warning),
                     minHeight: 4,
                   ),
                 ),
@@ -2238,9 +2239,9 @@ class _FoclabrocToolboxInstallScreenState extends State<_FoclabrocToolboxInstall
                     width: double.infinity,
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0A0C10),
+                      color: AppColors.bgDeep,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: Colors.white.withOpacity(0.06)),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
                     ),
                     child: SingleChildScrollView(
                       reverse: true,
@@ -2291,7 +2292,7 @@ class _RgsxInstallScreenState extends State<_RgsxInstallScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1C2230),
+        backgroundColor: AppColors.surface,
         title: const Row(children: [
           Icon(Icons.archive_rounded, color: Colors.cyanAccent, size: 22),
           SizedBox(width: 10),
@@ -2306,9 +2307,9 @@ class _RgsxInstallScreenState extends State<_RgsxInstallScreen> {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: Colors.cyanAccent.withOpacity(0.08),
+              color: Colors.cyanAccent.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: Colors.cyanAccent.withOpacity(0.2)),
+              border: Border.all(color: Colors.cyanAccent.withValues(alpha: 0.2)),
             ),
             child: const Row(children: [
               Icon(Icons.info_rounded, color: Colors.cyanAccent, size: 14),
@@ -2350,7 +2351,7 @@ class _RgsxInstallScreenState extends State<_RgsxInstallScreen> {
     _appendLog('\n🔍 Récupération de l\'URL du dernier release...');
     final releaseUrl = await _exec(
       'curl -sL "https://api.github.com/repos/RetroGameSets/RGSX/releases/latest" '
-      '| grep -o "https://[^\"]*RGSX_Full_latest\\.zip" | head -1'
+      '| grep -o "https://[^"]*RGSX_Full_latest\\.zip" | head -1'
     );
     final zipUrl = releaseUrl.trim().isNotEmpty
         ? releaseUrl.trim()
@@ -2456,9 +2457,9 @@ class _RgsxInstallScreenState extends State<_RgsxInstallScreen> {
       await showDialog(
         context: context,
         builder: (ctx) => AlertDialog(
-          backgroundColor: const Color(0xFF1C2230),
+          backgroundColor: AppColors.surface,
           title: const Row(children: [
-            Icon(Icons.check_circle_rounded, color: Color(0xFF50FA7B), size: 22),
+            Icon(Icons.check_circle_rounded, color: AppColors.success, size: 22),
             SizedBox(width: 10),
             Flexible(child: Text('RGSX installé !')),
           ]),
@@ -2518,9 +2519,9 @@ class _RgsxInstallScreenState extends State<_RgsxInstallScreen> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
-                            color: Colors.cyanAccent.withOpacity(0.08),
+                            color: Colors.cyanAccent.withValues(alpha: 0.08),
                             borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: Colors.cyanAccent.withOpacity(0.25)),
+                            border: Border.all(color: Colors.cyanAccent.withValues(alpha: 0.25)),
                           ),
                           child: Text(e, style: const TextStyle(color: Colors.cyanAccent, fontSize: 11, fontWeight: FontWeight.w600)),
                         ),
@@ -2570,9 +2571,9 @@ class _RgsxInstallScreenState extends State<_RgsxInstallScreen> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0A0C10),
+                      color: AppColors.bgDeep,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: Colors.white.withOpacity(0.06)),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
                     ),
                     child: SingleChildScrollView(
                       reverse: true,

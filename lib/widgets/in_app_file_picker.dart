@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
+import '../theme/app_theme.dart';
 
 /// Résultat d'une sélection : chemin local + extension (en minuscules sans
 /// le point).
@@ -433,7 +434,7 @@ class _InAppFilePickerState extends State<InAppFilePicker> {
             if (isPermanent)
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFE02020),
+                  backgroundColor: AppColors.accent,
                   foregroundColor: Colors.white,
                 ),
                 icon: const Icon(Icons.settings_rounded, size: 18),
@@ -447,7 +448,7 @@ class _InAppFilePickerState extends State<InAppFilePicker> {
             else
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFE02020),
+                  backgroundColor: AppColors.accent,
                   foregroundColor: Colors.white,
                 ),
                 icon: const Icon(Icons.refresh_rounded, size: 18),
@@ -475,7 +476,7 @@ class _InAppFilePickerState extends State<InAppFilePicker> {
       itemBuilder: (_, i) {
         final s = _shortcuts[i];
         return Material(
-          color: const Color(0xFF1C2230),
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(10),
           child: InkWell(
             borderRadius: BorderRadius.circular(10),
@@ -483,7 +484,7 @@ class _InAppFilePickerState extends State<InAppFilePicker> {
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Row(children: [
-                Icon(s.icon, color: const Color(0xFFE02020), size: 26),
+                Icon(s.icon, color: AppColors.accent, size: 26),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(
@@ -509,10 +510,10 @@ class _InAppFilePickerState extends State<InAppFilePicker> {
 
   Widget _buildDirView() {
     if (_loading) {
-      return const Center(child: CircularProgressIndicator(color: Color(0xFFE02020)));
+      return const Center(child: CircularProgressIndicator(color: AppColors.accent));
     }
     if (_error != null) {
-      return Center(child: Text(_error!, style: const TextStyle(color: Colors.redAccent)));
+      return Center(child: Text(_error!, style: const TextStyle(color: AppColors.danger)));
     }
     if (_entries.isEmpty) {
       return const Center(child: Text(
@@ -542,7 +543,7 @@ class _InAppFilePickerState extends State<InAppFilePicker> {
 
   Widget _buildFolderTile(_Entry e) {
     return Material(
-      color: const Color(0xFF1C2230),
+      color: AppColors.surface,
       borderRadius: BorderRadius.circular(8),
       child: InkWell(
         borderRadius: BorderRadius.circular(8),
@@ -551,7 +552,7 @@ class _InAppFilePickerState extends State<InAppFilePicker> {
           children: [
             const Expanded(
               child: Center(
-                child: Icon(Icons.folder_rounded, color: Color(0xFFE02020), size: 48),
+                child: Icon(Icons.folder_rounded, color: AppColors.accent, size: 48),
               ),
             ),
             Padding(
@@ -578,7 +579,7 @@ class _InAppFilePickerState extends State<InAppFilePicker> {
     final isSelected = _multiMode && _selected.contains(e.path);
 
     return Material(
-      color: const Color(0xFF1C2230),
+      color: AppColors.surface,
       borderRadius: BorderRadius.circular(8),
       child: InkWell(
         borderRadius: BorderRadius.circular(8),
@@ -592,8 +593,11 @@ class _InAppFilePickerState extends State<InAppFilePicker> {
           }
         },
         onLongPress: widget.pickFolderMode ? null : () {
-          if (!_multiMode) _enterMultiMode(e.path);
-          else _toggleSelect(e.path);
+          if (!_multiMode) {
+            _enterMultiMode(e.path);
+          } else {
+            _toggleSelect(e.path);
+          }
         },
         child: Stack(
           children: [
@@ -633,16 +637,16 @@ class _InAppFilePickerState extends State<InAppFilePicker> {
               Positioned.fill(
                 child: Container(
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE02020).withOpacity(0.25),
+                    color: AppColors.accent.withValues(alpha: 0.25),
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFFE02020), width: 2),
+                    border: Border.all(color: AppColors.accent, width: 2),
                   ),
                 ),
               ),
             if (isSelected)
               const Positioned(
                 top: 4, right: 4,
-                child: Icon(Icons.check_circle_rounded, color: Color(0xFFE02020), size: 22),
+                child: Icon(Icons.check_circle_rounded, color: AppColors.accent, size: 22),
               ),
           ],
         ),
@@ -671,7 +675,7 @@ class _InAppFilePickerState extends State<InAppFilePicker> {
     switch (_permState) {
       case _PermState.checking:
         return const Center(
-          child: CircularProgressIndicator(color: Color(0xFFE02020)),
+          child: CircularProgressIndicator(color: AppColors.accent),
         );
       case _PermState.denied:
       case _PermState.permanentlyDenied:
@@ -683,17 +687,16 @@ class _InAppFilePickerState extends State<InAppFilePicker> {
 
   @override
   Widget build(BuildContext context) {
-    return WillPopScope(
-      onWillPop: () async {
-        if (_multiMode) { _goBack(); return false; }
-        if (_stack.isEmpty) return true;
+    return PopScope(
+      canPop: !_multiMode && _stack.isEmpty,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
         _goBack();
-        return false;
       },
       child: Scaffold(
-        backgroundColor: const Color(0xFF0D0F14),
+        backgroundColor: AppColors.bg,
         appBar: AppBar(
-          backgroundColor: const Color(0xFF1C2230),
+          backgroundColor: AppColors.surface,
           elevation: 0,
           leading: IconButton(
             icon: Icon(_multiMode ? Icons.close_rounded : Icons.arrow_back_rounded),
@@ -708,19 +711,19 @@ class _InAppFilePickerState extends State<InAppFilePicker> {
             if (_multiMode)
               TextButton.icon(
                 onPressed: _selected.isEmpty ? null : _confirmMulti,
-                icon: const Icon(Icons.check_rounded, size: 18, color: Color(0xFFE02020)),
+                icon: const Icon(Icons.check_rounded, size: 18, color: AppColors.accent),
                 label: Text(
                   'OK (${_selected.length})',
-                  style: const TextStyle(color: Color(0xFFE02020), fontSize: 13),
+                  style: const TextStyle(color: AppColors.accent, fontSize: 13),
                 ),
               )
             else if (widget.pickFolderMode && _stack.isNotEmpty && _permState == _PermState.granted)
               TextButton.icon(
                 onPressed: _confirmFolder,
-                icon: const Icon(Icons.check_rounded, size: 18, color: Color(0xFFE02020)),
+                icon: const Icon(Icons.check_rounded, size: 18, color: AppColors.accent),
                 label: const Text(
                   'Choisir ce dossier',
-                  style: TextStyle(color: Color(0xFFE02020), fontSize: 13),
+                  style: TextStyle(color: AppColors.accent, fontSize: 13),
                 ),
               )
             else if (_stack.isNotEmpty && _permState == _PermState.granted)

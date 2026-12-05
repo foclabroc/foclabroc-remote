@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../models/app_state.dart';
+import '../theme/app_theme.dart';
 
 class RunningGameScreen extends StatefulWidget {
   const RunningGameScreen({super.key});
@@ -228,6 +229,7 @@ class _RunningGameScreenState extends State<RunningGameScreen> {
       // Un jeu tourne → annuler toute finalisation en attente + clear le flag
       // launching (le launch a réussi puisque le jeu apparaît).
       if (_finalizeTimer?.isActive ?? false) _finalizeTimer?.cancel();
+      if (!mounted) return;
       context.read<AppState>().clearLaunchingGame();
       _previousRomPath = info['path']; // tracker l'état "running"
       setState(() { _gameInfo = info; _loading = false; });
@@ -321,7 +323,7 @@ class _RunningGameScreenState extends State<RunningGameScreen> {
       if (bytes == null) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text('Impossible de charger le manuel', style: TextStyle(color: Colors.white)),
-          backgroundColor: Colors.redAccent,
+          backgroundColor: AppColors.danger,
         ));
         return;
       }
@@ -341,7 +343,7 @@ class _RunningGameScreenState extends State<RunningGameScreen> {
         Navigator.of(context, rootNavigator: true).pop();
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text('Erreur : $e', style: const TextStyle(color: Colors.white)),
-          backgroundColor: Colors.redAccent,
+          backgroundColor: AppColors.danger,
         ));
       }
     }
@@ -359,7 +361,7 @@ class _RunningGameScreenState extends State<RunningGameScreen> {
       context: context,
       useRootNavigator: true,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1C2230),
+        backgroundColor: AppColors.surface,
         title: const Text('Arrêter le jeu ?'),
         content: const Text('Le jeu en cours va être fermé.'),
         actions: [
@@ -369,7 +371,7 @@ class _RunningGameScreenState extends State<RunningGameScreen> {
           ),
           ElevatedButton(
             onPressed: () => Navigator.of(ctx, rootNavigator: true).pop(true),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
             child: const Text('Arrêter'),
           ),
         ],
@@ -527,13 +529,14 @@ except Exception:
     // Cherche une vidéo existante : si oui, on récupère son nom pour réutiliser exactement
     // le même chemin (et garder la cohérence avec le gamelist).
     final existingVideo = await _findExistingVideo(systemName, romPath);
+    if (!mounted) return;
     String? overridePath; // null = on génère <gameName>.mkv
     if (existingVideo != null) {
       final ok = await showDialog<bool>(
         context: context,
         useRootNavigator: true,
         builder: (ctx) => AlertDialog(
-          backgroundColor: const Color(0xFF1C2230),
+          backgroundColor: AppColors.surface,
           title: const Text('Vidéo existante'),
           content: Text(
             'Le jeu "$gameName" a déjà une vidéo :\n$existingVideo\n\n'
@@ -764,7 +767,7 @@ print("\n")
         context: context,
         useRootNavigator: true,
         builder: (ctx) => AlertDialog(
-          backgroundColor: const Color(0xFF1C2230),
+          backgroundColor: AppColors.surface,
           title: const Text('Image existante'),
           content: Text(
             'Le jeu "$gameName" a déjà une image scrapée :\n$existingImg\n\n'
@@ -898,11 +901,11 @@ print("\n")
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Row(children: [
-        const Icon(Icons.error_rounded, color: Colors.redAccent, size: 18),
+        const Icon(Icons.error_rounded, color: AppColors.danger, size: 18),
         const SizedBox(width: 10),
         Expanded(child: Text(msg, style: const TextStyle(color: Colors.white))),
       ]),
-      backgroundColor: const Color(0xFF1C2230),
+      backgroundColor: AppColors.surface,
       behavior: SnackBarBehavior.floating,
     ));
   }
@@ -911,11 +914,11 @@ print("\n")
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Row(children: [
-        const Icon(Icons.check_circle_rounded, color: Colors.greenAccent, size: 18),
+        const Icon(Icons.check_circle_rounded, color: AppColors.success, size: 18),
         const SizedBox(width: 10),
         Expanded(child: Text(msg, style: const TextStyle(color: Colors.white))),
       ]),
-      backgroundColor: const Color(0xFF1C2230),
+      backgroundColor: AppColors.surface,
       behavior: SnackBarBehavior.floating,
     ));
   }
@@ -931,7 +934,7 @@ print("\n")
         const SizedBox(width: 10),
         Expanded(child: Text(msg, style: const TextStyle(color: Colors.white))),
       ]),
-      backgroundColor: const Color(0xFF1C2230),
+      backgroundColor: AppColors.surface,
       behavior: SnackBarBehavior.floating,
       duration: const Duration(seconds: 2),
     ));
@@ -966,7 +969,7 @@ print("\n")
                     SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: accent))
                   else
                     IconButton(
-                      icon: Icon(Icons.refresh_rounded, color: Colors.white38, size: 20),
+                      icon: const Icon(Icons.refresh_rounded, color: Colors.white38, size: 20),
                       onPressed: _fetchGameInfo,
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(),
@@ -979,9 +982,9 @@ print("\n")
 
             Expanded(
               child: !state.isConnected
-                  ? _EmptyState(icon: Icons.wifi_off_rounded, message: 'Non connecté')
+                  ? const _EmptyState(icon: Icons.wifi_off_rounded, message: 'Non connecté')
                   : !hasGame
-                      ? _EmptyState(icon: Icons.sports_esports_outlined, message: 'Aucun jeu en cours')
+                      ? const _EmptyState(icon: Icons.sports_esports_outlined, message: 'Aucun jeu en cours')
                       : SingleChildScrollView(
                           child: Padding(
                           padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
@@ -1003,7 +1006,7 @@ print("\n")
                                 Container(
                                   width: double.infinity, height: 56,
                                   margin: const EdgeInsets.only(bottom: 8),
-                                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), color: const Color(0xFF1C2230)),
+                                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), color: AppColors.surface, border: const Border.fromBorderSide(BorderSide(color: AppColors.border))),
                                   child: Center(child: CircularProgressIndicator(strokeWidth: 2, color: accent)),
                                 )
                               else
@@ -1013,7 +1016,7 @@ print("\n")
                                   margin: const EdgeInsets.only(bottom: 8),
                                   decoration: BoxDecoration(
                                     borderRadius: BorderRadius.circular(10),
-                                    color: const Color(0xFF1C2230),
+                                    color: AppColors.surface,
                                     border: Border.all(color: Colors.white12),
                                   ),
                                   child: const Center(
@@ -1048,7 +1051,7 @@ print("\n")
                                   aspectRatio: 16 / 9,
                                   child: Container(
                                     margin: const EdgeInsets.only(bottom: 8),
-                                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), color: const Color(0xFF1C2230)),
+                                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), color: AppColors.surface, border: const Border.fromBorderSide(BorderSide(color: AppColors.border))),
                                     child: Center(child: CircularProgressIndicator(strokeWidth: 2, color: accent)),
                                   ),
                                 )
@@ -1060,7 +1063,7 @@ print("\n")
                                     margin: const EdgeInsets.only(bottom: 8),
                                     decoration: BoxDecoration(
                                       borderRadius: BorderRadius.circular(10),
-                                      color: const Color(0xFF1C2230),
+                                      color: AppColors.surface,
                                       border: Border.all(color: Colors.white12),
                                     ),
                                     child: const Center(
@@ -1081,7 +1084,7 @@ print("\n")
                               Container(
                                 width: double.infinity,
                                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                                decoration: BoxDecoration(color: const Color(0xFF1C2230), borderRadius: BorderRadius.circular(10)),
+                                decoration: BoxDecoration(color: AppColors.surface, border: const Border.fromBorderSide(BorderSide(color: AppColors.border)), borderRadius: BorderRadius.circular(10)),
                                 child: Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
@@ -1090,7 +1093,7 @@ print("\n")
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
                                           Row(children: [
-                                            _PulsingDot(color: Colors.greenAccent),
+                                            const _PulsingDot(color: AppColors.success),
                                             const SizedBox(width: 6),
                                             Expanded(
                                               child: Text(
@@ -1107,7 +1110,7 @@ print("\n")
                                             Padding(
                                               padding: const EdgeInsets.only(top: 4),
                                               child: Row(children: [
-                                                Icon(Icons.code_rounded, size: 11, color: Colors.white38),
+                                                const Icon(Icons.code_rounded, size: 11, color: Colors.white38),
                                                 const SizedBox(width: 4),
                                                 Expanded(
                                                   child: Text(_gameInfo['developer']!,
@@ -1121,7 +1124,7 @@ print("\n")
                                             Padding(
                                               padding: const EdgeInsets.only(top: 2),
                                               child: Row(children: [
-                                                Icon(Icons.category_rounded, size: 11, color: Colors.white38),
+                                                const Icon(Icons.category_rounded, size: 11, color: Colors.white38),
                                                 const SizedBox(width: 4),
                                                 Expanded(
                                                   child: Text(_gameInfo['genre']!,
@@ -1139,22 +1142,22 @@ print("\n")
                                       children: [
                                         if (_playTime.isNotEmpty)
                                           Row(children: [
-                                            Icon(Icons.timer_rounded, size: 12, color: Colors.greenAccent),
+                                            const Icon(Icons.timer_rounded, size: 12, color: AppColors.success),
                                             const SizedBox(width: 4),
-                                            Text(_playTime, style: const TextStyle(color: Colors.greenAccent, fontSize: 12, fontWeight: FontWeight.w600)),
+                                            Text(_playTime, style: const TextStyle(color: AppColors.success, fontSize: 12, fontWeight: FontWeight.w600)),
                                           ]),
                                         if (_gameInfo['rating'] != null)
                                           Row(children: [
-                                            Icon(Icons.star_rounded, size: 12, color: Colors.amberAccent),
+                                            const Icon(Icons.star_rounded, size: 12, color: AppColors.warning),
                                             const SizedBox(width: 4),
                                             Text(
                                               '${((double.tryParse(_gameInfo['rating']!) ?? 0) * 100).toStringAsFixed(0)}%',
-                                              style: const TextStyle(color: Colors.amberAccent, fontSize: 11, fontWeight: FontWeight.w600),
+                                              style: const TextStyle(color: AppColors.warning, fontSize: 11, fontWeight: FontWeight.w600),
                                             ),
                                           ]),
                                         if (_gameInfo['players'] != null)
                                           Row(children: [
-                                            Icon(Icons.people_rounded, size: 12, color: Colors.white38),
+                                            const Icon(Icons.people_rounded, size: 12, color: Colors.white38),
                                             const SizedBox(width: 4),
                                             Text('${_gameInfo['players']} joueur(s)',
                                                 style: const TextStyle(color: Colors.white38, fontSize: 11)),
@@ -1208,8 +1211,8 @@ print("\n")
                                         child: OutlinedButton(
                                           onPressed: _openRetroAchievements,
                                           style: OutlinedButton.styleFrom(
-                                            foregroundColor: Colors.amberAccent,
-                                            side: const BorderSide(color: Colors.amberAccent),
+                                            foregroundColor: AppColors.warning,
+                                            side: const BorderSide(color: AppColors.warning),
                                             padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
                                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                                           ),
@@ -1234,8 +1237,8 @@ print("\n")
                                       child: OutlinedButton(
                                         onPressed: () => _stopGame(state),
                                         style: OutlinedButton.styleFrom(
-                                          foregroundColor: Colors.redAccent,
-                                          side: const BorderSide(color: Colors.redAccent),
+                                          foregroundColor: AppColors.danger,
+                                          side: const BorderSide(color: AppColors.danger),
                                           padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
                                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                                         ),
@@ -1265,18 +1268,18 @@ print("\n")
                                     Expanded(child: _StatChip(
                                       icon: Icons.thermostat_rounded,
                                       label: '${_cpuTemp.toStringAsFixed(1)}°C',
-                                      color: _cpuTemp < 60 ? const Color(0xFF50FA7B)
+                                      color: _cpuTemp < 60 ? AppColors.success
                                            : _cpuTemp < 80 ? Colors.orangeAccent
-                                           : Colors.redAccent,
+                                           : AppColors.danger,
                                     )),
                                   if (_cpuTemp > 0 && _cpuUsage > 0) const SizedBox(width: 8),
                                   if (_cpuUsage > 0)
                                     Expanded(child: _StatChip(
                                       icon: Icons.developer_board_rounded,
                                       label: 'CPU ${_cpuUsage.toStringAsFixed(0)}%',
-                                      color: _cpuUsage < 60 ? const Color(0xFF50FA7B)
+                                      color: _cpuUsage < 60 ? AppColors.success
                                            : _cpuUsage < 85 ? Colors.orangeAccent
-                                           : Colors.redAccent,
+                                           : AppColors.danger,
                                     )),
                                 ]),
                                 if (_ramTotal > 0) ...[
@@ -1311,11 +1314,11 @@ print("\n")
                                       )
                                     : PopupMenuButton<String>(
                                         tooltip: '',
-                                        color: const Color(0xFF1C2230),
+                                        color: AppColors.surface,
                                         position: PopupMenuPosition.over,
                                         shape: RoundedRectangleBorder(
                                           borderRadius: BorderRadius.circular(10),
-                                          side: const BorderSide(color: Color(0xFFE02020)),
+                                          side: const BorderSide(color: AppColors.accent),
                                         ),
                                         onSelected: (v) {
                                           if (v == 'video') _captureVideo30s(state);
@@ -1325,7 +1328,7 @@ print("\n")
                                           PopupMenuItem(
                                             value: 'video',
                                             child: Row(children: [
-                                              Icon(Icons.videocam_rounded, size: 16, color: Color(0xFFE02020)),
+                                              Icon(Icons.videocam_rounded, size: 16, color: AppColors.accent),
                                               SizedBox(width: 10),
                                               Text('Scrap vidéo auto 30s', style: TextStyle(color: Colors.white)),
                                             ]),
@@ -1333,7 +1336,7 @@ print("\n")
                                           PopupMenuItem(
                                             value: 'screenshot',
                                             child: Row(children: [
-                                              Icon(Icons.photo_camera_rounded, size: 16, color: Color(0xFFE02020)),
+                                              Icon(Icons.photo_camera_rounded, size: 16, color: AppColors.accent),
                                               SizedBox(width: 10),
                                               Text('Scrap screenshot auto', style: TextStyle(color: Colors.white)),
                                             ]),
@@ -1342,20 +1345,20 @@ print("\n")
                                         child: Container(
                                           padding: const EdgeInsets.symmetric(vertical: 8),
                                           decoration: BoxDecoration(
-                                            border: Border.all(color: const Color(0xFFE02020)),
+                                            border: Border.all(color: AppColors.accent),
                                             borderRadius: BorderRadius.circular(10),
                                           ),
                                           child: const Row(
                                             mainAxisAlignment: MainAxisAlignment.center,
                                             children: [
-                                              Icon(Icons.auto_awesome_rounded, size: 14, color: Color(0xFFE02020)),
+                                              Icon(Icons.auto_awesome_rounded, size: 14, color: AppColors.accent),
                                               SizedBox(width: 8),
                                               Text(
                                                 'Scrap auto…',
-                                                style: TextStyle(fontSize: 12, color: Color(0xFFE02020), fontWeight: FontWeight.w600),
+                                                style: TextStyle(fontSize: 12, color: AppColors.accent, fontWeight: FontWeight.w600),
                                               ),
                                               SizedBox(width: 4),
-                                              Icon(Icons.arrow_drop_up_rounded, size: 18, color: Color(0xFFE02020)),
+                                              Icon(Icons.arrow_drop_up_rounded, size: 18, color: AppColors.accent),
                                             ],
                                           ),
                                         ),
@@ -1394,9 +1397,9 @@ class _PdfViewerScreenState extends State<_PdfViewerScreen> {
   Widget build(BuildContext context) {
     final accent = Theme.of(context).colorScheme.primary;
     return Scaffold(
-      backgroundColor: const Color(0xFF0D0F14),
+      backgroundColor: AppColors.bg,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF161A22),
+        backgroundColor: AppColors.appBar,
         elevation: 0,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1437,7 +1440,7 @@ class _PdfViewerScreenState extends State<_PdfViewerScreen> {
             onPageChanged: (page, total) => setState(() { _currentPage = page ?? 0; _totalPages = total ?? 0; }),
             onViewCreated: (controller) => _controller = controller,
             onError: (error) => ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('Erreur PDF : $error', style: const TextStyle(color: Colors.white)), backgroundColor: Colors.redAccent),
+              SnackBar(content: Text('Erreur PDF : $error', style: const TextStyle(color: Colors.white)), backgroundColor: AppColors.danger),
             ),
           ),
           if (!_isReady)
@@ -1461,9 +1464,9 @@ class _StatChip extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.08),
+        color: color.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withOpacity(0.2)),
+        border: Border.all(color: color.withValues(alpha: 0.2)),
       ),
       child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
         Icon(icon, size: 12, color: color),
@@ -1485,7 +1488,7 @@ class _EmptyState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 64, color: Colors.white.withOpacity(0.1)),
+          Icon(icon, size: 64, color: Colors.white.withValues(alpha: 0.1)),
           const SizedBox(height: 16),
           Text(message, style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontSize: 16)),
         ],

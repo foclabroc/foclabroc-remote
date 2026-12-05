@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/pending_scrap_service.dart';
+import '../theme/app_theme.dart';
 
 /// Dialog that lists pending scraps and offers to install them.
 /// Returns `true` if user clicked "Install now", `false` for "Later",
@@ -17,9 +18,9 @@ class PendingScrapsDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: const Color(0xFF1C2230),
+      backgroundColor: AppColors.surface,
       title: Row(children: [
-        const Icon(Icons.cloud_upload_rounded, color: Color(0xFFE02020), size: 20),
+        const Icon(Icons.cloud_upload_rounded, color: AppColors.accent, size: 20),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
@@ -74,9 +75,9 @@ class PendingScrapsDialog extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: Colors.orangeAccent.withOpacity(0.15),
+                  color: Colors.orangeAccent.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.orangeAccent.withOpacity(0.4)),
+                  border: Border.all(color: Colors.orangeAccent.withValues(alpha: 0.4)),
                 ),
                 child: const Row(children: [
                   Icon(Icons.warning_amber_rounded, color: Colors.orangeAccent, size: 16),
@@ -100,7 +101,7 @@ class PendingScrapsDialog extends StatelessWidget {
         ),
         ElevatedButton(
           onPressed: () => Navigator.of(context, rootNavigator: true).pop(true),
-          style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFE02020)),
+          style: ElevatedButton.styleFrom(backgroundColor: AppColors.accent),
           child: const Text('Install'),
         ),
       ],

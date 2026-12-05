@@ -4,6 +4,28 @@ Historique complet des versions depuis la création du projet.
 
 ---
 
+## v3.19.0+49 — Décembre 2026
+
+### 🎨 Nouveau look
+- Palette modernisée et **centralisée** (`lib/theme/app_theme.dart`) : fond noir bleuté plus profond, cartes à bordure fine, rouge plus vif, couleurs d'état harmonisées (succès / alerte / erreur)
+- **Menu latéral** repensé : en-tête avec pastille de connexion, onglets groupés par section (Contrôle, Jeux & médias, Outils, Plus), indicateur d'onglet actif
+- **Bannière de connexion** flottante, bouton menu redessiné, splash avec halos flous
+- Thème global pour les dialogues, snackbars, champs de saisie (focus accentué), boutons, interrupteurs, menus, feuilles du bas, transitions de page
+
+### 🐛 Corrections
+- Infos système (hostname / IP / uptime / version) jamais affichées sur l'écran Connexion : la commande était cassée par une apostrophe
+- Lancement d'un jeu dont le chemin contient `$`, `"` ou `` ` `` : chemin désormais correctement protégé
+- Version EN : le pourcentage de téléchargement du gestionnaire de fichiers affichait le code au lieu de la valeur
+- Plusieurs plantages possibles si on quittait un écran pendant une opération (garde `mounted` ajoutée sur 12 points)
+- Retrait du listener de connexion fiabilisé à la fermeture de l'écran principal
+
+### 🧹 Code
+- API dépréciées migrées (`withOpacity` → `withValues`, `WillPopScope` → `PopScope`, `RadioGroup`, `activeThumbColor`…)
+- Code mort supprimé (méthodes et variables jamais utilisées, un appel SSH inutile à l'ouverture d'un fichier)
+- ~500 corrections de style automatiques (`const`, accolades…) : `flutter analyze` passe de 1841 à ~110 remarques, 0 erreur
+
+---
+
 ## v3.18.0+48 — Octobre 2026
 
 > Script Supabase **v13 à jour** requis (participation quotidienne) — relancer le script complet si ce n'est pas déjà fait.

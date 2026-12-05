@@ -11,6 +11,7 @@ import 'package:dartssh2/dartssh2.dart' show SftpClient;
 import '../models/app_state.dart';
 import '../widgets/back_handler.dart';
 import '../widgets/in_app_file_picker.dart';
+import '../theme/app_theme.dart';
 
 /// Levée depuis le callback `onProgress` d'un transfert (download ou upload)
 /// pour l'interrompre immédiatement (dès le prochain paquet) quand
@@ -241,15 +242,15 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
       context: context,
       useRootNavigator: true,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1C2230),
+        backgroundColor: AppColors.surface,
         title: const Text('Renommer'),
         content: TextField(
           controller: ctrl,
           autofocus: true,
           style: const TextStyle(color: Colors.white),
-          decoration: InputDecoration(
+          decoration: const InputDecoration(
             hintText: 'Nouveau nom',
-            hintStyle: TextStyle(color: Colors.white38),
+            hintStyle: const TextStyle(color: Colors.white38),
           ),
           onSubmitted: (v) => Navigator.of(ctx, rootNavigator: true).pop(v),
         ),
@@ -265,6 +266,7 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
         ],
       ),
     );
+    if (!mounted) return;
     if (newName != null && newName.isNotEmpty && newName != item.name) {
       setState(() => _loading = true);
       final state = context.read<AppState>();
@@ -392,7 +394,7 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
         context: context,
         useRootNavigator: true,
         builder: (ctx) => AlertDialog(
-          backgroundColor: const Color(0xFF1C2230),
+          backgroundColor: AppColors.surface,
           title: const Row(children: [
             Icon(Icons.folder_zip_rounded, color: Colors.purpleAccent, size: 22),
             SizedBox(width: 8),
@@ -473,7 +475,7 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
         context: context,
         useRootNavigator: true,
         builder: (ctx) => AlertDialog(
-          backgroundColor: const Color(0xFF1C2230),
+          backgroundColor: AppColors.surface,
           title: const Row(children: [
             Icon(Icons.warning_amber_rounded, color: Colors.orangeAccent, size: 22),
             SizedBox(width: 8),
@@ -491,7 +493,7 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
             ),
             ElevatedButton(
               onPressed: () => Navigator.of(ctx, rootNavigator: true).pop(true),
-              style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+              style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
               child: const Text('Annuler'),
             ),
           ],
@@ -505,6 +507,7 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
 
     // Dialog modal avec progression : une barre par fichier en cours +
     // une barre globale sur l'ensemble de la file en dessous.
+    if (!mounted) return;
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -513,7 +516,7 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
         builder: (ctx, setDlgState) {
           dialogSetState = setDlgState;
           return AlertDialog(
-            backgroundColor: const Color(0xFF1C2230),
+            backgroundColor: AppColors.surface,
             // Largeur fixe : évite que la boîte change de taille pendant le
             // transfert (le nom de fichier ou le texte de % pourrait sinon
             // faire varier la largeur naturelle du contenu).
@@ -550,14 +553,14 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
                   const SizedBox(height: 6),
                   LinearProgressIndicator(
                     value: globalProgress,
-                    color: Colors.greenAccent,
-                    backgroundColor: Colors.greenAccent.withOpacity(0.15),
+                    color: AppColors.success,
+                    backgroundColor: AppColors.success.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(4),
                     minHeight: 8,
                   ),
                   const SizedBox(height: 4),
                   Text('${(globalProgress * 100).toInt()}%',
-                    style: const TextStyle(color: Colors.greenAccent, fontSize: 11)),
+                    style: const TextStyle(color: AppColors.success, fontSize: 11)),
                 ],
               ]),
             ),
@@ -565,7 +568,7 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
               TextButton(
                 onPressed: cancelled ? null : requestCancel,
                 child: Text('Annuler',
-                  style: TextStyle(color: cancelled ? Colors.white24 : Colors.redAccent)),
+                  style: TextStyle(color: cancelled ? Colors.white24 : AppColors.danger)),
               ),
             ],
           );
@@ -742,7 +745,7 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
       context: context,
       useRootNavigator: true,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1C2230),
+        backgroundColor: AppColors.surface,
         title: const Text('Supprimer ?'),
         content: Text('Supprimer $count élément(s) ?'),
         actions: [
@@ -752,12 +755,13 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
           ),
           ElevatedButton(
             onPressed: () => Navigator.of(ctx, rootNavigator: true).pop(true),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
             child: const Text('Supprimer'),
           ),
         ],
       ),
     );
+    if (!mounted) return;
     if (confirmed == true) {
       setState(() => _loading = true);
       final state = context.read<AppState>();
@@ -772,7 +776,7 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(msg, style: const TextStyle(color: Colors.white)),
-      backgroundColor: isError ? Colors.redAccent.shade700 : const Color(0xFF1C2230),
+      backgroundColor: isError ? Colors.redAccent.shade700 : AppColors.surface,
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     ));
@@ -860,7 +864,7 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
       context: context,
       useRootNavigator: true,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1C2230),
+        backgroundColor: AppColors.surface,
         title: const Row(children: [
           Icon(Icons.drive_folder_upload_rounded, color: Colors.purpleAccent, size: 22),
           SizedBox(width: 8),
@@ -946,7 +950,7 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
         context: context,
         useRootNavigator: true,
         builder: (ctx) => AlertDialog(
-          backgroundColor: const Color(0xFF1C2230),
+          backgroundColor: AppColors.surface,
           title: const Row(children: [
             Icon(Icons.warning_amber_rounded, color: Colors.orangeAccent, size: 22),
             SizedBox(width: 8),
@@ -964,7 +968,7 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
             ),
             ElevatedButton(
               onPressed: () => Navigator.of(ctx, rootNavigator: true).pop(true),
-              style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+              style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
               child: const Text('Annuler'),
             ),
           ],
@@ -984,7 +988,7 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
         builder: (ctx, setDlgState) {
           dialogSetState = setDlgState;
           return AlertDialog(
-            backgroundColor: const Color(0xFF1C2230),
+            backgroundColor: AppColors.surface,
             content: SizedBox(
               width: 280,
               child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -1019,14 +1023,14 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
                   const SizedBox(height: 6),
                   LinearProgressIndicator(
                     value: globalProgress,
-                    color: Colors.greenAccent,
-                    backgroundColor: Colors.greenAccent.withOpacity(0.15),
+                    color: AppColors.success,
+                    backgroundColor: AppColors.success.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(4),
                     minHeight: 8,
                   ),
                   const SizedBox(height: 4),
                   Text('${(globalProgress * 100).toInt()}%',
-                    style: const TextStyle(color: Colors.greenAccent, fontSize: 11)),
+                    style: const TextStyle(color: AppColors.success, fontSize: 11)),
                 ],
               ]),
             ),
@@ -1034,7 +1038,7 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
               TextButton(
                 onPressed: cancelled ? null : requestCancel,
                 child: Text('Annuler',
-                  style: TextStyle(color: cancelled ? Colors.white24 : Colors.redAccent)),
+                  style: TextStyle(color: cancelled ? Colors.white24 : AppColors.danger)),
               ),
             ],
           );
@@ -1222,6 +1226,7 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
     final ext = _ext(item.name);
     final state = context.read<AppState>();
     final dir = await getTemporaryDirectory();
+    if (!mounted) return;
     final localFile = File('${dir.path}/${item.name}');
 
     if (_videoExts.contains(ext)) {
@@ -1242,8 +1247,6 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
         )),
       );
       try {
-        final sizeStr = await state.ssh.execute('stat -c%s ${_shq(item.fullPath)} 2>/dev/null');
-        final totalSize = int.tryParse(sizeStr.trim()) ?? 0;
         await state.ssh.downloadFileToDisk(item.fullPath, localFile.path);
         if (!mounted) return;
 
@@ -1276,9 +1279,9 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
         builder: (_) => const Center(child: Card(
           child: Padding(padding: EdgeInsets.all(28),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.music_note_rounded, color: Colors.greenAccent, size: 32),
+              Icon(Icons.music_note_rounded, color: AppColors.success, size: 32),
               SizedBox(height: 16),
-              CircularProgressIndicator(color: Colors.greenAccent),
+              CircularProgressIndicator(color: AppColors.success),
               SizedBox(height: 12),
               Text('Chargement...', style: TextStyle(fontSize: 12, color: Colors.white70)),
             ]),
@@ -1379,7 +1382,7 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
     showModalBottomSheet(
       context: context,
       useRootNavigator: true,
-      backgroundColor: const Color(0xFF1C2230),
+      backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -1407,7 +1410,7 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
             const Divider(color: Colors.white10, height: 1),
             if (_isEditable(item.name))
               ListTile(
-                leading: const Icon(Icons.edit_rounded, color: Colors.amberAccent),
+                leading: const Icon(Icons.edit_rounded, color: AppColors.warning),
                 title: const Text('Modifier', style: TextStyle(color: Colors.white70)),
                 subtitle: const Text('Éditeur intégré + sauvegarde sur Batocera',
                     style: TextStyle(color: Colors.white38, fontSize: 11)),
@@ -1420,7 +1423,7 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
                       : _isVideo(item.name) ? Icons.play_circle_rounded
                       : _isAudio(item.name) ? Icons.music_note_rounded
                       : Icons.open_in_new_rounded,
-                  color: Colors.greenAccent,
+                  color: AppColors.success,
                 ),
                 title: Text(
                   _isImage(item.name) ? 'Voir l\'image'
@@ -1449,7 +1452,7 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.delete_rounded, color: Colors.redAccent),
+              leading: const Icon(Icons.delete_rounded, color: AppColors.danger),
               title: const Text('Supprimer', style: TextStyle(color: Colors.white70)),
               onTap: () {
                 Navigator.of(ctx, rootNavigator: true).pop();
@@ -1488,7 +1491,7 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
     final capturedContent = content;
     showModalBottomSheet(
       context: context, useRootNavigator: true, isScrollControlled: true,
-      backgroundColor: const Color(0xFF1C2230),
+      backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (sheetCtx) => DraggableScrollableSheet(
         initialChildSize: 0.8, maxChildSize: 0.95, minChildSize: 0.4, expand: false,
@@ -1540,7 +1543,7 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
     return switch (ext) {
       'png' || 'jpg' || 'jpeg' || 'gif' || 'webp' || 'bmp' => Colors.pinkAccent,
       'mp4' || 'mkv' || 'avi' || 'mov' || 'webm' => Colors.purpleAccent,
-      'mp3' || 'ogg' || 'wav' || 'flac' => Colors.greenAccent,
+      'mp3' || 'ogg' || 'wav' || 'flac' => AppColors.success,
       'zip' || '7z' || 'tar' || 'gz' => Colors.orangeAccent,
       'cfg' || 'conf' || 'ini' || 'txt' || 'log' => Colors.blueAccent,
       'sh' => Colors.tealAccent,
@@ -1574,7 +1577,7 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
                         style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontSize: 18)),
                     const Spacer(),
                     IconButton(
-                      icon: Icon(Icons.select_all_rounded, color: Colors.white38, size: 20),
+                      icon: const Icon(Icons.select_all_rounded, color: Colors.white38, size: 20),
                       onPressed: _selectAll,
                       tooltip: 'Tout sélectionner',
                     ),
@@ -1611,7 +1614,7 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
                                 LinearProgressIndicator(
                                   value: _uploadProgress,
                                   color: accent,
-                                  backgroundColor: accent.withOpacity(0.15),
+                                  backgroundColor: accent.withValues(alpha: 0.15),
                                   borderRadius: BorderRadius.circular(4),
                                   minHeight: 5,
                                 ),
@@ -1638,7 +1641,7 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
                                   LinearProgressIndicator(
                                     value: _downloadProgress,
                                     color: Colors.purpleAccent,
-                                    backgroundColor: Colors.purple.withOpacity(0.15),
+                                    backgroundColor: Colors.purple.withValues(alpha: 0.15),
                                     borderRadius: BorderRadius.circular(4),
                                     minHeight: 5,
                                   ),
@@ -1662,17 +1665,17 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
                             ])
                     else ...[
                       IconButton(
-                        icon: Icon(Icons.upload_rounded, color: Colors.white38, size: 20),
+                        icon: const Icon(Icons.upload_rounded, color: Colors.white38, size: 20),
                         onPressed: state.isConnected ? _uploadFile : null,
                         tooltip: 'Envoyer un fichier',
                       ),
                       IconButton(
-                        icon: Icon(Icons.drive_folder_upload_rounded, color: Colors.white38, size: 20),
+                        icon: const Icon(Icons.drive_folder_upload_rounded, color: Colors.white38, size: 20),
                         onPressed: state.isConnected ? _uploadFolder : null,
                         tooltip: 'Envoyer un dossier',
                       ),
                       IconButton(
-                        icon: Icon(Icons.refresh_rounded, color: Colors.white38, size: 20),
+                        icon: const Icon(Icons.refresh_rounded, color: Colors.white38, size: 20),
                         onPressed: state.isConnected ? () => _loadDir(_currentPath) : null,
                       ),
                     ],
@@ -1699,9 +1702,9 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                           decoration: BoxDecoration(
-                            color: isLast ? accent.withOpacity(0.15) : Colors.white.withOpacity(0.05),
+                            color: isLast ? accent.withValues(alpha: 0.15) : Colors.white.withValues(alpha: 0.05),
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: isLast ? accent.withOpacity(0.4) : Colors.transparent),
+                            border: Border.all(color: isLast ? accent.withValues(alpha: 0.4) : Colors.transparent),
                           ),
                           child: Text(label, style: TextStyle(
                             color: isLast ? accent : Colors.white54,
@@ -1732,13 +1735,13 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.04),
+                      color: Colors.white.withValues(alpha: 0.04),
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: Row(children: [
-                      Icon(Icons.arrow_upward_rounded, color: Colors.white38, size: 18),
-                      const SizedBox(width: 10),
-                      const Text('..', style: TextStyle(color: Colors.white54, fontSize: 14, fontFamily: 'monospace')),
+                    child: const Row(children: [
+                      const Icon(Icons.arrow_upward_rounded, color: Colors.white38, size: 18),
+                      SizedBox(width: 10),
+                      Text('..', style: TextStyle(color: Colors.white54, fontSize: 14, fontFamily: 'monospace')),
                     ]),
                   ),
                 ),
@@ -1750,13 +1753,13 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
             Expanded(
               child: !state.isConnected
                   ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(Icons.wifi_off_rounded, size: 48, color: Colors.white.withOpacity(0.15)),
+                      Icon(Icons.wifi_off_rounded, size: 48, color: Colors.white.withValues(alpha: 0.15)),
                       const SizedBox(height: 12),
                       Text('Non connecté', style: Theme.of(context).textTheme.bodyMedium),
                     ]))
                   : _error != null
                       ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-                          Text(_error!, style: const TextStyle(color: Colors.redAccent, fontSize: 13)),
+                          Text(_error!, style: const TextStyle(color: AppColors.danger, fontSize: 13)),
                           const SizedBox(height: 12),
                           ElevatedButton.icon(
                             onPressed: () => _loadDir(_currentPath),
@@ -1798,8 +1801,8 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
       bottomSheet: _selectionMode
           ? Container(
               decoration: BoxDecoration(
-                color: const Color(0xFF1C2230),
-                border: Border(top: BorderSide(color: Colors.white.withOpacity(0.08))),
+                color: AppColors.surface,
+                border: Border(top: BorderSide(color: Colors.white.withValues(alpha: 0.08))),
               ),
               padding: EdgeInsets.fromLTRB(8, 8, 8, 8 + MediaQuery.of(context).padding.bottom),
               child: Row(
@@ -1821,14 +1824,14 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
                       _ActionBtn(
                         icon: Icons.content_paste_rounded,
                         label: 'Coller',
-                        color: Colors.greenAccent,
+                        color: AppColors.success,
                         onTap: _paste,
                       ),
                     if (selCount == 1)
                       _ActionBtn(
                         icon: Icons.drive_file_rename_outline_rounded,
                         label: 'Renommer',
-                        color: Colors.amberAccent,
+                        color: AppColors.warning,
                         onTap: _renameSelected,
                       ),
                     _ActionBtn(
@@ -1840,7 +1843,7 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
                     _ActionBtn(
                       icon: Icons.delete_rounded,
                       label: 'Supprimer',
-                      color: Colors.redAccent,
+                      color: AppColors.danger,
                       onTap: _deleteSelected,
                     ),
                   ],
@@ -1849,8 +1852,8 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
           : _clipboard.isNotEmpty
               ? Container(
                   decoration: BoxDecoration(
-                    color: const Color(0xFF1C2230),
-                    border: Border(top: BorderSide(color: Colors.white.withOpacity(0.08))),
+                    color: AppColors.surface,
+                    border: Border(top: BorderSide(color: Colors.white.withValues(alpha: 0.08))),
                   ),
                   padding: EdgeInsets.fromLTRB(16, 8, 16, 8 + MediaQuery.of(context).padding.bottom),
                   child: Row(
@@ -1868,7 +1871,7 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
                           onPressed: _paste,
                           icon: const Icon(Icons.content_paste_rounded, size: 16),
                           label: const Text('Coller ici'),
-                          style: TextButton.styleFrom(foregroundColor: Colors.greenAccent),
+                          style: TextButton.styleFrom(foregroundColor: AppColors.success),
                         ),
                         TextButton(
                           onPressed: () => setState(() => _clipboard.clear()),
@@ -1907,7 +1910,7 @@ class _ActionBtn extends StatelessWidget {
             Container(
               width: 40, height: 40,
               decoration: BoxDecoration(
-                color: color.withOpacity(0.12),
+                color: color.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(icon, color: color, size: 20),
@@ -1974,7 +1977,7 @@ class _TextEditorScreenState extends State<_TextEditorScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: const Text('Fichier sauvegardé !', style: TextStyle(color: Colors.white)),
-          backgroundColor: const Color(0xFF1C2230),
+          backgroundColor: AppColors.surface,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ));
@@ -1997,14 +2000,14 @@ class _TextEditorScreenState extends State<_TextEditorScreen> {
     final result = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1C2230),
+        backgroundColor: AppColors.surface,
         title: const Text('Modifications non sauvegardées'),
         content: const Text('Quitter sans sauvegarder ?'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Quitter', style: TextStyle(color: Colors.redAccent)),
+            child: const Text('Quitter', style: TextStyle(color: AppColors.danger)),
           ),
           ElevatedButton(
             onPressed: () async {
@@ -2025,16 +2028,16 @@ class _TextEditorScreenState extends State<_TextEditorScreen> {
     final accent = Theme.of(context).colorScheme.primary;
     return PopScope(
       canPop: !_modified,
-      onPopInvoked: (didPop) async {
+      onPopInvokedWithResult: (didPop, _) async {
         if (!didPop) {
           final shouldPop = await _onWillPop();
           if (shouldPop && context.mounted) Navigator.maybePop(context);
         }
       },
       child: Scaffold(
-        backgroundColor: const Color(0xFF0A0C10),
+        backgroundColor: AppColors.bgDeep,
         appBar: AppBar(
-          backgroundColor: const Color(0xFF161A22),
+          backgroundColor: AppColors.appBar,
           elevation: 0,
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -2042,7 +2045,7 @@ class _TextEditorScreenState extends State<_TextEditorScreen> {
               Text(widget.filename,
                   style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Colors.white)),
               Text(widget.fullPath,
-                  style: TextStyle(fontSize: 10, color: Colors.white.withOpacity(0.4)),
+                  style: TextStyle(fontSize: 10, color: Colors.white.withValues(alpha: 0.4)),
                   overflow: TextOverflow.ellipsis),
             ],
           ),
@@ -2054,10 +2057,10 @@ class _TextEditorScreenState extends State<_TextEditorScreen> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
-                      color: Colors.amberAccent.withOpacity(0.15),
+                      color: AppColors.warning.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(6),
                     ),
-                    child: const Text('Modifié', style: TextStyle(color: Colors.amberAccent, fontSize: 11)),
+                    child: const Text('Modifié', style: TextStyle(color: AppColors.warning, fontSize: 11)),
                   ),
                 ),
               ),
@@ -2125,11 +2128,11 @@ class _FileListTile extends StatelessWidget {
       margin: const EdgeInsets.symmetric(vertical: 3, horizontal: 4),
       decoration: BoxDecoration(
         color: isSelected
-            ? accent.withOpacity(0.12)
-            : const Color(0xFF1C2230),
+            ? accent.withValues(alpha: 0.12)
+            : AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isSelected ? accent.withOpacity(0.5) : Colors.transparent,
+          color: isSelected ? accent.withValues(alpha: 0.5) : Colors.transparent,
           width: 1.5,
         ),
       ),
@@ -2148,7 +2151,7 @@ class _FileListTile extends StatelessWidget {
                         key: const ValueKey('checkbox'),
                         width: 36, height: 36,
                         decoration: BoxDecoration(
-                          color: isSelected ? accent : Colors.white.withOpacity(0.08),
+                          color: isSelected ? accent : Colors.white.withValues(alpha: 0.08),
                           borderRadius: BorderRadius.circular(9),
                           border: Border.all(
                             color: isSelected ? accent : Colors.white24,
@@ -2156,7 +2159,7 @@ class _FileListTile extends StatelessWidget {
                           ),
                         ),
                         child: isSelected
-                            ? Icon(Icons.check_rounded, color: Colors.white, size: 20)
+                            ? const Icon(Icons.check_rounded, color: Colors.white, size: 20)
                             : null,
                       )
                     : Container(
@@ -2164,8 +2167,8 @@ class _FileListTile extends StatelessWidget {
                         width: 36, height: 36,
                         decoration: BoxDecoration(
                           color: item.isDir
-                              ? accent.withOpacity(0.1)
-                              : colorForFile(item.name).withOpacity(0.1),
+                              ? accent.withValues(alpha: 0.1)
+                              : colorForFile(item.name).withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(9),
                         ),
                         child: isDownloading
@@ -2200,9 +2203,9 @@ class _FileListTile extends StatelessWidget {
                 if (item.isDir)
                   const Icon(Icons.chevron_right_rounded, color: Colors.white24, size: 18)
                 else if (isEditable)
-                  Icon(Icons.edit_rounded, color: Colors.amberAccent.withOpacity(0.5), size: 16)
+                  Icon(Icons.edit_rounded, color: AppColors.warning.withValues(alpha: 0.5), size: 16)
                 else if (isOpenable)
-                  Icon(Icons.open_in_new_rounded, color: accent.withOpacity(0.5), size: 16),
+                  Icon(Icons.open_in_new_rounded, color: accent.withValues(alpha: 0.5), size: 16),
               ],
             ],
           ),
@@ -2275,9 +2278,9 @@ class _FmPdfViewerState extends State<_FmPdfViewer> {
   Widget build(BuildContext context) {
     final accent = Theme.of(context).colorScheme.primary;
     return Scaffold(
-      backgroundColor: const Color(0xFF0D0F14),
+      backgroundColor: AppColors.bg,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF161A22),
+        backgroundColor: AppColors.appBar,
         elevation: 0,
         title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(widget.title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis),
@@ -2446,9 +2449,9 @@ class _FmAudioPlayerState extends State<_FmAudioPlayer> {
         : 0.0;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0D0F14),
+      backgroundColor: AppColors.bg,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF161A22),
+        backgroundColor: AppColors.appBar,
         elevation: 0,
         title: Text(widget.title,
             style: const TextStyle(fontSize: 14),
@@ -2466,11 +2469,11 @@ class _FmAudioPlayerState extends State<_FmAudioPlayer> {
                     width: 200,
                     height: 200,
                     decoration: BoxDecoration(
-                      color: const Color(0xFF1C2230),
+                      color: AppColors.surface, border: const Border.fromBorderSide(BorderSide(color: AppColors.border)),
                       borderRadius: BorderRadius.circular(20),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.greenAccent.withOpacity(0.15),
+                          color: AppColors.success.withValues(alpha: 0.15),
                           blurRadius: 30,
                           spreadRadius: 4,
                         ),
@@ -2478,7 +2481,7 @@ class _FmAudioPlayerState extends State<_FmAudioPlayer> {
                     ),
                     child: const Icon(
                       Icons.music_note_rounded,
-                      color: Colors.greenAccent,
+                      color: AppColors.success,
                       size: 100,
                     ),
                   ),
@@ -2509,7 +2512,7 @@ class _FmAudioPlayerState extends State<_FmAudioPlayer> {
                 activeTrackColor: accent,
                 inactiveTrackColor: Colors.white12,
                 thumbColor: accent,
-                overlayColor: accent.withOpacity(0.2),
+                overlayColor: accent.withValues(alpha: 0.2),
                 trackHeight: 3,
                 thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
                 overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
@@ -2556,7 +2559,7 @@ class _FmAudioPlayerState extends State<_FmAudioPlayer> {
                 iconSize: 56,
                 icon: Icon(
                   value.isPlaying ? Icons.pause_circle_rounded : Icons.play_circle_rounded,
-                  color: Colors.greenAccent,
+                  color: AppColors.success,
                 ),
                 onPressed: () =>
                     value.isPlaying ? _controller.pause() : _controller.play(),

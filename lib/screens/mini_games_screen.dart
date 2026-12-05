@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'quiz_screen.dart';
 import 'breakout_screen.dart';
 import 'jump_screen.dart';
+import '../theme/app_theme.dart';
 
 /// Onglet « Mini jeux » : regroupe le Quiz Rétro, le Breakout et le Rétro Jump.
 /// Chaque jeu s'ouvre dans le Navigator de l'onglet → le bouton retour
@@ -26,7 +27,7 @@ class MiniGamesScreen extends StatelessWidget {
             ),
             _GameCard(
               icon: Icons.quiz_rounded,
-              color: Colors.amberAccent,
+              color: AppColors.warning,
               title: 'Quiz Rétro',
               subtitle: '10 questions · 20 s par question',
               onTap: () => _open(context, const QuizScreen()),
@@ -40,7 +41,7 @@ class MiniGamesScreen extends StatelessWidget {
             ),
             _GameCard(
               icon: Icons.keyboard_double_arrow_up_rounded,
-              color: Colors.greenAccent,
+              color: AppColors.success,
               title: 'Rétro Jump',
               subtitle: 'Saute de cartouche en cartouche · hors ligne',
               onTap: () => _open(context, const JumpScreen()),
@@ -72,7 +73,7 @@ class _GameCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       child: Material(
-        color: const Color(0xFF1C2230),
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
@@ -84,7 +85,7 @@ class _GameCard extends StatelessWidget {
                 width: 52,
                 height: 52,
                 decoration: BoxDecoration(
-                  color: color.withOpacity(0.12),
+                  color: color.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Icon(icon, color: color, size: 28),

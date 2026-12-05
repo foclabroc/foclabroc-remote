@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/app_state.dart';
+import '../theme/app_theme.dart';
 
 class CaptureScreen extends StatefulWidget {
   const CaptureScreen({super.key});
@@ -137,11 +138,11 @@ class _CaptureScreenState extends State<CaptureScreen> {
   void _showSuccess(String msg) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Row(children: [
-        const Icon(Icons.check_circle_rounded, color: Colors.greenAccent, size: 18),
+        const Icon(Icons.check_circle_rounded, color: AppColors.success, size: 18),
         const SizedBox(width: 10),
         Expanded(child: Text(msg, style: const TextStyle(color: Colors.white))),
       ]),
-      backgroundColor: const Color(0xFF1C2230),
+      backgroundColor: AppColors.surface,
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     ));
@@ -150,7 +151,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
   void _showError(String msg) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(msg),
-      backgroundColor: Colors.redAccent.withOpacity(0.85),
+      backgroundColor: AppColors.danger.withValues(alpha: 0.85),
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     ));
@@ -187,7 +188,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
                   children: [
 
               // ── Screenshot ────────────────────────────────────────────────
-              _SectionLabel(label: 'Screenshot', icon: Icons.camera_alt_rounded),
+              const _SectionLabel(label: 'Screenshot', icon: Icons.camera_alt_rounded),
               const SizedBox(height: 12),
               Card(
                 child: Padding(
@@ -219,7 +220,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
               const SizedBox(height: 28),
 
               // ── Capture vidéo ─────────────────────────────────────────────
-              _SectionLabel(label: 'Video capture', icon: Icons.videocam_rounded),
+              const _SectionLabel(label: 'Video capture', icon: Icons.videocam_rounded),
               const SizedBox(height: 12),
               Card(
                 child: Padding(
@@ -271,13 +272,13 @@ class _CaptureScreenState extends State<CaptureScreen> {
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         decoration: BoxDecoration(
                           color: _recording
-                              ? Colors.redAccent.withOpacity(0.08)
-                              : Colors.white.withOpacity(0.03),
+                              ? AppColors.danger.withValues(alpha: 0.08)
+                              : Colors.white.withValues(alpha: 0.03),
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
                             color: _recording
-                                ? Colors.redAccent.withOpacity(0.3)
-                                : Colors.white.withOpacity(0.06),
+                                ? AppColors.danger.withValues(alpha: 0.3)
+                                : Colors.white.withValues(alpha: 0.06),
                           ),
                         ),
                         child: Column(
@@ -295,8 +296,8 @@ class _CaptureScreenState extends State<CaptureScreen> {
                                     fontSize: 36,
                                     fontWeight: FontWeight.w800,
                                     color: _recording
-                                        ? Colors.redAccent
-                                        : Colors.white.withOpacity(0.2),
+                                        ? AppColors.danger
+                                        : Colors.white.withValues(alpha: 0.2),
                                     fontFeatures: const [FontFeature.tabularFigures()],
                                   ),
                                 ),
@@ -306,10 +307,10 @@ class _CaptureScreenState extends State<CaptureScreen> {
                                     children: [
                                       Text('${30 - _seconds}s',
                                           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700,
-                                              color: Colors.redAccent.withOpacity(0.7))),
+                                              color: AppColors.danger.withValues(alpha: 0.7))),
                                       Text('restantes',
                                           style: TextStyle(fontSize: 10,
-                                              color: Colors.redAccent.withOpacity(0.5))),
+                                              color: AppColors.danger.withValues(alpha: 0.5))),
                                     ],
                                   ),
                                 ],
@@ -325,8 +326,8 @@ class _CaptureScreenState extends State<CaptureScreen> {
                               style: TextStyle(
                                 fontSize: 12,
                                 color: _recording
-                                    ? Colors.redAccent.withOpacity(0.7)
-                                    : Colors.white.withOpacity(0.25),
+                                    ? AppColors.danger.withValues(alpha: 0.7)
+                                    : Colors.white.withValues(alpha: 0.25),
                               ),
                             ),
                           ],
@@ -339,10 +340,10 @@ class _CaptureScreenState extends State<CaptureScreen> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                         decoration: BoxDecoration(
-                          color: _auto30 ? accent.withOpacity(0.08) : Colors.white.withOpacity(0.03),
+                          color: _auto30 ? accent.withValues(alpha: 0.08) : Colors.white.withValues(alpha: 0.03),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                            color: _auto30 ? accent.withOpacity(0.3) : Colors.white.withOpacity(0.06),
+                            color: _auto30 ? accent.withValues(alpha: 0.3) : Colors.white.withValues(alpha: 0.06),
                           ),
                         ),
                         child: Row(
@@ -359,7 +360,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
                             Switch(
                               value: _auto30,
                               onChanged: _recording ? null : (v) => setState(() => _auto30 = v),
-                              activeColor: accent,
+                              activeThumbColor: accent,
                             ),
                           ],
                         ),
@@ -379,7 +380,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
                                   : const Icon(Icons.fiber_manual_record_rounded),
                               label: const Text('Start'),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: _recording ? Colors.white12 : Colors.redAccent,
+                                backgroundColor: _recording ? Colors.white12 : AppColors.danger,
                                 foregroundColor: Colors.white,
                                 padding: const EdgeInsets.symmetric(vertical: 14),
                               ),
@@ -443,7 +444,6 @@ class _DropdownOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final selectedLabel = labels[options.indexOf(selected)];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -457,15 +457,15 @@ class _DropdownOption extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.06),
+            color: Colors.white.withValues(alpha: 0.06),
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: accent.withOpacity(0.25)),
+            border: Border.all(color: accent.withValues(alpha: 0.25)),
           ),
           child: DropdownButton<String>(
             value: selected,
             isExpanded: true,
             underline: const SizedBox(),
-            dropdownColor: const Color(0xFF1C2230),
+            dropdownColor: AppColors.surface,
             icon: Icon(Icons.keyboard_arrow_down_rounded, color: accent, size: 18),
             style: TextStyle(color: enabled ? Colors.white : Colors.white38, fontSize: 12),
             onChanged: enabled ? (v) { if (v != null) onChanged(v); } : null,
@@ -493,10 +493,10 @@ class _SectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, size: 16, color: Colors.white.withOpacity(0.4)),
+        Icon(icon, size: 16, color: Colors.white.withValues(alpha: 0.4)),
         const SizedBox(width: 8),
         Text(label.toUpperCase(), style: TextStyle(
-          color: Colors.white.withOpacity(0.4),
+          color: Colors.white.withValues(alpha: 0.4),
           fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.2,
         )),
       ],
@@ -529,7 +529,7 @@ class _PulsingDotState extends State<_PulsingDot> with SingleTickerProviderState
     return FadeTransition(
       opacity: _anim,
       child: Container(width: 10, height: 10,
-        decoration: const BoxDecoration(color: Colors.redAccent, shape: BoxShape.circle)),
+        decoration: const BoxDecoration(color: AppColors.danger, shape: BoxShape.circle)),
     );
   }
 }

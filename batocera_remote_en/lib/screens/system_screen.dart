@@ -4,6 +4,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../models/app_state.dart';
+import '../theme/app_theme.dart';
 
 class SystemScreen extends StatelessWidget {
   const SystemScreen({super.key});
@@ -30,7 +31,7 @@ class SystemScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
 
-              _SectionHeader(label: 'Volume', icon: Icons.volume_up_rounded),
+              const _SectionHeader(label: 'Volume', icon: Icons.volume_up_rounded),
               const SizedBox(height: 12),
               Card(
                 child: Padding(
@@ -50,7 +51,7 @@ class SystemScreen extends StatelessWidget {
                           value: state.volume.toDouble(),
                           min: 0, max: 100, divisions: 20,
                           activeColor: accent,
-                          inactiveColor: Colors.white.withOpacity(0.1),
+                          inactiveColor: Colors.white.withValues(alpha: 0.1),
                           onChanged: (v) => state.setVolume(v.round()),
                         ),
                       ),
@@ -67,7 +68,7 @@ class SystemScreen extends StatelessWidget {
 
               const SizedBox(height: 24),
 
-              _SectionHeader(label: 'Controls', icon: Icons.settings_remote_rounded),
+              const _SectionHeader(label: 'Controls', icon: Icons.settings_remote_rounded),
               const SizedBox(height: 12),
               IntrinsicHeight(
                 child: Row(
@@ -89,7 +90,7 @@ class SystemScreen extends StatelessWidget {
                       icon: Icons.restart_alt_rounded,
                       label: 'Reboot',
                       subtitle: 'Restart',
-                      color: Colors.amberAccent,
+                      color: AppColors.warning,
                       onTap: () => _confirmAction(context,
                         title: 'Restart?',
                         body: 'Batocera will restart.',
@@ -105,7 +106,7 @@ class SystemScreen extends StatelessWidget {
                       icon: Icons.power_off_rounded,
                       label: 'Shutdown',
                       subtitle: 'Shutdown',
-                      color: Colors.redAccent,
+                      color: AppColors.danger,
                       onTap: () => _confirmAction(context,
                         title: 'Shutdown?',
                         body: "Batocera will shut down.",
@@ -122,7 +123,7 @@ class SystemScreen extends StatelessWidget {
 
               const SizedBox(height: 24),
 
-              _SectionHeader(label: 'Logs', icon: Icons.article_rounded),
+              const _SectionHeader(label: 'Logs', icon: Icons.article_rounded),
               const SizedBox(height: 12),
               Row(
                 children: [
@@ -137,7 +138,7 @@ class SystemScreen extends StatelessWidget {
                   Expanded(child: _LogButton(
                     label: 'stdout',
                     icon: Icons.output_rounded,
-                    color: Colors.greenAccent,
+                    color: AppColors.success,
                     filename: 'es_launch_stdout.log',
                     ssh: state.ssh,
                   )),
@@ -146,7 +147,7 @@ class SystemScreen extends StatelessWidget {
 
               const SizedBox(height: 24),
 
-              _SectionHeader(label: 'Gestion', icon: Icons.tune_rounded),
+              const _SectionHeader(label: 'Gestion', icon: Icons.tune_rounded),
               const SizedBox(height: 12),
               IntrinsicHeight(
                 child: Row(
@@ -171,7 +172,7 @@ class SystemScreen extends StatelessWidget {
                                 Container(
                                   width: 36, height: 36,
                                   decoration: BoxDecoration(
-                                    color: Colors.blueAccent.withOpacity(0.12),
+                                    color: Colors.blueAccent.withValues(alpha: 0.12),
                                     borderRadius: BorderRadius.circular(9),
                                   ),
                                   child: const Icon(Icons.exit_to_app_rounded, color: Colors.blueAccent, size: 20),
@@ -206,10 +207,10 @@ class SystemScreen extends StatelessWidget {
                                 Container(
                                   width: 36, height: 36,
                                   decoration: BoxDecoration(
-                                    color: Colors.redAccent.withOpacity(0.12),
+                                    color: AppColors.danger.withValues(alpha: 0.12),
                                     borderRadius: BorderRadius.circular(9),
                                   ),
-                                  child: const Icon(Icons.cancel_rounded, color: Colors.redAccent, size: 20),
+                                  child: const Icon(Icons.cancel_rounded, color: AppColors.danger, size: 20),
                                 ),
                                 const SizedBox(height: 10),
                                 const Text('Force kill', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600)),
@@ -229,7 +230,7 @@ class SystemScreen extends StatelessWidget {
 
               const SizedBox(height: 16),
 
-              _SectionHeader(label: 'Application', icon: Icons.phone_android_rounded),
+              const _SectionHeader(label: 'Application', icon: Icons.phone_android_rounded),
               const SizedBox(height: 12),
               Card(
                 child: InkWell(
@@ -244,17 +245,21 @@ class SystemScreen extends StatelessWidget {
                         if (await cacheFolder.exists()) {
                           await cacheFolder.delete(recursive: true);
                         }
-                        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
                           content: Text('Cache cleared!', style: TextStyle(color: Colors.white)),
-                          backgroundColor: Color(0xFF1C2230),
+                          backgroundColor: AppColors.surface,
                           behavior: SnackBarBehavior.floating,
                         ));
+                        }
                       } catch (e) {
-                        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                           content: Text('Error: $e', style: const TextStyle(color: Colors.white)),
-                          backgroundColor: Colors.redAccent,
+                          backgroundColor: AppColors.danger,
                           behavior: SnackBarBehavior.floating,
                         ));
+                        }
                       }
                     },
                   ),
@@ -265,7 +270,7 @@ class SystemScreen extends StatelessWidget {
                       Container(
                         width: 36, height: 36,
                         decoration: BoxDecoration(
-                          color: Colors.orangeAccent.withOpacity(0.12),
+                          color: Colors.orangeAccent.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(9),
                         ),
                         child: const Icon(Icons.cleaning_services_rounded, color: Colors.orangeAccent, size: 20),
@@ -305,7 +310,7 @@ class SystemScreen extends StatelessWidget {
       context: context,
       useRootNavigator: true,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1C2230),
+        backgroundColor: AppColors.surface,
         title: Text(title),
         content: Text(body),
         actions: [
@@ -315,7 +320,7 @@ class SystemScreen extends StatelessWidget {
           ),
           ElevatedButton(
             onPressed: () => Navigator.of(ctx, rootNavigator: true).pop(true),
-            style: dangerous ? ElevatedButton.styleFrom(backgroundColor: Colors.redAccent) : null,
+            style: dangerous ? ElevatedButton.styleFrom(backgroundColor: AppColors.danger) : null,
             child: const Text('Confirm'),
           ),
         ],
@@ -380,10 +385,10 @@ class _PowerModeSelectorState extends State<_PowerModeSelector> {
             Container(
               width: 36, height: 36,
               decoration: BoxDecoration(
-                color: Colors.amberAccent.withOpacity(0.12),
+                color: AppColors.warning.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(9),
               ),
-              child: const Icon(Icons.bolt_rounded, color: Colors.amberAccent, size: 20),
+              child: const Icon(Icons.bolt_rounded, color: AppColors.warning, size: 20),
             ),
             const SizedBox(width: 12),
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -396,15 +401,15 @@ class _PowerModeSelectorState extends State<_PowerModeSelector> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.06),
+                color: Colors.white.withValues(alpha: 0.06),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: accent.withOpacity(0.25)),
+                border: Border.all(color: accent.withValues(alpha: 0.25)),
               ),
               child: DropdownButton<String>(
                 value: _modes.any((m) => m.$1 == _selectedMode) ? _selectedMode : null,
                 underline: const SizedBox(),
-                dropdownColor: const Color(0xFF1C2230),
-                hint: Text('Mode', style: TextStyle(color: Colors.white38, fontSize: 12)),
+                dropdownColor: AppColors.surface,
+                hint: const Text('Mode', style: const TextStyle(color: Colors.white38, fontSize: 12)),
                 icon: _loading
                     ? SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 1.5, color: accent))
                     : Icon(Icons.keyboard_arrow_down_rounded, color: accent, size: 16),
@@ -462,12 +467,13 @@ class _LogButtonState extends State<_LogButton> {
 
     final capturedContent = logContent;
     final capturedFilename = widget.filename;
+    if (!ctx.mounted) return;
 
     showModalBottomSheet(
       context: ctx,
       useRootNavigator: true,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF1C2230),
+      backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (sheetCtx) => DraggableScrollableSheet(
@@ -548,10 +554,10 @@ class _SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, size: 16, color: Colors.white.withOpacity(0.4)),
+        Icon(icon, size: 16, color: Colors.white.withValues(alpha: 0.4)),
         const SizedBox(width: 8),
         Text(label.toUpperCase(), style: TextStyle(
-          color: Colors.white.withOpacity(0.4),
+          color: Colors.white.withValues(alpha: 0.4),
           fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.2,
         )),
       ],
@@ -585,7 +591,7 @@ class _ActionCard extends StatelessWidget {
               Container(
                 width: 36, height: 36,
                 decoration: BoxDecoration(
-                  color: color.withOpacity(0.12),
+                  color: color.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(9),
                 ),
                 child: Icon(icon, color: color, size: 20),

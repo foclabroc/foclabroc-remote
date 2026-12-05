@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../models/app_state.dart';
+import '../theme/app_theme.dart';
 
 // ─────────────────────────────────────────────
 //  PYTHON SCRIPTS
@@ -322,7 +323,7 @@ class _VirtualPadScreenState extends State<VirtualPadScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0D0F14),
+      backgroundColor: AppColors.bg,
       body: SafeArea(
         child: Column(
           children: [
@@ -407,7 +408,7 @@ class _KeyboardSectionState extends State<_KeyboardSection> {
                 children: [
                   // Ligne 1 : ESC | F1 | pipe | ↑ | ↓ | ← | → | TAB
                   Row(children: [
-                    _KbKey.flex(label: 'ESC', flex: 11, color: const Color(0xFFE02020), onTap: () => _tap('esc')),
+                    _KbKey.flex(label: 'ESC', flex: 11, color: AppColors.accent, onTap: () => _tap('esc')),
                     _KbKey.flex(label: 'F1',  flex: 10, color: const Color(0xFF8BE9FD), onTap: () => _tap('f1')),
                     _KbKey.flex(label: '|',   flex: 9,  onTap: () => _tap('pipe')),
                     _KbKey.flex(label: '(',   flex: 10, onTap: () => _tap('lparen')),
@@ -434,14 +435,14 @@ class _KeyboardSectionState extends State<_KeyboardSection> {
                   ]),
                   // Ligne 5 : CTRL | ALT | ⇧ | SPACE | ↵
                   Row(children: [
-                    _KbKey.flex(label: 'CTRL', flex: 14, active: _ctrl, color: _ctrl ? const Color(0xFF50FA7B) : null,
+                    _KbKey.flex(label: 'CTRL', flex: 14, active: _ctrl, color: _ctrl ? AppColors.success : null,
                       onTap: () => _toggleMod('ctrl', _ctrl, (v) => setState(() => _ctrl = v))),
-                    _KbKey.flex(label: 'ALT', flex: 13, active: _alt, color: _alt ? const Color(0xFF50FA7B) : null,
+                    _KbKey.flex(label: 'ALT', flex: 13, active: _alt, color: _alt ? AppColors.success : null,
                       onTap: () => _toggleMod('alt', _alt, (v) => setState(() => _alt = v))),
-                    _KbKey.flex(label: '⇧', flex: 12, active: _shift, color: _shift ? const Color(0xFF50FA7B) : null,
+                    _KbKey.flex(label: '⇧', flex: 12, active: _shift, color: _shift ? AppColors.success : null,
                       onTap: () => _toggleMod('shift', _shift, (v) => setState(() => _shift = v))),
                     _KbKey.flex(label: 'SPACE', flex: 42, onTap: () => _tap('space')),
-                    _KbKey.flex(label: 'ENTER', flex: 22, color: const Color(0xFF50FA7B), onTap: () => _tap('enter')),
+                    _KbKey.flex(label: 'ENTER', flex: 22, color: AppColors.success, onTap: () => _tap('enter')),
                   ]),
                 ],
               ),
@@ -481,13 +482,6 @@ class _KbKey extends StatefulWidget {
     int flex = 10,
   }) => _KbKey._(label: label, onTap: onTap, color: color, active: active, flex: flex);
 
-  factory _KbKey.fixed({
-    required String label,
-    required VoidCallback onTap,
-    required double width,
-    Color? color,
-  }) => _KbKey._(label: label, onTap: onTap, color: color, fixedWidth: width);
-
   @override
   State<_KbKey> createState() => _KbKeyState();
 }
@@ -506,7 +500,7 @@ class _KbKeyState extends State<_KbKey> {
         height: 34,
         margin: const EdgeInsets.all(2),
         decoration: BoxDecoration(
-          color: _pressed || widget.active ? accent.withValues(alpha: 0.22) : const Color(0xFF1C2230),
+          color: _pressed || widget.active ? accent.withValues(alpha: 0.22) : AppColors.surface,
           borderRadius: BorderRadius.circular(6),
           border: Border.all(
             color: _pressed || widget.active ? accent : Colors.white10,
@@ -554,12 +548,12 @@ class _PadSection extends StatelessWidget {
           error: session.error,
           onConnect: () => session.start(context),
           onDisconnect: () => session.stop(context),
-          accentColor: const Color(0xFF50FA7B),
+          accentColor: AppColors.success,
         ),
         if (session.starting)
-          const Expanded(child: Center(child: CircularProgressIndicator(color: Color(0xFF50FA7B), strokeWidth: 2)))
+          const Expanded(child: Center(child: CircularProgressIndicator(color: AppColors.success, strokeWidth: 2)))
         else if (session.error != null)
-          Expanded(child: _ErrorView(error: session.error!, accentColor: const Color(0xFF50FA7B)))
+          Expanded(child: _ErrorView(error: session.error!, accentColor: AppColors.success))
         else
           Expanded(
             child: Column(
@@ -676,7 +670,7 @@ class _DeviceStatusBar extends StatelessWidget {
           Container(
             width: 7, height: 7,
             decoration: BoxDecoration(
-              color: ready ? accentColor : (error != null ? Colors.redAccent : Colors.white24),
+              color: ready ? accentColor : (error != null ? AppColors.danger : Colors.white24),
               shape: BoxShape.circle,
             ),
           ),
@@ -694,11 +688,11 @@ class _DeviceStatusBar extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                 decoration: BoxDecoration(
                   color: ready
-                      ? const Color(0xFFE02020).withValues(alpha: 0.15)
+                      ? AppColors.accent.withValues(alpha: 0.15)
                       : accentColor.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: ready ? const Color(0xFFE02020) : accentColor,
+                    color: ready ? AppColors.accent : accentColor,
                     width: 1.5,
                   ),
                 ),
@@ -707,14 +701,14 @@ class _DeviceStatusBar extends StatelessWidget {
                   children: [
                     Icon(
                       ready ? Icons.link_off_rounded : Icons.link_rounded,
-                      color: ready ? const Color(0xFFE02020) : accentColor,
+                      color: ready ? AppColors.accent : accentColor,
                       size: 14,
                     ),
                     const SizedBox(width: 6),
                     Text(
                       ready ? 'DISCONNECT' : 'CONNECT',
                       style: TextStyle(
-                        color: ready ? const Color(0xFFE02020) : accentColor,
+                        color: ready ? AppColors.accent : accentColor,
                         fontWeight: FontWeight.w800,
                         fontSize: 11,
                         letterSpacing: 1,

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/app_state.dart';
+import '../theme/app_theme.dart';
 
 class SshTerminalScreen extends StatefulWidget {
   const SshTerminalScreen({super.key});
@@ -187,7 +188,7 @@ class _SshTerminalScreenState extends State<SshTerminalScreen> {
         context: context,
         useRootNavigator: true,
         builder: (ctx) => AlertDialog(
-          backgroundColor: const Color(0xFF1C2230),
+          backgroundColor: AppColors.surface,
           title: const Row(children: [
             Icon(Icons.warning_amber_rounded, color: Colors.orangeAccent, size: 22),
             SizedBox(width: 8),
@@ -203,7 +204,7 @@ class _SshTerminalScreenState extends State<SshTerminalScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF0A0C10),
+                  color: AppColors.bgDeep,
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(cmd,
@@ -248,7 +249,7 @@ class _SshTerminalScreenState extends State<SshTerminalScreen> {
       SnackBar(
         content: const Text('Copié dans le presse-papiers',
             style: TextStyle(color: Colors.white)),
-        backgroundColor: const Color(0xFF1C2230),
+        backgroundColor: AppColors.surface,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         duration: const Duration(seconds: 1),
@@ -275,12 +276,12 @@ class _SshTerminalScreenState extends State<SshTerminalScreen> {
                   Text('Terminal', style: Theme.of(context).textTheme.headlineMedium),
                   const Spacer(),
                   IconButton(
-                    icon: Icon(Icons.copy_rounded, color: Colors.white38, size: 20),
+                    icon: const Icon(Icons.copy_rounded, color: Colors.white38, size: 20),
                     onPressed: _copyLastOutput,
                     tooltip: 'Copier dernier output',
                   ),
                   IconButton(
-                    icon: Icon(Icons.delete_sweep_rounded, color: Colors.white38, size: 20),
+                    icon: const Icon(Icons.delete_sweep_rounded, color: Colors.white38, size: 20),
                     onPressed: _clearTerminal,
                     tooltip: 'Effacer',
                   ),
@@ -293,16 +294,16 @@ class _SshTerminalScreenState extends State<SshTerminalScreen> {
               child: Container(
                 margin: const EdgeInsets.symmetric(horizontal: 12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF0A0C10),
+                  color: AppColors.bgDeep,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.white.withOpacity(0.06)),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
                 ),
                 child: _lines.isEmpty
                     ? Center(
                         child: Text(
                           'Tape une commande...',
                           style: TextStyle(
-                            color: Colors.white.withOpacity(0.2),
+                            color: Colors.white.withValues(alpha: 0.2),
                             fontFamily: 'monospace',
                             fontSize: 13,
                           ),
@@ -324,7 +325,7 @@ class _SshTerminalScreenState extends State<SshTerminalScreen> {
                                 height: 1.5,
                                 color: switch (line.type) {
                                   _LineType.input => accent,
-                                  _LineType.error => Colors.redAccent,
+                                  _LineType.error => AppColors.danger,
                                   _LineType.output => Colors.white70,
                                 },
                               ),
@@ -342,7 +343,7 @@ class _SshTerminalScreenState extends State<SshTerminalScreen> {
                 children: [
                   PopupMenuButton<String>(
                     enabled: !_running,
-                    color: const Color(0xFF1C2230),
+                    color: AppColors.surface,
                     position: PopupMenuPosition.over,
                     onSelected: (cmd) => _runQuick(state, cmd),
                     itemBuilder: (_) => [
@@ -373,7 +374,7 @@ class _SshTerminalScreenState extends State<SshTerminalScreen> {
                   const Spacer(),
                   PopupMenuButton<String>(
                     enabled: !_running && _history.isNotEmpty,
-                    color: const Color(0xFF1C2230),
+                    color: AppColors.surface,
                     position: PopupMenuPosition.over,
                     constraints: const BoxConstraints(minWidth: 180, maxWidth: 300),
                     onSelected: (v) => v == _clearHistoryValue ? _clearHistory() : _recallHistory(v),
@@ -389,14 +390,14 @@ class _SshTerminalScreenState extends State<SshTerminalScreen> {
                           ),
                         ),
                       const PopupMenuDivider(),
-                      PopupMenuItem<String>(
+                      const PopupMenuItem<String>(
                         value: _clearHistoryValue,
                         height: 40,
                         child: Row(children: [
-                          const Icon(Icons.delete_outline_rounded, size: 16, color: Colors.redAccent),
-                          const SizedBox(width: 8),
+                          Icon(Icons.delete_outline_rounded, size: 16, color: AppColors.danger),
+                          SizedBox(width: 8),
                           Text('Effacer l\'historique',
-                            style: const TextStyle(fontSize: 12, color: Colors.redAccent)),
+                            style: TextStyle(fontSize: 12, color: AppColors.danger)),
                         ]),
                       ),
                     ],
@@ -438,7 +439,7 @@ class _SshTerminalScreenState extends State<SshTerminalScreen> {
                       decoration: InputDecoration(
                         hintText: 'commande...',
                         hintStyle: TextStyle(
-                          color: Colors.white.withOpacity(0.2),
+                          color: Colors.white.withValues(alpha: 0.2),
                           fontFamily: 'monospace',
                           fontSize: 13,
                         ),
@@ -446,16 +447,16 @@ class _SshTerminalScreenState extends State<SshTerminalScreen> {
                         contentPadding: const EdgeInsets.symmetric(
                             horizontal: 10, vertical: 10),
                         filled: true,
-                        fillColor: const Color(0xFF0A0C10),
+                        fillColor: AppColors.bgDeep,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
                           borderSide: BorderSide(
-                              color: Colors.white.withOpacity(0.1)),
+                              color: Colors.white.withValues(alpha: 0.1)),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
                           borderSide: BorderSide(
-                              color: Colors.white.withOpacity(0.1)),
+                              color: Colors.white.withValues(alpha: 0.1)),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
@@ -479,7 +480,7 @@ class _SshTerminalScreenState extends State<SshTerminalScreen> {
                       height: 40,
                       decoration: BoxDecoration(
                         color: _running
-                            ? Colors.white.withOpacity(0.05)
+                            ? Colors.white.withValues(alpha: 0.05)
                             : accent,
                         borderRadius: BorderRadius.circular(8),
                       ),
@@ -515,9 +516,9 @@ class _MenuBtn extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.fromLTRB(10, 6, 6, 6),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.05),
+          color: Colors.white.withValues(alpha: 0.05),
           borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: Colors.white.withOpacity(0.08)),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(icon, size: 15, color: accent),

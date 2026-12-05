@@ -355,74 +355,74 @@ const _tierNames = ['Bronze', 'Silver', 'Gold'];
 const _tierReward = [25, 75, 200];
 
 final _trophies = <_Trophy>[
-  _Trophy('g10', 0, Icons.sports_esports_rounded, 'games', 10, 'First steps', 'Play 10 games'),
-  _Trophy('g100', 1, Icons.sports_esports_rounded, 'games', 100, 'Regular', 'Play 100 games'),
-  _Trophy('g500', 2, Icons.sports_esports_rounded, 'games', 500, 'Addicted', 'Play 500 games'),
-  _Trophy('g1000', 2, Icons.sports_esports_rounded, 'games', 1000, 'Living legend', 'Play 1,000 games'),
-  _Trophy('b1000', 0, Icons.emoji_events_rounded, 'best', 1000, 'Lift-off', 'Score 1,000 pts'),
-  _Trophy('b3000', 1, Icons.emoji_events_rounded, 'best', 3000, 'High flyer', 'Score 3,000 pts'),
-  _Trophy('b6000', 2, Icons.emoji_events_rounded, 'best', 6000, 'Among the stars', 'Score 6,000 pts'),
-  _Trophy('b10000', 2, Icons.emoji_events_rounded, 'best', 10000, 'Beyond space', 'Score 10,000 pts'),
-  _Trophy('p50k', 0, Icons.landscape_rounded, 'pts', 50000, 'Climber', '50,000 total pts'),
-  _Trophy('p500k', 1, Icons.landscape_rounded, 'pts', 500000, 'Mountaineer', '500,000 total pts'),
-  _Trophy('p2m', 2, Icons.landscape_rounded, 'pts', 2000000, 'Conqueror', '2,000,000 total pts'),
-  _Trophy('p10m', 2, Icons.landscape_rounded, 'pts', 10000000, 'Titan', '10,000,000 total pts'),
-  _Trophy('s100', 0, Icons.bug_report_rounded, 'stomps', 100, 'Bug hunter', 'Stomp 100 bugs'),
-  _Trophy('s1000', 1, Icons.bug_report_rounded, 'stomps', 1000, 'Debugger', 'Stomp 1,000 bugs'),
-  _Trophy('s5000', 2, Icons.bug_report_rounded, 'stomps', 5000, 'Exterminator', 'Stomp 5,000 bugs'),
-  _Trophy('s20000', 2, Icons.bug_report_rounded, 'stomps', 20000, 'Bug bane', 'Stomp 20,000 bugs'),
-  _Trophy('j1k', 0, Icons.keyboard_double_arrow_up_rounded, 'jumps', 1000, 'Jumper', 'Make 1,000 jumps'),
-  _Trophy('j10k', 1, Icons.keyboard_double_arrow_up_rounded, 'jumps', 10000, 'Kangaroo', 'Make 10,000 jumps'),
-  _Trophy('j100k', 2, Icons.keyboard_double_arrow_up_rounded, 'jumps', 100000, 'Human spring', 'Make 100,000 jumps'),
-  _Trophy('t25', 0, Icons.rocket_launch_rounded, 'turbos', 25, 'Pedal to the metal', 'Use 25 turbos'),
-  _Trophy('t250', 1, Icons.rocket_launch_rounded, 'turbos', 250, 'Supersonic', 'Use 250 turbos'),
-  _Trophy('t1000', 2, Icons.rocket_launch_rounded, 'turbos', 1000, 'Human rocket', 'Use 1,000 turbos'),
-  _Trophy('c10', 0, Icons.local_fire_department_rounded, 'combo', 10, 'Chain', 'Combo of 10 jumps'),
-  _Trophy('c25', 1, Icons.local_fire_department_rounded, 'combo', 25, 'On fire', 'Combo of 25 jumps'),
-  _Trophy('c50', 2, Icons.local_fire_department_rounded, 'combo', 50, 'Unstoppable', 'Combo of 50 jumps'),
-  _Trophy('o1k', 0, Icons.monetization_on_rounded, 'coins', 1000, 'Piggy bank', 'Earn 1,000 coins'),
-  _Trophy('o10k', 1, Icons.monetization_on_rounded, 'coins', 10000, 'Vault', 'Earn 10,000 coins'),
-  _Trophy('o50k', 2, Icons.monetization_on_rounded, 'coins', 50000, 'Royal treasure', 'Earn 50,000 coins'),
-  _Trophy('o200k', 2, Icons.monetization_on_rounded, 'coins', 200000, 'Fortune', 'Earn 200,000 coins'),
-  _Trophy('bag20', 0, Icons.savings_rounded, 'bags', 20, 'Gatherer', 'Collect 20 bags'),
-  _Trophy('bag200', 1, Icons.savings_rounded, 'bags', 200, 'Banker', 'Collect 200 bags'),
-  _Trophy('bag1000', 2, Icons.savings_rounded, 'bags', 1000, 'Tycoon', 'Collect 1,000 bags'),
-  _Trophy('l50', 0, Icons.collections_bookmark_rounded, 'logos', 50, 'Collector', 'Catch 50 logos'),
-  _Trophy('l500', 1, Icons.collections_bookmark_rounded, 'logos', 500, 'Archivist', 'Catch 500 logos'),
-  _Trophy('l2000', 2, Icons.collections_bookmark_rounded, 'logos', 2000, 'Curator', 'Catch 2,000 logos'),
-  _Trophy('h1', 0, Icons.timer_rounded, 'time', 3600, 'One hour', 'Play 1 h in total'),
-  _Trophy('h10', 1, Icons.timer_rounded, 'time', 36000, 'Enthusiast', 'Play 10 h in total'),
-  _Trophy('h50', 2, Icons.timer_rounded, 'time', 180000, 'Jump legend', 'Play 50 h in total'),
-  _Trophy('lv10', 0, Icons.military_tech_rounded, 'level', 10, 'Promoted', 'Reach level 10'),
-  _Trophy('lv25', 1, Icons.military_tech_rounded, 'level', 25, 'Veteran', 'Reach level 25'),
-  _Trophy('lv50', 2, Icons.military_tech_rounded, 'level', 50, 'Jump master', 'Reach level 50'),
-  _Trophy('lv75', 2, Icons.military_tech_rounded, 'level', 75, 'Demigod', 'Reach level 75'),
-  _Trophy('lv99', 2, Icons.military_tech_rounded, 'level', 99, 'Max level', 'Reach level 99'),
-  _Trophy('a1', 0, Icons.auto_stories_rounded, 'album', 1, 'First album', 'Complete 1 album'),
-  _Trophy('a4', 2, Icons.auto_stories_rounded, 'album', 4, 'Museum', 'Complete 4 albums'),
-  _Trophy('a8', 2, Icons.auto_stories_rounded, 'album', 8, 'Encyclopedia', 'Complete 8 albums'),
-  _Trophy('he5', 0, Icons.person_rounded, 'heroes', 5, 'Small team', 'Unlock 5 heroes'),
-  _Trophy('he10', 1, Icons.person_rounded, 'heroes', 10, 'Big family', 'Unlock 10 heroes'),
-  _Trophy('heAll', 2, Icons.person_rounded, 'heroes', _heroCount, 'Full squad', 'Unlock every hero'),
+  const _Trophy('g10', 0, Icons.sports_esports_rounded, 'games', 10, 'First steps', 'Play 10 games'),
+  const _Trophy('g100', 1, Icons.sports_esports_rounded, 'games', 100, 'Regular', 'Play 100 games'),
+  const _Trophy('g500', 2, Icons.sports_esports_rounded, 'games', 500, 'Addicted', 'Play 500 games'),
+  const _Trophy('g1000', 2, Icons.sports_esports_rounded, 'games', 1000, 'Living legend', 'Play 1,000 games'),
+  const _Trophy('b1000', 0, Icons.emoji_events_rounded, 'best', 1000, 'Lift-off', 'Score 1,000 pts'),
+  const _Trophy('b3000', 1, Icons.emoji_events_rounded, 'best', 3000, 'High flyer', 'Score 3,000 pts'),
+  const _Trophy('b6000', 2, Icons.emoji_events_rounded, 'best', 6000, 'Among the stars', 'Score 6,000 pts'),
+  const _Trophy('b10000', 2, Icons.emoji_events_rounded, 'best', 10000, 'Beyond space', 'Score 10,000 pts'),
+  const _Trophy('p50k', 0, Icons.landscape_rounded, 'pts', 50000, 'Climber', '50,000 total pts'),
+  const _Trophy('p500k', 1, Icons.landscape_rounded, 'pts', 500000, 'Mountaineer', '500,000 total pts'),
+  const _Trophy('p2m', 2, Icons.landscape_rounded, 'pts', 2000000, 'Conqueror', '2,000,000 total pts'),
+  const _Trophy('p10m', 2, Icons.landscape_rounded, 'pts', 10000000, 'Titan', '10,000,000 total pts'),
+  const _Trophy('s100', 0, Icons.bug_report_rounded, 'stomps', 100, 'Bug hunter', 'Stomp 100 bugs'),
+  const _Trophy('s1000', 1, Icons.bug_report_rounded, 'stomps', 1000, 'Debugger', 'Stomp 1,000 bugs'),
+  const _Trophy('s5000', 2, Icons.bug_report_rounded, 'stomps', 5000, 'Exterminator', 'Stomp 5,000 bugs'),
+  const _Trophy('s20000', 2, Icons.bug_report_rounded, 'stomps', 20000, 'Bug bane', 'Stomp 20,000 bugs'),
+  const _Trophy('j1k', 0, Icons.keyboard_double_arrow_up_rounded, 'jumps', 1000, 'Jumper', 'Make 1,000 jumps'),
+  const _Trophy('j10k', 1, Icons.keyboard_double_arrow_up_rounded, 'jumps', 10000, 'Kangaroo', 'Make 10,000 jumps'),
+  const _Trophy('j100k', 2, Icons.keyboard_double_arrow_up_rounded, 'jumps', 100000, 'Human spring', 'Make 100,000 jumps'),
+  const _Trophy('t25', 0, Icons.rocket_launch_rounded, 'turbos', 25, 'Pedal to the metal', 'Use 25 turbos'),
+  const _Trophy('t250', 1, Icons.rocket_launch_rounded, 'turbos', 250, 'Supersonic', 'Use 250 turbos'),
+  const _Trophy('t1000', 2, Icons.rocket_launch_rounded, 'turbos', 1000, 'Human rocket', 'Use 1,000 turbos'),
+  const _Trophy('c10', 0, Icons.local_fire_department_rounded, 'combo', 10, 'Chain', 'Combo of 10 jumps'),
+  const _Trophy('c25', 1, Icons.local_fire_department_rounded, 'combo', 25, 'On fire', 'Combo of 25 jumps'),
+  const _Trophy('c50', 2, Icons.local_fire_department_rounded, 'combo', 50, 'Unstoppable', 'Combo of 50 jumps'),
+  const _Trophy('o1k', 0, Icons.monetization_on_rounded, 'coins', 1000, 'Piggy bank', 'Earn 1,000 coins'),
+  const _Trophy('o10k', 1, Icons.monetization_on_rounded, 'coins', 10000, 'Vault', 'Earn 10,000 coins'),
+  const _Trophy('o50k', 2, Icons.monetization_on_rounded, 'coins', 50000, 'Royal treasure', 'Earn 50,000 coins'),
+  const _Trophy('o200k', 2, Icons.monetization_on_rounded, 'coins', 200000, 'Fortune', 'Earn 200,000 coins'),
+  const _Trophy('bag20', 0, Icons.savings_rounded, 'bags', 20, 'Gatherer', 'Collect 20 bags'),
+  const _Trophy('bag200', 1, Icons.savings_rounded, 'bags', 200, 'Banker', 'Collect 200 bags'),
+  const _Trophy('bag1000', 2, Icons.savings_rounded, 'bags', 1000, 'Tycoon', 'Collect 1,000 bags'),
+  const _Trophy('l50', 0, Icons.collections_bookmark_rounded, 'logos', 50, 'Collector', 'Catch 50 logos'),
+  const _Trophy('l500', 1, Icons.collections_bookmark_rounded, 'logos', 500, 'Archivist', 'Catch 500 logos'),
+  const _Trophy('l2000', 2, Icons.collections_bookmark_rounded, 'logos', 2000, 'Curator', 'Catch 2,000 logos'),
+  const _Trophy('h1', 0, Icons.timer_rounded, 'time', 3600, 'One hour', 'Play 1 h in total'),
+  const _Trophy('h10', 1, Icons.timer_rounded, 'time', 36000, 'Enthusiast', 'Play 10 h in total'),
+  const _Trophy('h50', 2, Icons.timer_rounded, 'time', 180000, 'Jump legend', 'Play 50 h in total'),
+  const _Trophy('lv10', 0, Icons.military_tech_rounded, 'level', 10, 'Promoted', 'Reach level 10'),
+  const _Trophy('lv25', 1, Icons.military_tech_rounded, 'level', 25, 'Veteran', 'Reach level 25'),
+  const _Trophy('lv50', 2, Icons.military_tech_rounded, 'level', 50, 'Jump master', 'Reach level 50'),
+  const _Trophy('lv75', 2, Icons.military_tech_rounded, 'level', 75, 'Demigod', 'Reach level 75'),
+  const _Trophy('lv99', 2, Icons.military_tech_rounded, 'level', 99, 'Max level', 'Reach level 99'),
+  const _Trophy('a1', 0, Icons.auto_stories_rounded, 'album', 1, 'First album', 'Complete 1 album'),
+  const _Trophy('a4', 2, Icons.auto_stories_rounded, 'album', 4, 'Museum', 'Complete 4 albums'),
+  const _Trophy('a8', 2, Icons.auto_stories_rounded, 'album', 8, 'Encyclopedia', 'Complete 8 albums'),
+  const _Trophy('he5', 0, Icons.person_rounded, 'heroes', 5, 'Small team', 'Unlock 5 heroes'),
+  const _Trophy('he10', 1, Icons.person_rounded, 'heroes', 10, 'Big family', 'Unlock 10 heroes'),
+  const _Trophy('heAll', 2, Icons.person_rounded, 'heroes', _heroCount, 'Full squad', 'Unlock every hero'),
   _Trophy('thAll', 1, Icons.palette_rounded, 'themes', _themeNames.length, 'Decorator', 'Unlock every theme'),
   _Trophy('muAll', 1, Icons.music_note_rounded, 'musics', _musicNames.length, 'Music lover', 'Unlock every music'),
   _Trophy('trAll', 1, Icons.auto_awesome_rounded, 'trails', _trailNames.length, 'Comet', 'Unlock every trail'),
-  _Trophy('se1', 0, Icons.workspace_premium_rounded, 'series', 1, 'Challenge accepted', 'Complete 1 challenge series'),
-  _Trophy('se5', 1, Icons.workspace_premium_rounded, 'series', 5, 'Persistent', 'Complete 5 challenge series'),
-  _Trophy('se10', 2, Icons.workspace_premium_rounded, 'series', 10, 'Tireless', 'Complete 10 challenge series'),
-  _Trophy('se20', 2, Icons.workspace_premium_rounded, 'series', 20, 'Challenge master', 'Complete 20 challenge series'),
-  _Trophy('st3', 0, Icons.event_repeat_rounded, 'streak_best', 3, 'Loyal', 'Play 3 days in a row'),
-  _Trophy('st7', 1, Icons.event_repeat_rounded, 'streak_best', 7, 'One week', 'Play 7 days in a row'),
-  _Trophy('st30', 2, Icons.event_repeat_rounded, 'streak_best', 30, 'Inseparable', 'Play 30 days in a row'),
-  _Trophy('d10', 0, Icons.today_rounded, 'dailies', 10, 'Daily player', 'Play 10 daily runs'),
-  _Trophy('d50', 1, Icons.today_rounded, 'dailies', 50, 'Ritual', 'Play 50 daily runs'),
-  _Trophy('d100', 2, Icons.today_rounded, 'dailies', 100, 'Devoted', 'Play 100 daily runs'),
-  _Trophy('top3', 1, Icons.leaderboard_rounded, 'top3', 1, 'Podium', 'Finish top 3 in a daily challenge'),
-  _Trophy('daily1', 2, Icons.leaderboard_rounded, 'daily1', 1, 'Daily champion', 'Be 1st in a daily challenge'),
-  _Trophy('chat1', 0, Icons.chat_bubble_rounded, 'chat', 1, 'Chatty', 'Post in the chat'),
-  _Trophy('fall100', 0, Icons.south_rounded, 'falls', 100, 'Gravity', 'Fall 100 times'),
-  _Trophy('cont10', 0, Icons.replay_rounded, 'cont', 10, 'Never give up', 'Use 10 continues'),
-  _Trophy('bd50', 0, Icons.pest_control_rounded, 'bugdeaths', 50, 'Bitten', 'Get caught by bugs 50 times'),
+  const _Trophy('se1', 0, Icons.workspace_premium_rounded, 'series', 1, 'Challenge accepted', 'Complete 1 challenge series'),
+  const _Trophy('se5', 1, Icons.workspace_premium_rounded, 'series', 5, 'Persistent', 'Complete 5 challenge series'),
+  const _Trophy('se10', 2, Icons.workspace_premium_rounded, 'series', 10, 'Tireless', 'Complete 10 challenge series'),
+  const _Trophy('se20', 2, Icons.workspace_premium_rounded, 'series', 20, 'Challenge master', 'Complete 20 challenge series'),
+  const _Trophy('st3', 0, Icons.event_repeat_rounded, 'streak_best', 3, 'Loyal', 'Play 3 days in a row'),
+  const _Trophy('st7', 1, Icons.event_repeat_rounded, 'streak_best', 7, 'One week', 'Play 7 days in a row'),
+  const _Trophy('st30', 2, Icons.event_repeat_rounded, 'streak_best', 30, 'Inseparable', 'Play 30 days in a row'),
+  const _Trophy('d10', 0, Icons.today_rounded, 'dailies', 10, 'Daily player', 'Play 10 daily runs'),
+  const _Trophy('d50', 1, Icons.today_rounded, 'dailies', 50, 'Ritual', 'Play 50 daily runs'),
+  const _Trophy('d100', 2, Icons.today_rounded, 'dailies', 100, 'Devoted', 'Play 100 daily runs'),
+  const _Trophy('top3', 1, Icons.leaderboard_rounded, 'top3', 1, 'Podium', 'Finish top 3 in a daily challenge'),
+  const _Trophy('daily1', 2, Icons.leaderboard_rounded, 'daily1', 1, 'Daily champion', 'Be 1st in a daily challenge'),
+  const _Trophy('chat1', 0, Icons.chat_bubble_rounded, 'chat', 1, 'Chatty', 'Post in the chat'),
+  const _Trophy('fall100', 0, Icons.south_rounded, 'falls', 100, 'Gravity', 'Fall 100 times'),
+  const _Trophy('cont10', 0, Icons.replay_rounded, 'cont', 10, 'Never give up', 'Use 10 continues'),
+  const _Trophy('bd50', 0, Icons.pest_control_rounded, 'bugdeaths', 50, 'Bitten', 'Get caught by bugs 50 times'),
 ];
 
 /// Progression actuelle du joueur (stats à vie + collection + niveau…).
@@ -911,29 +911,29 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
         ]),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text('🎨 Futuristic and Disco page styles: animated backgrounds for the home screen and menus (Shop, 3,000 coins).', style: const TextStyle(color: Colors.white70, fontSize: 13.5, height: 1.35)),
+            const Padding(
+              padding: EdgeInsets.only(bottom: 8),
+              child: Text('🎨 Futuristic and Disco page styles: animated backgrounds for the home screen and menus (Shop, 3,000 coins).', style: TextStyle(color: Colors.white70, fontSize: 13.5, height: 1.35)),
             ),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text('🎡 Redesigned wheel of fortune. After collecting your prize, you can spin again without closing the wheel.', style: const TextStyle(color: Colors.white70, fontSize: 13.5, height: 1.35)),
+            const Padding(
+              padding: EdgeInsets.only(bottom: 8),
+              child: Text('🎡 Redesigned wheel of fortune. After collecting your prize, you can spin again without closing the wheel.', style: TextStyle(color: Colors.white70, fontSize: 13.5, height: 1.35)),
             ),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text('↕️ New platforms that move up and down.', style: const TextStyle(color: Colors.white70, fontSize: 13.5, height: 1.35)),
+            const Padding(
+              padding: EdgeInsets.only(bottom: 8),
+              child: Text('↕️ New platforms that move up and down.', style: TextStyle(color: Colors.white70, fontSize: 13.5, height: 1.35)),
             ),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text('🔊 A sound when the turbo kicks in, and mute is now remembered.', style: const TextStyle(color: Colors.white70, fontSize: 13.5, height: 1.35)),
+            const Padding(
+              padding: EdgeInsets.only(bottom: 8),
+              child: Text('🔊 A sound when the turbo kicks in, and mute is now remembered.', style: TextStyle(color: Colors.white70, fontSize: 13.5, height: 1.35)),
             ),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text('🙂 Avatars: many more models in every category, with shaded rendering.', style: const TextStyle(color: Colors.white70, fontSize: 13.5, height: 1.35)),
+            const Padding(
+              padding: EdgeInsets.only(bottom: 8),
+              child: Text('🙂 Avatars: many more models in every category, with shaded rendering.', style: TextStyle(color: Colors.white70, fontSize: 13.5, height: 1.35)),
             ),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text('▶️ The main button is now “Play Solo”.', style: const TextStyle(color: Colors.white70, fontSize: 13.5, height: 1.35)),
+            const Padding(
+              padding: EdgeInsets.only(bottom: 8),
+              child: Text('▶️ The main button is now “Play Solo”.', style: TextStyle(color: Colors.white70, fontSize: 13.5, height: 1.35)),
             ),
             const SizedBox(height: 4),
             InkWell(
@@ -1219,7 +1219,7 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
         return AlertDialog(
           backgroundColor: _uiStyle.panel,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: Row(children: const [
+          title: const Row(children: [
             Icon(Icons.leaderboard_rounded, color: Colors.amberAccent),
             SizedBox(width: 10),
             Expanded(child: Text('Your name', style: TextStyle(color: Colors.white, fontSize: 18))),
@@ -1241,7 +1241,7 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
                 hintStyle: const TextStyle(color: Colors.white38),
                 errorText: error,
                 filled: true,
-                fillColor: Colors.white.withOpacity(0.06),
+                fillColor: Colors.white.withValues(alpha: 0.06),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                 counterStyle: const TextStyle(color: Colors.white38),
               ),
@@ -1325,7 +1325,7 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
                     hintText: 'Your name...',
                     hintStyle: const TextStyle(color: Colors.white38),
                     filled: true,
-                    fillColor: Colors.white.withOpacity(0.06),
+                    fillColor: Colors.white.withValues(alpha: 0.06),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                     counterStyle: const TextStyle(color: Colors.white38),
                   ),
@@ -1435,10 +1435,10 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
         margin: const EdgeInsets.symmetric(horizontal: 4),
         padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
-          color: selected ? accent.withOpacity(0.12) : _uiStyle.panel,
+          color: selected ? accent.withValues(alpha: 0.12) : _uiStyle.panel,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: selected ? accent : Colors.white.withOpacity(0.08),
+            color: selected ? accent : Colors.white.withValues(alpha: 0.08),
             width: selected ? 2 : 1,
           ),
         ),
@@ -1451,7 +1451,7 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
                     size: 28,
                     color: selected
                         ? (i < 0 ? Colors.white70 : Colors.purpleAccent)
-                        : Colors.white.withOpacity(0.25))),
+                        : Colors.white.withValues(alpha: 0.25))),
           ),
           const SizedBox(height: 6),
           // Name always shown (greyed out while locked)
@@ -1486,8 +1486,8 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
       padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(14),
-        gradient: LinearGradient(colors: [const Color(0xFFFFD54F).withOpacity(0.16), _uiStyle.panel]),
-        border: Border.all(color: const Color(0xFFFFD54F).withOpacity(0.5)),
+        gradient: LinearGradient(colors: [const Color(0xFFFFD54F).withValues(alpha: 0.16), _uiStyle.panel]),
+        border: Border.all(color: const Color(0xFFFFD54F).withValues(alpha: 0.5)),
       ),
       child: Row(children: [
         SizedBox(width: 56, height: 50, child: CustomPaint(painter: _HeroPreviewPainter(i + 32, 1.0 + _idle.value * 60))),
@@ -1501,7 +1501,7 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
               style: const TextStyle(color: Colors.white54, fontSize: 11)),
         ])),
         if (owned)
-          Switch(value: _goldOn, activeColor: const Color(0xFFFFD54F), onChanged: (v) => _setGoldOn(i, v))
+          Switch(value: _goldOn, activeThumbColor: const Color(0xFFFFD54F), onChanged: (v) => _setGoldOn(i, v))
         else
           ElevatedButton(
             onPressed: _unlocked.contains(i) ? () => _buyGold(i) : null,
@@ -1739,10 +1739,10 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
         margin: const EdgeInsets.symmetric(horizontal: 4),
         padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
-          color: selected ? accent.withOpacity(0.12) : _uiStyle.panel,
+          color: selected ? accent.withValues(alpha: 0.12) : _uiStyle.panel,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: selected ? accent : Colors.white.withOpacity(0.08),
+            color: selected ? accent : Colors.white.withValues(alpha: 0.08),
             width: selected ? 2 : 1,
           ),
         ),
@@ -1750,7 +1750,7 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
           SizedBox(
             width: 56, height: 34,
             child: Center(child: Icon(_bonusIcons[i], size: 28,
-                color: selected ? _bonusColors[i] : Colors.white.withOpacity(0.35))),
+                color: selected ? _bonusColors[i] : Colors.white.withValues(alpha: 0.35))),
           ),
           const SizedBox(height: 4),
           Padding(
@@ -1976,7 +1976,7 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
         onPressed: onTap,
         style: OutlinedButton.styleFrom(
           foregroundColor: color,
-          side: BorderSide(color: color.withOpacity(0.5)),
+          side: BorderSide(color: color.withValues(alpha: 0.5)),
           padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         ),
@@ -2059,10 +2059,12 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
       _freeBonus.add(s.bonus);
       await prefs.setStringList(_kFreeBonusKey, _freeBonus.map((e) => '$e').toList());
     }
-    if (mounted) setState(() {
+    if (mounted) {
+      setState(() {
       if (!paid) _wheelReady = false;
       _bonusSel.remove(s.bonus);
     });
+    }
     QuizAudio.sfx('powerup');
     return s.bonus == 6
         ? (surprise != null ? 'Wheel: 🎁 $surprise unlocked!' : 'Wheel: everything is unlocked already, +1,000 coins!')
@@ -2121,10 +2123,10 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
         margin: const EdgeInsets.symmetric(horizontal: 4),
         padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
-          color: selected ? accent.withOpacity(0.12) : _uiStyle.panel,
+          color: selected ? accent.withValues(alpha: 0.12) : _uiStyle.panel,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: selected ? accent : Colors.white.withOpacity(0.08),
+            color: selected ? accent : Colors.white.withValues(alpha: 0.08),
             width: selected ? 2 : 1,
           ),
         ),
@@ -2211,10 +2213,10 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
         margin: const EdgeInsets.symmetric(horizontal: 4),
         padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
-          color: selected ? accent.withOpacity(0.12) : _uiStyle.panel,
+          color: selected ? accent.withValues(alpha: 0.12) : _uiStyle.panel,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: selected ? accent : Colors.white.withOpacity(0.08),
+            color: selected ? accent : Colors.white.withValues(alpha: 0.08),
             width: selected ? 2 : 1,
           ),
         ),
@@ -2301,10 +2303,10 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
         margin: const EdgeInsets.symmetric(horizontal: 4),
         padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
-          color: selected ? accent.withOpacity(0.12) : _uiStyle.panel,
+          color: selected ? accent.withValues(alpha: 0.12) : _uiStyle.panel,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: selected ? accent : Colors.white.withOpacity(0.08),
+            color: selected ? accent : Colors.white.withValues(alpha: 0.08),
             width: selected ? 2 : 1,
           ),
         ),
@@ -2379,7 +2381,7 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
       child: Row(children: [
         Icon(Icons.vibration_rounded, color: color, size: 20),
         const SizedBox(width: 8),
-        SizedBox(width: 84, child: Text('Vibration', style: const TextStyle(color: Colors.white70, fontSize: 13))),
+        const SizedBox(width: 84, child: Text('Vibration', style: TextStyle(color: Colors.white70, fontSize: 13))),
         for (int i = 0; i < 3; i++)
           Expanded(child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 6),
@@ -2389,7 +2391,7 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
                 duration: const Duration(milliseconds: 150),
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 decoration: BoxDecoration(
-                  color: _hapticLvl == i ? color.withOpacity(0.18) : Colors.white.withOpacity(0.04),
+                  color: _hapticLvl == i ? color.withValues(alpha: 0.18) : Colors.white.withValues(alpha: 0.04),
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: _hapticLvl == i ? color : Colors.white12),
                 ),
@@ -2612,7 +2614,6 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
     final accent = _uiStyle.accent ?? Theme.of(context).colorScheme.primary;
     final challenges = _challengesFor(_challengeLevel);
     final doneCount = challenges.where((c) => _completed.contains(c.id)).length;
-    final logoCount = _collection.where((n) => n >= _logoGoal).length;
     return Scaffold(
       backgroundColor: _uiStyle.bg,
       body: Stack(children: [
@@ -2645,9 +2646,9 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
                 height: 36,
                 padding: const EdgeInsets.symmetric(horizontal: 10),
                 decoration: BoxDecoration(
-                  color: Colors.amberAccent.withOpacity(0.10),
+                  color: Colors.amberAccent.withValues(alpha: 0.10),
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: Colors.amberAccent.withOpacity(0.3)),
+                  border: Border.all(color: Colors.amberAccent.withValues(alpha: 0.3)),
                 ),
                 child: Row(children: [
                   const _CoinIcon(size: 14),
@@ -2664,9 +2665,9 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
                   height: 36,
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFFD54F).withOpacity(0.10),
+                    color: const Color(0xFFFFD54F).withValues(alpha: 0.10),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: const Color(0xFFFFD54F).withOpacity(0.35)),
+                    border: Border.all(color: const Color(0xFFFFD54F).withValues(alpha: 0.35)),
                   ),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     const Icon(Icons.emoji_events_rounded, color: Color(0xFFFFD54F), size: 19),
@@ -2683,9 +2684,9 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
                 child: Container(
                   width: 36, height: 36,
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.06),
+                    color: Colors.white.withValues(alpha: 0.06),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: Colors.white.withOpacity(0.1)),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
                   ),
                   child: const Icon(Icons.bar_chart_rounded, color: Colors.tealAccent, size: 20),
                 ),
@@ -2697,9 +2698,9 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
                   child: Container(
                     width: 36, height: 36,
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.06),
+                      color: Colors.white.withValues(alpha: 0.06),
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: Colors.white.withOpacity(0.1)),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
                     ),
                     child: Icon(
                       QuizAudio.enabled ? Icons.volume_up_rounded : Icons.volume_off_rounded,
@@ -2767,13 +2768,13 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
                           padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(22),
-                            border: Border.all(color: Colors.white.withOpacity(0.08)),
+                            border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
                             gradient: LinearGradient(
                               begin: Alignment.topCenter,
                               end: Alignment.bottomCenter,
                               colors: [
-                                _themeSwatch[_theme][0].withOpacity(0.28),
-                                _themeSwatch[_theme][1].withOpacity(0.10),
+                                _themeSwatch[_theme][0].withValues(alpha: 0.28),
+                                _themeSwatch[_theme][1].withValues(alpha: 0.10),
                                 _uiStyle.panel,
                               ],
                             ),
@@ -2809,11 +2810,11 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                             decoration: BoxDecoration(
-                              color: Colors.black.withOpacity(0.35),
+                              color: Colors.black.withValues(alpha: 0.35),
                               borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: Colors.white.withOpacity(0.18)),
+                              border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
                             ),
-                            child: Row(mainAxisSize: MainAxisSize.min, children: const [
+                            child: const Row(mainAxisSize: MainAxisSize.min, children: [
                               Icon(Icons.edit_rounded, size: 13, color: Colors.white70),
                               SizedBox(width: 5),
                               Text('Customize',
@@ -2879,7 +2880,7 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
             padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
             decoration: BoxDecoration(
               color: _uiStyle.dialog,
-              border: Border(top: BorderSide(color: Colors.white.withOpacity(0.06))),
+              border: Border(top: BorderSide(color: Colors.white.withValues(alpha: 0.06))),
             ),
             child: Row(children: [
               _navButton(Icons.storefront_rounded, 'Shop', Colors.pinkAccent,
@@ -2920,9 +2921,9 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
   Widget _chip(Widget lead, String text) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: Colors.black.withOpacity(0.25),
+          color: Colors.black.withValues(alpha: 0.25),
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: Colors.white.withOpacity(0.08)),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           lead,
@@ -2943,7 +2944,7 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
               Container(
                 width: 46, height: 40,
                 decoration: BoxDecoration(
-                  color: color.withOpacity(0.12),
+                  color: color.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(icon, color: color, size: 22),
@@ -2956,7 +2957,7 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
                     decoration: BoxDecoration(
                       color: const Color(0xFF0D0F14),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: color.withOpacity(0.6)),
+                      border: Border.all(color: color.withValues(alpha: 0.6)),
                     ),
                     child: Text(badge, style: TextStyle(color: color, fontSize: 9, fontWeight: FontWeight.w800)),
                   ),
@@ -3116,9 +3117,9 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
       child: Container(
         padding: const EdgeInsets.fromLTRB(12, 14, 8, 14),
         decoration: BoxDecoration(
-          color: color.withOpacity(0.10),
+          color: color.withValues(alpha: 0.10),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: color.withOpacity(badge ? 0.8 : 0.35), width: badge ? 1.5 : 1),
+          border: Border.all(color: color.withValues(alpha: badge ? 0.8 : 0.35), width: badge ? 1.5 : 1),
         ),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
@@ -3153,7 +3154,7 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
             alignment: Alignment.centerLeft,
             child: Text(sub,
                 maxLines: 1,
-                style: TextStyle(color: color.withOpacity(0.9), fontSize: 13, fontWeight: FontWeight.w700)),
+                style: TextStyle(color: color.withValues(alpha: 0.9), fontSize: 13, fontWeight: FontWeight.w700)),
           ),
           if (subW != null) ...[
             const SizedBox(height: 5),
@@ -3199,9 +3200,9 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
           width: double.infinity,
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: Colors.lightBlueAccent.withOpacity(0.08),
+            color: Colors.lightBlueAccent.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: Colors.lightBlueAccent.withOpacity(0.3)),
+            border: Border.all(color: Colors.lightBlueAccent.withValues(alpha: 0.3)),
           ),
           child: Row(children: [
             const Icon(Icons.info_outline_rounded, color: Colors.lightBlueAccent, size: 20),
@@ -3333,7 +3334,7 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
         decoration: BoxDecoration(
           color: _uiStyle.panel,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: Colors.white.withOpacity(0.08)),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
@@ -3497,7 +3498,7 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
                     icon: const Icon(Icons.my_location_rounded, size: 18),
                     label: Text('My position #${b.me.rank}'),
                     style: OutlinedButton.styleFrom(foregroundColor: Colors.amberAccent,
-                        side: BorderSide(color: Colors.amberAccent.withOpacity(0.5))),
+                        side: BorderSide(color: Colors.amberAccent.withValues(alpha: 0.5))),
                   )),
               ]),
             ),
@@ -3576,9 +3577,9 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
             margin: EdgeInsets.zero,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              color: Colors.amberAccent.withOpacity(0.08),
+              color: Colors.amberAccent.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.amberAccent.withOpacity(0.3)),
+              border: Border.all(color: Colors.amberAccent.withValues(alpha: 0.3)),
             ),
             child: Text(
               b.me.rank != null
@@ -3613,9 +3614,9 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
         decoration: BoxDecoration(
-          color: sel ? accent.withOpacity(0.18) : _uiStyle.panel,
+          color: sel ? accent.withValues(alpha: 0.18) : _uiStyle.panel,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: sel ? accent : Colors.white.withOpacity(0.06)),
+          border: Border.all(color: sel ? accent : Colors.white.withValues(alpha: 0.06)),
         ),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Stack(clipBehavior: Clip.none, children: [
@@ -3802,7 +3803,7 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
         decoration: BoxDecoration(
           color: const Color(0xFF10141C),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: Colors.white.withOpacity(0.06)),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
         ),
         child: box,
       ),
@@ -3818,7 +3819,7 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
                   avatar: const Icon(Icons.alternate_email_rounded, size: 16, color: Colors.lightBlueAccent),
                   label: Text(n, style: const TextStyle(color: Colors.white, fontSize: 12)),
                   backgroundColor: _uiStyle.panel,
-                  side: BorderSide(color: Colors.lightBlueAccent.withOpacity(0.4)),
+                  side: BorderSide(color: Colors.lightBlueAccent.withValues(alpha: 0.4)),
                   onPressed: () => _chatInsertMention(n),
                 ),
               ),
@@ -3884,11 +3885,11 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
           Expanded(child: Container(
             padding: const EdgeInsets.fromLTRB(10, 6, 10, 7),
             decoration: BoxDecoration(
-              color: me ? Colors.amberAccent.withOpacity(0.10) : _uiStyle.panel,
+              color: me ? Colors.amberAccent.withValues(alpha: 0.10) : _uiStyle.panel,
               borderRadius: BorderRadius.circular(12),
               // Message qui me mentionne : encadré
               border: !me && _lbMyName != null && Leaderboard.mentions(m.msg, _lbMyName!)
-                  ? Border.all(color: Colors.amberAccent.withOpacity(0.7), width: 1.2)
+                  ? Border.all(color: Colors.amberAccent.withValues(alpha: 0.7), width: 1.2)
                   : null,
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -3929,7 +3930,7 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
         style: TextStyle(
           color: mine ? Colors.amberAccent : Colors.lightBlueAccent,
           fontWeight: FontWeight.w800,
-          backgroundColor: mine ? Colors.amberAccent.withOpacity(0.15) : null,
+          backgroundColor: mine ? Colors.amberAccent.withValues(alpha: 0.15) : null,
         ),
       ));
       pos = mt.end;
@@ -4099,7 +4100,7 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
           decoration: BoxDecoration(
             color: _uiStyle.panel,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: color.withOpacity(0.25)),
+            border: Border.all(color: color.withValues(alpha: 0.25)),
           ),
           child: Row(children: [
             Icon(icon, color: color, size: 18),
@@ -4218,9 +4219,9 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
       margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: me ? Colors.amberAccent.withOpacity(0.12) : _uiStyle.panel,
+        color: me ? Colors.amberAccent.withValues(alpha: 0.12) : _uiStyle.panel,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: me ? Colors.amberAccent.withOpacity(0.5) : Colors.white.withOpacity(0.05)),
+        border: Border.all(color: me ? Colors.amberAccent.withValues(alpha: 0.5) : Colors.white.withValues(alpha: 0.05)),
       ),
       child: Row(children: [
         SizedBox(
@@ -4368,9 +4369,9 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
       child: Container(
         padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
         decoration: BoxDecoration(
-          color: rk.$2.withOpacity(0.08),
+          color: rk.$2.withValues(alpha: 0.08),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: rk.$2.withOpacity(0.35)),
+          border: Border.all(color: rk.$2.withValues(alpha: 0.35)),
         ),
         child: Row(children: [
           _LevelBadge(level: lvl, size: 32),
@@ -4419,9 +4420,9 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
               margin: const EdgeInsets.only(bottom: 6),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
-                color: _rankFor(lvl) == _levelRanks[i] ? _levelRanks[i].$2.withOpacity(0.12) : _uiStyle.panel,
+                color: _rankFor(lvl) == _levelRanks[i] ? _levelRanks[i].$2.withValues(alpha: 0.12) : _uiStyle.panel,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: _levelRanks[i].$2.withOpacity(_rankFor(lvl) == _levelRanks[i] ? 0.6 : 0.15)),
+                border: Border.all(color: _levelRanks[i].$2.withValues(alpha: _rankFor(lvl) == _levelRanks[i] ? 0.6 : 0.15)),
               ),
               child: Row(children: [
                 _LevelBadge(level: max(1, i * 10), size: 24),
@@ -4472,7 +4473,7 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
                   decoration: BoxDecoration(
                     color: _uiStyle.panel,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: it.$2.withOpacity(0.25)),
+                    border: Border.all(color: it.$2.withValues(alpha: 0.25)),
                   ),
                   child: Row(children: [
                     Icon(it.$1, color: it.$2, size: 22),
@@ -4575,16 +4576,16 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
     return Container(
       padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
       decoration: BoxDecoration(
-        color: got ? c.withOpacity(0.10) : _uiStyle.panel,
+        color: got ? c.withValues(alpha: 0.10) : _uiStyle.panel,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: got ? c.withOpacity(0.6) : Colors.white.withOpacity(0.05)),
+        border: Border.all(color: got ? c.withValues(alpha: 0.6) : Colors.white.withValues(alpha: 0.05)),
       ),
       child: Row(children: [
         Container(
           width: 34, height: 34,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: got ? c.withOpacity(0.2) : Colors.white.withOpacity(0.04),
+            color: got ? c.withValues(alpha: 0.2) : Colors.white.withValues(alpha: 0.04),
             border: Border.all(color: got ? c : Colors.white24, width: 1.5),
           ),
           child: Icon(got ? x.icon : Icons.lock_rounded, size: 17, color: got ? c : Colors.white24),
@@ -4609,7 +4610,7 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
                 borderRadius: BorderRadius.circular(2),
                 child: LinearProgressIndicator(
                     value: (value / x.goal).clamp(0.0, 1.0), minHeight: 3,
-                    backgroundColor: Colors.white10, color: c.withOpacity(0.7)),
+                    backgroundColor: Colors.white10, color: c.withValues(alpha: 0.7)),
               ),
           ],
         )),
@@ -4657,9 +4658,9 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
         decoration: BoxDecoration(
-          color: sel ? color.withOpacity(0.16) : _uiStyle.panel,
+          color: sel ? color.withValues(alpha: 0.16) : _uiStyle.panel,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: sel ? color : Colors.white.withOpacity(0.06)),
+          border: Border.all(color: sel ? color : Colors.white.withValues(alpha: 0.06)),
         ),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Icon(icon, size: 19, color: sel ? color : Colors.white54),
@@ -4690,7 +4691,7 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
-                color: Colors.amberAccent.withOpacity(0.12),
+                color: Colors.amberAccent.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text('Set ${_challengeLevel + 1}',
@@ -4711,7 +4712,7 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: Colors.lightBlueAccent.withOpacity(0.12),
+                  color: Colors.lightBlueAccent.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text('Album ${_album + 1}',
@@ -4727,9 +4728,9 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
-                color: Colors.amberAccent.withOpacity(0.08),
+                color: Colors.amberAccent.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: Colors.amberAccent.withOpacity(0.3)),
+                border: Border.all(color: Colors.amberAccent.withValues(alpha: 0.3)),
               ),
               child: Row(children: [
                 const Icon(Icons.card_giftcard_rounded, color: Colors.amberAccent, size: 18),
@@ -4755,7 +4756,7 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
             const SizedBox(height: 12),
             Text('Catch each logo $_logoGoal times along the way to complete its slot.',
                               textAlign: TextAlign.center,
-                              style: TextStyle(color: Colors.white38, fontSize: 12)),
+                              style: const TextStyle(color: Colors.white38, fontSize: 12)),
           ]);
 
   void _openSettings() => _openSheet('Settings', Icons.settings_rounded, Colors.cyanAccent, (accent) => Column(children: [
@@ -4763,7 +4764,7 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
         Row(children: [
           GestureDetector(onTap: _openAvatarEditor, child: _Avatar(code: _avatar, hero: _heroCode, size: 56)),
           const SizedBox(width: 12),
-          Expanded(child: Text('Shown in the leaderboard, the chat and your player card.', style: const TextStyle(color: Colors.white54, fontSize: 12))),
+          const Expanded(child: Text('Shown in the leaderboard, the chat and your player card.', style: TextStyle(color: Colors.white54, fontSize: 12))),
           const SizedBox(width: 8),
           Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
             ElevatedButton.icon(
@@ -4794,7 +4795,7 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
             (v) => setState(() => _sensTouch = v)),
         _sensSlider(Icons.screen_rotation_rounded, Colors.lightGreenAccent, 'Tilt', _sensTilt, 0.5, 2.0,
             (v) => setState(() => _sensTilt = v)),
-        Text('Touch: movement speed and responsiveness · Tilt: the higher, the less you need to tilt', style: const TextStyle(color: Colors.white38, fontSize: 11)),
+        const Text('Touch: movement speed and responsiveness · Tilt: the higher, the less you need to tilt', style: TextStyle(color: Colors.white38, fontSize: 11)),
         _hapticLvlRow(Colors.cyanAccent),
         _section('Save'),
         Row(children: [
@@ -4808,88 +4809,88 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
         const Text('Save: pick the folder · Load: pick the .json file', style: TextStyle(color: Colors.white38, fontSize: 11)),
         _section('How to play'),
         Column(children: [
-                    _RuleRow(icon: Icons.touch_app_rounded, color: Colors.cyanAccent,
+                    const _RuleRow(icon: Icons.touch_app_rounded, color: Colors.cyanAccent,
                         text: 'Hold the left or right side of the screen to move'),
-                    SizedBox(height: 10),
-                    _RuleRow(icon: Icons.screen_rotation_rounded, color: Colors.lightGreenAccent,
+                    const SizedBox(height: 10),
+                    const _RuleRow(icon: Icons.screen_rotation_rounded, color: Colors.lightGreenAccent,
                         text: 'Tilt option: tilt your phone to move (touch still works)'),
-                    SizedBox(height: 10),
-                    _RuleRow(icon: Icons.shopping_bag_rounded, color: Colors.orangeAccent,
+                    const SizedBox(height: 10),
+                    const _RuleRow(icon: Icons.shopping_bag_rounded, color: Colors.orangeAccent,
                         text: 'Bonuses to buy before a game: start at 500 / 1,000 pts (stackable), shield, turbo'),
-                    SizedBox(height: 10),
-                    _RuleRow(icon: Icons.swap_horiz_rounded, color: Colors.white70,
+                    const SizedBox(height: 10),
+                    const _RuleRow(icon: Icons.swap_horiz_rounded, color: Colors.white70,
                         text: 'Leave one side of the screen, come back on the other'),
-                    SizedBox(height: 10),
-                    _RuleRow(icon: Icons.sync_alt_rounded, color: Colors.lightBlueAccent,
+                    const SizedBox(height: 10),
+                    const _RuleRow(icon: Icons.sync_alt_rounded, color: Colors.lightBlueAccent,
                         text: 'Blue cartridge → moves'),
-                    SizedBox(height: 10),
-                    _RuleRow(icon: Icons.heart_broken_rounded, color: Colors.brown,
+                    const SizedBox(height: 10),
+                    const _RuleRow(icon: Icons.heart_broken_rounded, color: Colors.brown,
                         text: 'Cracked cartridge → breaks, no bounce!'),
-                    SizedBox(height: 10),
-                    _RuleRow(icon: Icons.unfold_more_rounded, color: Colors.amberAccent,
+                    const SizedBox(height: 10),
+                    const _RuleRow(icon: Icons.unfold_more_rounded, color: Colors.amberAccent,
                         text: 'Spring → super jump'),
-                    SizedBox(height: 10),
-                    _RuleRow(icon: Icons.rocket_launch_rounded, color: Colors.greenAccent,
+                    const SizedBox(height: 10),
+                    const _RuleRow(icon: Icons.rocket_launch_rounded, color: Colors.greenAccent,
                         text: 'Batocera logo 🟢 → invincible turbo for 2 seconds'),
-                    SizedBox(height: 10),
-                    _RuleRow(icon: Icons.bug_report_rounded, color: Colors.lightGreenAccent,
+                    const SizedBox(height: 10),
+                    const _RuleRow(icon: Icons.bug_report_rounded, color: Colors.lightGreenAccent,
                         text: 'Bug 🐞 → jump on it to stomp it (+3 coins), otherwise you lose'),
-                    SizedBox(height: 10),
-                    _RuleRow(icon: Icons.monetization_on_rounded, color: Colors.amberAccent,
+                    const SizedBox(height: 10),
+                    const _RuleRow(icon: Icons.monetization_on_rounded, color: Colors.amberAccent,
                         text: 'Collect coins to unlock new heroes'),
-                    SizedBox(height: 10),
-                    _RuleRow(icon: Icons.savings_rounded, color: Colors.amberAccent,
+                    const SizedBox(height: 10),
+                    const _RuleRow(icon: Icons.savings_rounded, color: Colors.amberAccent,
                         text: 'Coin bag 💰 → +15 coins (about every 250 pts)'),
-                    SizedBox(height: 10),
-                    _RuleRow(icon: Icons.auto_fix_high_rounded, color: Colors.redAccent,
+                    const SizedBox(height: 10),
+                    const _RuleRow(icon: Icons.auto_fix_high_rounded, color: Colors.redAccent,
                         text: 'In-game pickups: 🧲 magnet, coins ×2, ⏫ super jump (5 bounces), ⏳ slow-mo'),
-                    SizedBox(height: 10),
-                    _RuleRow(icon: Icons.bolt_rounded, color: Colors.lightBlueAccent,
+                    const SizedBox(height: 10),
+                    const _RuleRow(icon: Icons.bolt_rounded, color: Colors.lightBlueAccent,
                         text: 'Each hero has a small power (see the Shop)'),
-                    SizedBox(height: 10),
-                    _RuleRow(icon: Icons.local_fire_department_rounded, color: Colors.deepOrangeAccent,
+                    const SizedBox(height: 10),
+                    const _RuleRow(icon: Icons.local_fire_department_rounded, color: Colors.deepOrangeAccent,
                         text: 'Combo: chain higher and higher cartridges → coins ×2, ×3… up to ×5'),
-                    SizedBox(height: 10),
-                    _RuleRow(icon: Icons.casino_rounded, color: Colors.purpleAccent,
+                    const SizedBox(height: 10),
+                    const _RuleRow(icon: Icons.casino_rounded, color: Colors.purpleAccent,
                         text: 'Wheel of fortune: one free spin per day, then $_wheelSpinPrice coins per spin (up to 1,000 coins, bonus, free continue or mystery item 🎁)'),
-                    SizedBox(height: 10),
-                    _RuleRow(icon: Icons.landscape_rounded, color: Colors.purpleAccent,
+                    const SizedBox(height: 10),
+                    const _RuleRow(icon: Icons.landscape_rounded, color: Colors.purpleAccent,
                         text: 'New scenery every 400 pts: castle, dungeon, temple, ice, volcano, cyber, space…'),
-                    SizedBox(height: 10),
-                    _RuleRow(icon: Icons.shield_rounded, color: Colors.cyanAccent,
+                    const SizedBox(height: 10),
+                    const _RuleRow(icon: Icons.shield_rounded, color: Colors.cyanAccent,
                         text: 'Shield 🛡️ → protects you from one bug hit. A 2nd one goes in reserve: tap the bubble at the bottom to use it'),
-                    SizedBox(height: 10),
-                    _RuleRow(icon: Icons.replay_rounded, color: Colors.amberAccent,
+                    const SizedBox(height: 10),
+                    const _RuleRow(icon: Icons.replay_rounded, color: Colors.amberAccent,
                         text: 'Game over? Continue for 20 coins (once per game)'),
-                    SizedBox(height: 10),
-                    _RuleRow(icon: Icons.collections_bookmark_rounded, color: Colors.lightBlueAccent,
+                    const SizedBox(height: 10),
+                    const _RuleRow(icon: Icons.collections_bookmark_rounded, color: Colors.lightBlueAccent,
                         text: 'Console logo → catch it 3 times (more in later albums) to complete it in your collection'),
-                    SizedBox(height: 10),
+                    const SizedBox(height: 10),
                     _RuleRow(icon: Icons.thunderstorm_rounded, color: Colors.blueGrey.shade200,
                         text: 'Weather (around 1,100, 2,100… pts): 💨 wind pushes you, 🌧️ rain makes you slide, ⛈️ storm with falling coins, 🌫️ fog'),
-                    SizedBox(height: 10),
-                    _RuleRow(icon: Icons.today_rounded, color: Colors.lightBlueAccent,
+                    const SizedBox(height: 10),
+                    const _RuleRow(icon: Icons.today_rounded, color: Colors.lightBlueAccent,
                         text: 'Daily run: same course for everyone, no bonuses or coins. Replay as often as you like, only your best score counts'),
-                    SizedBox(height: 10),
-                    _RuleRow(icon: Icons.blur_on_rounded, color: Colors.white70,
+                    const SizedBox(height: 10),
+                    const _RuleRow(icon: Icons.blur_on_rounded, color: Colors.white70,
                         text: 'Ghost: in the daily run, today\'s #1 player climbs alongside you'),
-                    SizedBox(height: 10),
-                    _RuleRow(icon: Icons.leaderboard_rounded, color: Colors.amberAccent,
+                    const SizedBox(height: 10),
+                    const _RuleRow(icon: Icons.leaderboard_rounded, color: Colors.amberAccent,
                         text: 'Leaderboards: daily challenge (a medal for the top 3 and a participation medal for the others, every day), weekly challenge (cups for the 3 players with the most medals every Monday), overall challenge (every award since the start) and Solo (best score in normal games). Tap a player to see their card'),
-                    SizedBox(height: 10),
-                    _RuleRow(icon: Icons.military_tech_rounded, color: Colors.lightGreenAccent,
+                    const SizedBox(height: 10),
+                    const _RuleRow(icon: Icons.military_tech_rounded, color: Colors.lightGreenAccent,
                         text: 'Level: 1 XP per 10 pts, +10 per game, +25 per challenge completed, +30 for the daily run. Each level gives 20 × the level in coins'),
-                    SizedBox(height: 10),
-                    _RuleRow(icon: Icons.emoji_events_rounded, color: Color(0xFFFFD54F),
+                    const SizedBox(height: 10),
+                    const _RuleRow(icon: Icons.emoji_events_rounded, color: const Color(0xFFFFD54F),
                         text: 'Trophies: 52 permanent badges to unlock (bronze +25, silver +75, gold +200 coins)'),
-                    SizedBox(height: 10),
-                    _RuleRow(icon: Icons.inventory_2_rounded, color: Colors.lightBlueAccent,
+                    const SizedBox(height: 10),
+                    const _RuleRow(icon: Icons.inventory_2_rounded, color: Colors.lightBlueAccent,
                         text: 'Progress % (leaderboard): 40% shop + 30% albums + 30% trophies'),
-                    SizedBox(height: 10),
-                    _RuleRow(icon: Icons.chat_bubble_rounded, color: Colors.cyanAccent,
+                    const SizedBox(height: 10),
+                    const _RuleRow(icon: Icons.chat_bubble_rounded, color: Colors.cyanAccent,
                         text: 'Chat: be nice! Type @name to mention a player, long-press a message to report it'),
-                    SizedBox(height: 10),
-                    _RuleRow(icon: Icons.save_rounded, color: Colors.greenAccent,
+                    const SizedBox(height: 10),
+                    const _RuleRow(icon: Icons.save_rounded, color: Colors.greenAccent,
                         text: 'Save: also keeps your name and online scores (handy when changing phones)'),
         ]),
         // Version (appli Rétro Jump seule) + vérification manuelle des mises à jour
@@ -4921,10 +4922,10 @@ class _JumpScreenState extends State<JumpScreen> with SingleTickerProviderStateM
         margin: const EdgeInsets.symmetric(horizontal: 4),
         padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
-          color: selected ? accent.withOpacity(0.12) : _uiStyle.panel,
+          color: selected ? accent.withValues(alpha: 0.12) : _uiStyle.panel,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: selected ? accent : Colors.white.withOpacity(0.08),
+            color: selected ? accent : Colors.white.withValues(alpha: 0.08),
             width: selected ? 2 : 1,
           ),
         ),
@@ -5005,7 +5006,7 @@ class _DailyCountdownState extends State<_DailyCountdown> {
       child: Text('${widget.prefix}$txt',
           maxLines: 1,
           style: TextStyle(
-            color: widget.color.withOpacity(0.9),
+            color: widget.color.withValues(alpha: 0.9),
             fontSize: 12.5,
             fontWeight: FontWeight.w700,
             fontFeatures: const [FontFeature.tabularFigures()],
@@ -5073,9 +5074,9 @@ class _SplashViewState extends State<_SplashView> with SingleTickerProviderState
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [c.withOpacity(0.85), c.withOpacity(0.35)],
+                colors: [c.withValues(alpha: 0.85), c.withValues(alpha: 0.35)],
               ),
-              boxShadow: [BoxShadow(color: c.withOpacity(0.35), blurRadius: 14)],
+              boxShadow: [BoxShadow(color: c.withValues(alpha: 0.35), blurRadius: 14)],
             ),
             child: Text('${i + 1}',
                 style: const TextStyle(color: Color(0xFF0D0F14), fontSize: 26, fontWeight: FontWeight.w900)),
@@ -5159,7 +5160,7 @@ class _SplashViewState extends State<_SplashView> with SingleTickerProviderState
                       decoration: BoxDecoration(
                         color: const Color(0xFFEC407A),
                         borderRadius: BorderRadius.circular(6),
-                        boxShadow: [BoxShadow(color: const Color(0xFFEC407A).withOpacity(0.5), blurRadius: 18)],
+                        boxShadow: [BoxShadow(color: const Color(0xFFEC407A).withValues(alpha: 0.5), blurRadius: 18)],
                       ),
                     ),
                   ]),
@@ -5218,15 +5219,15 @@ class _SplashSkyPainter extends CustomPainter {
     for (int i = 0; i < 70; i++) {
       final x = r.nextDouble() * size.width, y = r.nextDouble() * size.height * 0.85;
       final a = 0.25 + 0.6 * (0.5 + 0.5 * sin(tw * (1 + r.nextDouble() * 2) + i));
-      canvas.drawCircle(Offset(x, y), 0.6 + r.nextDouble() * 1.6, Paint()..color = Colors.white.withOpacity(a.clamp(0.0, 1.0)));
+      canvas.drawCircle(Offset(x, y), 0.6 + r.nextDouble() * 1.6, Paint()..color = Colors.white.withValues(alpha: a.clamp(0.0, 1.0)));
     }
     final moon = Offset(size.width * 0.82, size.height * 0.12);
     canvas.drawCircle(moon, 60, Paint()
-      ..shader = RadialGradient(colors: [const Color(0xFFFFF59D).withOpacity(0.35), const Color(0x00FFF59D)])
+      ..shader = RadialGradient(colors: [const Color(0xFFFFF59D).withValues(alpha: 0.35), const Color(0x00FFF59D)])
           .createShader(Rect.fromCircle(center: moon, radius: 60)));
     canvas.drawCircle(moon, 26, Paint()..color = const Color(0xFFF5F5DC));
-    canvas.drawCircle(moon + const Offset(-8, -5), 5, Paint()..color = Colors.black.withOpacity(0.12));
-    canvas.drawCircle(moon + const Offset(9, 8), 6.5, Paint()..color = Colors.black.withOpacity(0.12));
+    canvas.drawCircle(moon + const Offset(-8, -5), 5, Paint()..color = Colors.black.withValues(alpha: 0.12));
+    canvas.drawCircle(moon + const Offset(9, 8), 6.5, Paint()..color = Colors.black.withValues(alpha: 0.12));
   }
 
   @override
@@ -5246,7 +5247,7 @@ class _LevelBadge extends StatelessWidget {
       width: size, height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: c.withOpacity(0.18),
+        color: c.withValues(alpha: 0.18),
         shape: BoxShape.circle,
         border: Border.all(color: c, width: size >= 30 ? 2 : 1.2),
       ),
@@ -5510,7 +5511,7 @@ class _WheelPainter extends CustomPainter {
           Color.lerp(s.color, Colors.black, 0.3)!,
         ], const [0, 0.6, 1]));
       if (winner == i) {
-        canvas.drawArc(rect, start, sweep, true, Paint()..color = Colors.white.withOpacity(0.28));
+        canvas.drawArc(rect, start, sweep, true, Paint()..color = Colors.white.withValues(alpha: 0.28));
         canvas.drawArc(rect.deflate(2), start, sweep, true, Paint()
           ..color = _goldA
           ..style = PaintingStyle.stroke
@@ -5518,7 +5519,7 @@ class _WheelPainter extends CustomPainter {
       }
       // Séparateurs dorés
       canvas.drawLine(Offset.zero, Offset(cos(start), sin(start)) * r, Paint()
-        ..color = _goldA.withOpacity(0.9)
+        ..color = _goldA.withValues(alpha: 0.9)
         ..strokeWidth = 2);
       // Lot orienté vers l'extérieur
       canvas.save();
@@ -5550,7 +5551,7 @@ class _WheelPainter extends CustomPainter {
     canvas.restore();
     // Ombre intérieure (effet de profondeur)
     canvas.drawCircle(c, r, Paint()
-      ..shader = ui.Gradient.radial(c, r, [Colors.transparent, Colors.black.withOpacity(0.3)], const [0.72, 1]));
+      ..shader = ui.Gradient.radial(c, r, [Colors.transparent, Colors.black.withValues(alpha: 0.3)], const [0.72, 1]));
     // Ampoules sur la couronne (clignotent, s'allument toutes au résultat)
     const bulbs = 22;
     for (int i = 0; i < bulbs; i++) {
@@ -5559,7 +5560,7 @@ class _WheelPainter extends CustomPainter {
       final on = winner != null ? (t * 1000).floor().isEven || i.isEven : ((i + (t * 40).floor()) % 2 == 0);
       if (on) {
         canvas.drawCircle(p, 6, Paint()
-          ..color = const Color(0xFFFFF59D).withOpacity(0.55)
+          ..color = const Color(0xFFFFF59D).withValues(alpha: 0.55)
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3));
         canvas.drawCircle(p, 3, Paint()..color = const Color(0xFFFFFDE7));
       } else {
@@ -5599,12 +5600,12 @@ class _WheelPointerPainter extends CustomPainter {
       ..color = Colors.black54
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3));
     canvas.drawPath(p, Paint()
-      ..shader = ui.Gradient.linear(Offset(0, 0), Offset(0, h), const [Color(0xFFFF8A80), Color(0xFFD32F2F)]));
+      ..shader = ui.Gradient.linear(const Offset(0, 0), Offset(0, h), const [Color(0xFFFF8A80), Color(0xFFD32F2F)]));
     canvas.drawPath(p, Paint()
       ..color = const Color(0xFFFFE082)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2);
-    canvas.drawCircle(Offset(w / 2, h * 0.34), w * 0.14, Paint()..color = Colors.white.withOpacity(0.85));
+    canvas.drawCircle(Offset(w / 2, h * 0.34), w * 0.14, Paint()..color = Colors.white.withValues(alpha: 0.85));
   }
 
   @override
@@ -5627,7 +5628,7 @@ class _ThemeSwatch extends StatelessWidget {
         gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: c),
         border: Border.all(color: Colors.white24),
         boxShadow: theme == 1 || theme == 5 || theme == 6 || theme == 9
-            ? [BoxShadow(color: c[0].withOpacity(0.6), blurRadius: 8)]
+            ? [BoxShadow(color: c[0].withValues(alpha: 0.6), blurRadius: 8)]
             : null,
       ),
       child: theme == 4
@@ -5640,7 +5641,7 @@ class _ThemeSwatch extends StatelessWidget {
 class _ScanlinePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final p = Paint()..color = Colors.black.withOpacity(0.35);
+    final p = Paint()..color = Colors.black.withValues(alpha: 0.35);
     for (double y = 1; y < size.height; y += 3) {
       canvas.drawRect(Rect.fromLTWH(size.width * 0.15, y, size.width * 0.7, 1), p);
     }
@@ -5670,10 +5671,10 @@ class _OptionTile extends StatelessWidget {
         margin: const EdgeInsets.symmetric(horizontal: 4),
         padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
-          color: value ? accent.withOpacity(0.12) : _uiStyle.panel,
+          color: value ? accent.withValues(alpha: 0.12) : _uiStyle.panel,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: value ? accent : Colors.white.withOpacity(0.08),
+            color: value ? accent : Colors.white.withValues(alpha: 0.08),
             width: value ? 2 : 1,
           ),
         ),
@@ -5681,7 +5682,7 @@ class _OptionTile extends StatelessWidget {
           SizedBox(
             width: 56, height: 50,
             child: Center(
-              child: Icon(icon, size: 30, color: value ? color : Colors.white.withOpacity(0.25)),
+              child: Icon(icon, size: 30, color: value ? color : Colors.white.withValues(alpha: 0.25)),
             ),
           ),
           const SizedBox(height: 6),
@@ -5752,10 +5753,10 @@ class _CollectionTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(6, 6, 6, 4),
       decoration: BoxDecoration(
-        color: done ? Colors.greenAccent.withOpacity(0.08) : const Color(0xFF0D0F14),
+        color: done ? Colors.greenAccent.withValues(alpha: 0.08) : const Color(0xFF0D0F14),
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: done ? Colors.greenAccent.withOpacity(0.6) : Colors.white.withOpacity(0.06),
+          color: done ? Colors.greenAccent.withValues(alpha: 0.6) : Colors.white.withValues(alpha: 0.06),
           width: done ? 1.5 : 1,
         ),
       ),
@@ -5772,7 +5773,7 @@ class _CollectionTile extends StatelessWidget {
                   shape: BoxShape.circle,
                   color: k < count
                       ? (done ? Colors.greenAccent : Colors.amberAccent)
-                      : Colors.white.withOpacity(0.12),
+                      : Colors.white.withValues(alpha: 0.12),
                 ),
               ),
           ]),
@@ -5798,9 +5799,9 @@ class _StatCard extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.08),
+        color: color.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: color.withOpacity(0.2)),
+        border: Border.all(color: color.withValues(alpha: 0.2)),
       ),
       child: Column(children: [
         Icon(icon, color: color, size: 18),
@@ -7024,9 +7025,9 @@ class _JumpGameState extends State<_JumpGame> with SingleTickerProviderStateMixi
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: rk.$2.withOpacity(up ? 0.14 : 0.07),
+        color: rk.$2.withValues(alpha: up ? 0.14 : 0.07),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: rk.$2.withOpacity(up ? 0.8 : 0.35), width: up ? 1.5 : 1),
+        border: Border.all(color: rk.$2.withValues(alpha: up ? 0.8 : 0.35), width: up ? 1.5 : 1),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
@@ -7324,11 +7325,11 @@ class _JumpGameState extends State<_JumpGame> with SingleTickerProviderStateMixi
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       gradient: RadialGradient(colors: [
-                        Colors.cyanAccent.withOpacity(0.55),
-                        const Color(0xFF006064).withOpacity(0.85),
+                        Colors.cyanAccent.withValues(alpha: 0.55),
+                        const Color(0xFF006064).withValues(alpha: 0.85),
                       ]),
-                      border: Border.all(color: Colors.white.withOpacity(0.85), width: 2),
-                      boxShadow: [BoxShadow(color: Colors.cyanAccent.withOpacity(_shield ? 0.2 : 0.6), blurRadius: 18)],
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.85), width: 2),
+                      boxShadow: [BoxShadow(color: Colors.cyanAccent.withValues(alpha: _shield ? 0.2 : 0.6), blurRadius: 18)],
                     ),
                     child: const Icon(Icons.shield_rounded, color: Colors.white, size: 32),
                   ),
@@ -7362,7 +7363,7 @@ class _JumpGameState extends State<_JumpGame> with SingleTickerProviderStateMixi
               decoration: BoxDecoration(
                 color: Colors.black54,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: Colors.lightBlueAccent.withOpacity(0.6)),
+                border: Border.all(color: Colors.lightBlueAccent.withValues(alpha: 0.6)),
               ),
               child: Text('${_weatherIcons[_weather]} ${_weatherNames[_weather]} ${_weatherT.ceil()}s',
                   style: const TextStyle(color: Colors.lightBlueAccent, fontSize: 11, fontWeight: FontWeight.w800)),
@@ -7386,7 +7387,7 @@ class _JumpGameState extends State<_JumpGame> with SingleTickerProviderStateMixi
                   decoration: BoxDecoration(
                     color: Colors.black54,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: _pickupColors[e.$1].withOpacity(0.7)),
+                    border: Border.all(color: _pickupColors[e.$1].withValues(alpha: 0.7)),
                   ),
                   child: Text('${_pickupIcons[e.$1]} ${e.$2}',
                       style: TextStyle(color: _pickupColors[e.$1], fontSize: 11, fontWeight: FontWeight.w800)),
@@ -7414,7 +7415,7 @@ class _JumpGameState extends State<_JumpGame> with SingleTickerProviderStateMixi
               Row(children: [
                 const Icon(Icons.local_fire_department_rounded, color: Colors.deepOrangeAccent, size: 14),
                 const SizedBox(width: 3),
-                Text(_comboMult > 1 ? '${_combo} · ×$_comboMult' : '$_combo',
+                Text(_comboMult > 1 ? '$_combo · ×$_comboMult' : '$_combo',
                     style: TextStyle(
                         color: _comboMult > 1 ? Colors.deepOrangeAccent : Colors.white70,
                         fontSize: 13, fontWeight: FontWeight.w900,
@@ -7442,7 +7443,7 @@ class _JumpGameState extends State<_JumpGame> with SingleTickerProviderStateMixi
             child: Container(
               width: 100, height: 6,
               decoration: BoxDecoration(
-                color: Colors.greenAccent.withOpacity(0.15),
+                color: Colors.greenAccent.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(3),
               ),
               alignment: Alignment.centerLeft,
@@ -7500,15 +7501,15 @@ class _JumpGameState extends State<_JumpGame> with SingleTickerProviderStateMixi
             child: Column(children: [
               Text('Touch the screen to start',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 14, letterSpacing: 1)),
+                  style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 14, letterSpacing: 1)),
               const SizedBox(height: 10),
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Icon(Icons.arrow_back_rounded, color: Colors.white.withOpacity(0.3), size: 20),
+                Icon(Icons.arrow_back_rounded, color: Colors.white.withValues(alpha: 0.3), size: 20),
                 const SizedBox(width: 8),
                 Text(widget.tilt ? 'tilt your phone' : 'left  |  right',
-                    style: TextStyle(color: Colors.white.withOpacity(0.3), fontSize: 12)),
+                    style: TextStyle(color: Colors.white.withValues(alpha: 0.3), fontSize: 12)),
                 const SizedBox(width: 8),
-                Icon(Icons.arrow_forward_rounded, color: Colors.white.withOpacity(0.3), size: 20),
+                Icon(Icons.arrow_forward_rounded, color: Colors.white.withValues(alpha: 0.3), size: 20),
               ]),
             ]),
           ),
@@ -7517,7 +7518,7 @@ class _JumpGameState extends State<_JumpGame> with SingleTickerProviderStateMixi
         if (_paused)
           Positioned.fill(
             child: Container(
-              color: Colors.black.withOpacity(0.7),
+              color: Colors.black.withValues(alpha: 0.7),
               child: Center(
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   const Icon(Icons.pause_circle_rounded, color: Colors.white, size: 72),
@@ -7540,7 +7541,7 @@ class _JumpGameState extends State<_JumpGame> with SingleTickerProviderStateMixi
         if (_offer)
           Positioned.fill(
             child: Container(
-              color: Colors.black.withOpacity(0.75),
+              color: Colors.black.withValues(alpha: 0.75),
               padding: const EdgeInsets.symmetric(horizontal: 32),
               child: Center(
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -7625,9 +7626,9 @@ class _JumpGameState extends State<_JumpGame> with SingleTickerProviderStateMixi
                 width: double.infinity,
                 padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
                 decoration: BoxDecoration(
-                  color: color.withOpacity(0.1),
+                  color: color.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: color.withOpacity(0.3)),
+                  border: Border.all(color: color.withValues(alpha: 0.3)),
                 ),
                 child: Row(children: [
                   Text(emoji, style: const TextStyle(fontSize: 40)),
@@ -7693,9 +7694,9 @@ class _JumpGameState extends State<_JumpGame> with SingleTickerProviderStateMixi
               width: double.infinity,
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFD54F).withOpacity(0.08),
+                color: const Color(0xFFFFD54F).withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFFFD54F).withOpacity(0.6), width: 1.3),
+                border: Border.all(color: const Color(0xFFFFD54F).withValues(alpha: 0.6), width: 1.3),
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
@@ -7727,7 +7728,7 @@ class _JumpGameState extends State<_JumpGame> with SingleTickerProviderStateMixi
             decoration: BoxDecoration(
               color: _uiStyle.panel,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.amberAccent.withOpacity(0.25)),
+              border: Border.all(color: Colors.amberAccent.withValues(alpha: 0.25)),
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
@@ -7787,9 +7788,9 @@ class _JumpGameState extends State<_JumpGame> with SingleTickerProviderStateMixi
                   width: double.infinity,
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: Colors.lightBlueAccent.withOpacity(0.10),
+                    color: Colors.lightBlueAccent.withValues(alpha: 0.10),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: Colors.lightBlueAccent.withOpacity(0.4)),
+                    border: Border.all(color: Colors.lightBlueAccent.withValues(alpha: 0.4)),
                   ),
                   child: Row(children: [
                     const Icon(Icons.collections_bookmark_rounded, color: Colors.lightBlueAccent, size: 20),
@@ -7798,7 +7799,7 @@ class _JumpGameState extends State<_JumpGame> with SingleTickerProviderStateMixi
                       const Text('Album complete!',
                           style: TextStyle(color: Colors.lightBlueAccent, fontSize: 13, fontWeight: FontWeight.w800)),
                       Text(_album % _logoSets.length == 0
-                              ? 'Album ${_album + 1} unlocked: ${_logoGoal} catches per logo'
+                              ? 'Album ${_album + 1} unlocked: $_logoGoal catches per logo'
                               : 'Album ${_album + 1} unlocked: new logos to find',
                           style: const TextStyle(color: Colors.white70, fontSize: 12)),
                     ])),
@@ -7813,9 +7814,9 @@ class _JumpGameState extends State<_JumpGame> with SingleTickerProviderStateMixi
                   width: double.infinity,
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: Colors.amberAccent.withOpacity(0.10),
+                    color: Colors.amberAccent.withValues(alpha: 0.10),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: Colors.amberAccent.withOpacity(0.4)),
+                    border: Border.all(color: Colors.amberAccent.withValues(alpha: 0.4)),
                   ),
                   child: Row(children: [
                     const Icon(Icons.workspace_premium_rounded, color: Colors.amberAccent, size: 20),
@@ -7900,9 +7901,9 @@ class _TopButton extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: 32, height: 32,
     decoration: BoxDecoration(
-      color: Colors.white.withOpacity(0.07),
+      color: Colors.white.withValues(alpha: 0.07),
       borderRadius: BorderRadius.circular(8),
-      border: Border.all(color: Colors.white.withOpacity(0.1)),
+      border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
     ),
     child: Icon(icon, color: Colors.white54, size: 16),
   );
@@ -8073,7 +8074,7 @@ void _drawJoystick(Canvas c, bool right, double time) {
   c.translate(0, 12);
   _rr(c, -2, -34, 4, 22, 2, const Color(0xFFB0B8C8));
   c.drawCircle(const Offset(0, -36), 10, Paint()..color = _heroRed);
-  c.drawCircle(const Offset(-3, -39), 3, Paint()..color = Colors.white.withOpacity(0.35));
+  c.drawCircle(const Offset(-3, -39), 3, Paint()..color = Colors.white.withValues(alpha: 0.35));
   _eyes(c, -3.8, 3.8, -36, 2.8, right);
   c.restore();
   // Ball joint on the base
@@ -8129,7 +8130,7 @@ void _drawCoin(Canvas c, bool right) {
     ..color = const Color(0xFFE6A800)
     ..style = PaintingStyle.stroke
     ..strokeWidth = 2);
-  c.drawCircle(const Offset(-6, -24), 4, Paint()..color = Colors.white.withOpacity(0.45));
+  c.drawCircle(const Offset(-6, -24), 4, Paint()..color = Colors.white.withValues(alpha: 0.45));
   _eyes(c, -5, 5, -19, 3.4, right);
   c.drawArc(
     Rect.fromCircle(center: const Offset(0, -13.5), radius: 3),
@@ -8139,7 +8140,7 @@ void _drawCoin(Canvas c, bool right) {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.4,
   );
-  final blush = Paint()..color = const Color(0xFFFF5252).withOpacity(0.55);
+  final blush = Paint()..color = const Color(0xFFFF5252).withValues(alpha: 0.55);
   c.drawCircle(const Offset(-9, -13), 1.8, blush);
   c.drawCircle(const Offset(9, -13), 1.8, blush);
 }
@@ -8275,7 +8276,7 @@ void _drawTv(Canvas c, bool right, double time) {
   c.drawRect(const Rect.fromLTWH(-8, -16, 8, 1.6), face);
   c.drawRect(const Rect.fromLTWH(-9, -17.5, 1.6, 1.6), face);
   c.drawRect(const Rect.fromLTWH(-0.6, -17.5, 1.6, 1.6), face);
-  c.drawRect(Rect.fromLTWH(-16, -30 + (time * 20) % 20, 25, 2), Paint()..color = Colors.white.withOpacity(0.08));
+  c.drawRect(Rect.fromLTWH(-16, -30 + (time * 20) % 20, 25, 2), Paint()..color = Colors.white.withValues(alpha: 0.08));
   _circle(c, 14, -25, 2.2, const Color(0xFFFFD740));
   _circle(c, 14, -18, 2.2, const Color(0xFFBCAAA4));
   for (int i = 0; i < 3; i++) {
@@ -8307,7 +8308,7 @@ void _drawMouse(Canvas c, bool right, double time) {
   _rr(c, -1.6, -35, 3.2, 6, 1.5, _heroRed); // molette
   _eyes(c, -5.5, 5.5, -17, 3.2, right);
   _smile(c, 0, -11, 2.6, const Color(0xFF546E7A), 1.4);
-  final blush = Paint()..color = const Color(0xFFFF5252).withOpacity(0.5);
+  final blush = Paint()..color = const Color(0xFFFF5252).withValues(alpha: 0.5);
   c.drawCircle(const Offset(-10, -12), 1.8, blush);
   c.drawCircle(const Offset(10, -12), 1.8, blush);
 }
@@ -8415,7 +8416,7 @@ void _drawPad(Canvas c, bool right, double time) {
   _circle(c, -14, -12, 9, const Color(0xFF9EA7B0));
   _circle(c, 14, -12, 9, const Color(0xFF9EA7B0));
   _rr(c, -21, -31, 42, 22, 9, const Color(0xFFB8C0C8));
-  _rr(c, -21, -31, 42, 4, 2, Colors.white.withOpacity(0.35));
+  _rr(c, -21, -31, 42, 4, 2, Colors.white.withValues(alpha: 0.35));
   // Croix directionnelle
   _rr(c, -17, -22, 10, 3.4, 1, const Color(0xFF263238));
   _rr(c, -13.7, -25.3, 3.4, 10, 1, const Color(0xFF263238));
@@ -8431,7 +8432,7 @@ void _drawPad(Canvas c, bool right, double time) {
 void _drawHandheld(Canvas c, bool right, double time) {
   _legs(c, const Color(0xFF616161));
   _rr(c, -15, -47, 30, 44, 5, const Color(0xFFCFCFC8));
-  _rr(c, -15, -47, 30, 3, 2, Colors.white.withOpacity(0.5));
+  _rr(c, -15, -47, 30, 3, 2, Colors.white.withValues(alpha: 0.5));
   _rr(c, -12, -43, 24, 19, 3, const Color(0xFF545A63));
   _rr(c, -10, -41, 20, 15, 1.5, const Color(0xFF9BBC0F));
   // Visage pixelisé sur l'écran
@@ -8469,14 +8470,14 @@ void _drawGhostHero(Canvas c, bool right, double time) {
     p.quadraticBezierTo(x0 - 4, -6 + bob + (i.isEven ? 5 : -1) + sin(wave + i) * 1.5, x0 - 8, -6 + bob);
   }
   p.close();
-  c.drawPath(p, Paint()..color = const Color(0xFFF3EEFF).withOpacity(0.95));
+  c.drawPath(p, Paint()..color = const Color(0xFFF3EEFF).withValues(alpha: 0.95));
   c.drawPath(p, Paint()
     ..color = const Color(0xFFB39DDB)
     ..style = PaintingStyle.stroke
     ..strokeWidth = 1.4);
   _eyes(c, -5.5, 5.5, -27 + bob, 3.6, right);
-  _circle(c, -10, -20 + bob, 2.4, const Color(0xFFFF8FB1).withOpacity(0.6));
-  _circle(c, 10, -20 + bob, 2.4, const Color(0xFFFF8FB1).withOpacity(0.6));
+  _circle(c, -10, -20 + bob, 2.4, const Color(0xFFFF8FB1).withValues(alpha: 0.6));
+  _circle(c, 10, -20 + bob, 2.4, const Color(0xFFFF8FB1).withValues(alpha: 0.6));
   c.drawOval(Rect.fromCenter(center: Offset(0, -18.5 + bob), width: 5, height: 4), Paint()..color = const Color(0xFF4A3A6B));
 }
 
@@ -8484,14 +8485,14 @@ void _drawGhostHero(Canvas c, bool right, double time) {
 void _drawHeadset(Canvas c, bool right, double time) {
   _legs(c, const Color(0xFF37474F));
   _circle(c, 0, -22, 17, const Color(0xFF29323C));
-  _circle(c, -5, -28, 6, Colors.white.withOpacity(0.06));
+  _circle(c, -5, -28, 6, Colors.white.withValues(alpha: 0.06));
   c.drawArc(const Rect.fromLTWH(-20, -46, 40, 40), pi * 1.05, pi * 0.9, false, Paint()
     ..color = const Color(0xFF1A1A1A)
     ..style = PaintingStyle.stroke
     ..strokeWidth = 4.5);
   _rr(c, -23, -31, 8, 17, 3.5, _heroRed);
   _rr(c, 15, -31, 8, 17, 3.5, _heroRed);
-  _rr(c, -22, -30, 3, 15, 1.5, Colors.white.withOpacity(0.3));
+  _rr(c, -22, -30, 3, 15, 1.5, Colors.white.withValues(alpha: 0.3));
   _eyes(c, -5, 5, -23, 3.4, right);
   c.drawArc(const Rect.fromLTWH(-5, -19, 10, 7), 0.2, pi - 0.4, false, Paint()
     ..color = Colors.white
@@ -8501,7 +8502,7 @@ void _drawHeadset(Canvas c, bool right, double time) {
   // Note de musique qui s'élève
   final t = (time * 0.8) % 1;
   final np = Offset((right ? 20 : -20) + sin(time * 4) * 2, -38 - t * 16);
-  final nc = const Color(0xFFFFD740).withOpacity(1 - t);
+  final nc = const Color(0xFFFFD740).withValues(alpha: 1 - t);
   c.drawCircle(np, 2.4, Paint()..color = nc);
   c.drawLine(np.translate(2.2, 0), np.translate(2.2, -8), Paint()
     ..color = nc
@@ -8636,7 +8637,7 @@ class _MiiPainter extends CustomPainter {
     // Halo clair derrière la tête
     canvas.drawCircle(Offset(s * 0.5, s * 0.44), s * 0.48, Paint()
       ..shader = ui.Gradient.radial(Offset(s * 0.5, s * 0.44), s * 0.48,
-          [Colors.white.withOpacity(0.2), Colors.white.withOpacity(0)]));
+          [Colors.white.withValues(alpha: 0.2), Colors.white.withValues(alpha: 0)]));
 
     final c = Offset(s * 0.5, s * 0.5);
     final face = a[1];
@@ -8771,7 +8772,7 @@ class _MiiPainter extends CustomPainter {
       ], const [0, 0.55, 1]);
     canvas.drawPath(headPath, headP);
     canvas.drawPath(headPath, Paint()
-      ..color = Color.lerp(skin, Colors.black, 0.35)!.withOpacity(0.5)
+      ..color = Color.lerp(skin, Colors.black, 0.35)!.withValues(alpha: 0.5)
       ..style = PaintingStyle.stroke
       ..strokeWidth = s * 0.01);
 
@@ -9145,7 +9146,7 @@ class _MiiPainter extends CustomPainter {
         }
         break;
       case 11: // rasés
-        cap(0.2, Paint()..color = hairC.withOpacity(0.7));
+        cap(0.2, Paint()..color = hairC.withValues(alpha: 0.7));
         break;
       case 12:
         cap(0.3);
@@ -9155,7 +9156,7 @@ class _MiiPainter extends CustomPainter {
         canvas.drawOval(Rect.fromCenter(center: Offset(c.dx + hw * 0.08, head.top + s * 0.005), width: hw * 0.8, height: s * 0.15), hairP);
         break;
       case 15: // undercut
-        cap(0.17, Paint()..color = hairC.withOpacity(0.55));
+        cap(0.17, Paint()..color = hairC.withValues(alpha: 0.55));
         canvas.save();
         canvas.clipRect(Rect.fromLTRB(c.dx - hw * 0.2, 0, s, head.top + hh * 0.32));
         canvas.drawOval(head.inflate(s * 0.03), hairP);
@@ -9225,7 +9226,7 @@ class _MiiPainter extends CustomPainter {
     // Reflet sur les cheveux (ou le crâne)
     if (style != 8) {
       canvas.drawArc(head.inflate(style == 0 ? -s * 0.02 : s * 0.006), pi * 1.15, pi * 0.22, false, Paint()
-        ..color = Colors.white.withOpacity(style == 0 ? 0.35 : 0.3)
+        ..color = Colors.white.withValues(alpha: style == 0 ? 0.35 : 0.3)
         ..style = PaintingStyle.stroke
         ..strokeWidth = s * 0.018
         ..strokeCap = StrokeCap.round);
@@ -9257,7 +9258,7 @@ class _MiiPainter extends CustomPainter {
           final r = Rect.fromCenter(center: Offset(c.dx + sx * ex, eyeY), width: s * 0.13, height: s * 0.09);
           canvas.drawRRect(RRect.fromRectAndRadius(r, Radius.circular(s * 0.03)), sp);
           canvas.drawLine(r.topLeft.translate(s * 0.03, s * 0.02), r.topLeft.translate(s * 0.06, s * 0.05), Paint()
-            ..color = Colors.white.withOpacity(0.35)
+            ..color = Colors.white.withValues(alpha: 0.35)
             ..strokeWidth = s * 0.01);
         }
         canvas.drawLine(Offset(c.dx - ex + s * 0.06, eyeY - s * 0.01), Offset(c.dx + ex - s * 0.06, eyeY - s * 0.01), Paint()
@@ -9367,7 +9368,7 @@ class _MiiPainter extends CustomPainter {
       case 15: // auréole
         final halo = Rect.fromCenter(center: Offset(c.dx, head.top - s * 0.065), width: hw * 0.75, height: s * 0.08);
         canvas.drawOval(halo, Paint()
-          ..color = const Color(0xFFFFF59D).withOpacity(0.6)
+          ..color = const Color(0xFFFFF59D).withValues(alpha: 0.6)
           ..style = PaintingStyle.stroke
           ..strokeWidth = s * 0.04
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3));
@@ -9474,7 +9475,7 @@ class _HeroPreviewPainter extends CustomPainter {
       canvas.drawOval(
         Rect.fromCenter(center: Offset(size.width / 2, size.height - 2 * s),
             width: (34 - hop * 1.6) * s, height: 5 * s),
-        Paint()..color = Colors.black.withOpacity(0.35),
+        Paint()..color = Colors.black.withValues(alpha: 0.35),
       );
     }
     canvas.save();
@@ -9637,7 +9638,7 @@ class _JumpPainter extends CustomPainter {
       canvas.drawCircle(
         Offset(pa.pos.dx, pa.pos.dy - camY),
         2.5,
-        Paint()..color = pa.color.withOpacity(pa.life.clamp(0.0, 1.0)),
+        Paint()..color = pa.color.withValues(alpha: pa.life.clamp(0.0, 1.0)),
       );
     }
     _paintGhost(canvas, size);
@@ -9650,7 +9651,7 @@ class _JumpPainter extends CustomPainter {
     if (crt) _paintCrt(canvas, size);
     if (disco) _paintDiscoPulse(canvas, size);
     if (slowmo) {
-      canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFF40C4FF).withOpacity(0.08));
+      canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFF40C4FF).withValues(alpha: 0.08));
     }
   }
 
@@ -9690,12 +9691,12 @@ class _JumpPainter extends CustomPainter {
         }
         stone.color = Color.fromARGB(255, cr.round(), cg.round(), cb.round());
         canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x + 1.5, y + 1.5, sw - 3, rh - 3), const Radius.circular(3)), stone);
-        fx.color = Colors.white.withOpacity(0.10);
+        fx.color = Colors.white.withValues(alpha: 0.10);
         canvas.drawRect(Rect.fromLTWH(x + 3, y + 2, sw - 6, 3), fx); // lit edge
-        fx.color = Colors.black.withOpacity(0.22);
+        fx.color = Colors.black.withValues(alpha: 0.22);
         canvas.drawRect(Rect.fromLTWH(x + 2, y + rh - 6, sw - 4, 4), fx); // shaded underside
         for (int k = 0; k < 4; k++) {
-          fx.color = _h(k, r + i) < 0.5 ? Colors.black.withOpacity(0.18) : Colors.white.withOpacity(0.10);
+          fx.color = _h(k, r + i) < 0.5 ? Colors.black.withValues(alpha: 0.18) : Colors.white.withValues(alpha: 0.10);
           canvas.drawRect(Rect.fromLTWH(x + 4 + _h(r * 7 + k, i) * (sw - 8), y + 5 + _h(i * 3 + k, r) * (rh - 10), 2, 1.5), fx);
         }
         if (_h(r + 11, i) < 0.33) {
@@ -9720,7 +9721,7 @@ class _JumpPainter extends CustomPainter {
       final flick = 0.85 + 0.15 * sin(time * 9 + k);
       canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x - 3.5, y + 4, 7, 38), const Radius.circular(4)), Paint()
         ..shader = ui.Gradient.linear(Offset(0, y), Offset(0, y + 46),
-            [const Color(0xFFFFCC66).withOpacity(flick), const Color(0xFFD9772A).withOpacity(flick)]));
+            [const Color(0xFFFFCC66).withValues(alpha: flick), const Color(0xFFD9772A).withValues(alpha: flick)]));
       canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x - 9, y - 3, 18, 4), const Radius.circular(2)), snow);
     }
     // Rounded tower shading
@@ -9734,10 +9735,10 @@ class _JumpPainter extends CustomPainter {
     for (int k = kLo; k <= kHi; k++) {
       final y = _syOfHeight(k * _tierStep.toDouble());
       if (y < -40 || y > h + 40) continue;
-      canvas.drawRect(Rect.fromLTWH(0, y + 12, w, 8), Paint()..color = Colors.black.withOpacity(0.45));
+      canvas.drawRect(Rect.fromLTWH(0, y + 12, w, 8), Paint()..color = Colors.black.withValues(alpha: 0.45));
       canvas.drawRect(Rect.fromLTWH(0, y, w, 14), Paint()
         ..shader = ui.Gradient.linear(Offset(0, y), Offset(0, y + 14), const [Color(0xFF9AA1AB), Color(0xFF565C66)]));
-      final joint = Paint()..color = Colors.black.withOpacity(0.3);
+      final joint = Paint()..color = Colors.black.withValues(alpha: 0.3);
       for (double x = 0; x < w; x += 22) {
         canvas.drawRect(Rect.fromLTWH(x, y, 1.5, 14), joint);
       }
@@ -9777,15 +9778,15 @@ class _JumpPainter extends CustomPainter {
     }
     final r = Rect.fromLTWH(o.dx, o.dy, _platW, _platH);
     canvas.drawRect(Rect.fromLTWH(o.dx - 3, o.dy + 8, _platW + 2, _platH), Paint()
-      ..color = Colors.black.withOpacity(0.6 * op)
+      ..color = Colors.black.withValues(alpha: 0.6 * op)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4));
     final seed = (p.x * 7).toInt() + (p.y * 3).toInt();
     if (p.type == _PlatType.breakable) {
       final rr = RRect.fromRectAndRadius(r, const Radius.circular(3));
       canvas.drawRRect(rr, Paint()
         ..shader = ui.Gradient.linear(r.topLeft, r.bottomLeft,
-            [const Color(0xE6D2F0FF).withOpacity(0.9 * op), const Color(0xD96EAAD7).withOpacity(0.85 * op)]));
-      canvas.drawRect(Rect.fromLTWH(o.dx + 4, o.dy + 2, _platW - 20, 2), Paint()..color = Colors.white.withOpacity(0.6 * op));
+            [const Color(0xE6D2F0FF).withValues(alpha: 0.9 * op), const Color(0xD96EAAD7).withValues(alpha: 0.85 * op)]));
+      canvas.drawRect(Rect.fromLTWH(o.dx + 4, o.dy + 2, _platW - 20, 2), Paint()..color = Colors.white.withValues(alpha: 0.6 * op));
       canvas.drawPath(Path()
         ..moveTo(o.dx + 22, o.dy)
         ..lineTo(o.dx + 28, o.dy + 6)
@@ -9794,7 +9795,7 @@ class _JumpPainter extends CustomPainter {
         ..moveTo(o.dx + 46, o.dy)
         ..lineTo(o.dx + 41, o.dy + 7)
         ..lineTo(o.dx + 47, o.dy + _platH), Paint()
-        ..color = const Color(0xFF285A8C).withOpacity(0.7 * op)
+        ..color = const Color(0xFF285A8C).withValues(alpha: 0.7 * op)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.2);
     } else {
@@ -9802,10 +9803,10 @@ class _JumpPainter extends CustomPainter {
           ? const [Color(0xFF8A5F37), Color(0xFF5E3E22), Color(0xFF352212)]
           : const [Color(0xFF8C7F70), Color(0xFF5C5046), Color(0xFF2F2822)];
       canvas.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(2.5)), Paint()
-        ..shader = ui.Gradient.linear(r.topLeft, r.bottomLeft, [for (final c in cols) c.withOpacity(op)], [0, 0.5, 1]));
+        ..shader = ui.Gradient.linear(r.topLeft, r.bottomLeft, [for (final c in cols) c.withValues(alpha: op)], [0, 0.5, 1]));
       if (p.type == _PlatType.moving) {
-        final band = Paint()..color = const Color(0xFF2B2F35).withOpacity(op);
-        final hi = Paint()..color = Colors.white.withOpacity(0.25 * op);
+        final band = Paint()..color = const Color(0xFF2B2F35).withValues(alpha: op);
+        final hi = Paint()..color = Colors.white.withValues(alpha: 0.25 * op);
         for (final bx in [o.dx + 10, o.dx + _platW - 14]) {
           canvas.drawRect(Rect.fromLTWH(bx, o.dy, 4, _platH), band);
           canvas.drawRect(Rect.fromLTWH(bx, o.dy, 4, 1.5), hi);
@@ -9813,11 +9814,11 @@ class _JumpPainter extends CustomPainter {
       } else {
         final fx = Paint();
         for (int k = 0; k < 5; k++) {
-          fx.color = k.isOdd ? Colors.black.withOpacity(0.22 * op) : Colors.white.withOpacity(0.12 * op);
+          fx.color = k.isOdd ? Colors.black.withValues(alpha: 0.22 * op) : Colors.white.withValues(alpha: 0.12 * op);
           canvas.drawRect(Rect.fromLTWH(o.dx + 5 + _h(k, seed) * (_platW - 10), o.dy + 4 + _h(seed, k) * 6, 2, 1.5), fx);
         }
         canvas.drawRect(Rect.fromLTWH(o.dx + _platW * 0.45, o.dy + 3, 1.2, _platH - 3),
-            Paint()..color = Colors.black.withOpacity(0.3 * op));
+            Paint()..color = Colors.black.withValues(alpha: 0.3 * op));
       }
       for (int i = 0; i < 3; i++) {
         _icicle(canvas, o.dx + 8 + _h(i, seed) * (_platW - 16), o.dy + _platH, 4 + _h(seed, i) * 8, 2);
@@ -9835,7 +9836,7 @@ class _JumpPainter extends CustomPainter {
       ..close();
     canvas.drawPath(cap, Paint()
       ..shader = ui.Gradient.linear(Offset(0, o.dy - 7), Offset(0, o.dy + 4),
-          [Colors.white.withOpacity(op), const Color(0xFFC8D7EC).withOpacity(op)]));
+          [Colors.white.withValues(alpha: op), const Color(0xFFC8D7EC).withValues(alpha: op)]));
     if (p.type == _PlatType.spring) {
       final cx = o.dx + _platW / 2;
       final path = Path()..moveTo(cx - 6, o.dy - 3);
@@ -9847,7 +9848,7 @@ class _JumpPainter extends CustomPainter {
         ..strokeWidth = 3
         ..style = PaintingStyle.stroke);
       canvas.drawPath(path, Paint()
-        ..color = Colors.white.withOpacity(0.8)
+        ..color = Colors.white.withValues(alpha: 0.8)
         ..strokeWidth = 1
         ..style = PaintingStyle.stroke);
       canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(cx - 10, o.dy - 20, 20, 5), const Radius.circular(2)),
@@ -9874,7 +9875,7 @@ class _JumpPainter extends CustomPainter {
         final sway = sin(time * (0.6 + _h(i, li) * 0.8) + i) * (8 + rad * 4);
         final y = (_h(li + 40, i) * (h + 40) + time * spd * (0.8 + _h(i, li + 60) * 0.5) - camY * par) % (h + 40) - 20;
         final x = (_h(i, li + 20) * w + sway + time * 6 * (li + 1)) % (w + 20) - 10;
-        flake.color = Colors.white.withOpacity(0.55 + 0.35 * _h(i, li + 80));
+        flake.color = Colors.white.withValues(alpha: 0.55 + 0.35 * _h(i, li + 80));
         canvas.drawCircle(Offset(x, y), rad, flake);
       }
     }
@@ -9938,7 +9939,7 @@ class _JumpPainter extends CustomPainter {
       for (int i = 0; i < 80; i++) {
         final sx = ((i * 7919) % 1000) / 1000 * w;
         final sy = (((i * 104729) % 1000) / 1000 * h - camY * 0.04) % h;
-        p.color = Colors.white.withOpacity(st * (0.3 + 0.55 * (0.5 + 0.5 * sin(time * 2 + i))));
+        p.color = Colors.white.withValues(alpha: st * (0.3 + 0.55 * (0.5 + 0.5 * sin(time * 2 + i))));
         canvas.drawCircle(Offset(sx, sy), i % 9 == 0 ? 1.4 : 0.8, p);
       }
     }
@@ -9964,9 +9965,9 @@ class _JumpPainter extends CustomPainter {
     final w = size.width;
     final glow = Offset(w * 0.25, size.height * 0.1);
     canvas.drawCircle(glow, 220, Paint()
-      ..shader = ui.Gradient.radial(glow, 220, [const Color(0xFFFFF6C8).withOpacity(0.45 * (1 - space)), Colors.transparent]));
+      ..shader = ui.Gradient.radial(glow, 220, [const Color(0xFFFFF6C8).withValues(alpha: 0.45 * (1 - space)), Colors.transparent]));
     // Rayons obliques à travers la brume
-    final ray = Paint()..color = const Color(0xFFFFF8D0).withOpacity(0.07 * (1 - space));
+    final ray = Paint()..color = const Color(0xFFFFF8D0).withValues(alpha: 0.07 * (1 - space));
     for (int i = 0; i < 5; i++) {
       final x0 = w * (0.05 + i * 0.22) + sin(time * 0.3 + i) * 10;
       canvas.drawPath(Path()
@@ -10009,14 +10010,14 @@ class _JumpPainter extends CustomPainter {
     for (int i = 0; i < 6; i++) {
       final y = _rep(i, 150, 0.12, size);
       final x = (((i * 7919) % 1000) / 1000 * (w + 200) + time * (5 + i)) % (w + 200) - 100;
-      cl.color = const Color(0xFFFFC2B0).withOpacity(0.5 * (1 - space));
+      cl.color = const Color(0xFFFFC2B0).withValues(alpha: 0.5 * (1 - space));
       canvas.drawOval(Rect.fromCenter(center: Offset(x, y), width: 150, height: 16), cl);
     }
     // Soleil posé sur l'horizon
     if (hz > -80 && hz < size.height + 120) {
       final sun = Offset(w * 0.5, hz - 8);
       canvas.drawCircle(sun, 200, Paint()
-        ..shader = ui.Gradient.radial(sun, 200, [const Color(0xFFFFD27A).withOpacity(0.55), Colors.transparent]));
+        ..shader = ui.Gradient.radial(sun, 200, [const Color(0xFFFFD27A).withValues(alpha: 0.55), Colors.transparent]));
       canvas.save();
       canvas.clipRect(Rect.fromLTWH(0, -1000, w, hz + 1000));
       canvas.drawCircle(sun, 48, Paint()
@@ -10025,7 +10026,7 @@ class _JumpPainter extends CustomPainter {
       // Mer + reflet du soleil
       canvas.drawRect(Rect.fromLTWH(0, hz, w, size.height - hz + 600), Paint()
         ..shader = ui.Gradient.linear(Offset(0, hz), Offset(0, hz + 220), const [Color(0xFF5A4C8E), Color(0xFF1F2E5E)]));
-      final refl = Paint()..color = const Color(0xFFFFC46B).withOpacity(0.7);
+      final refl = Paint()..color = const Color(0xFFFFC46B).withValues(alpha: 0.7);
       for (int i = 0; i < 14; i++) {
         final y = hz + 6 + i * 9.0;
         final half = (40 - i * 2.2) * (0.7 + 0.3 * sin(time * 3 + i));
@@ -10038,7 +10039,7 @@ class _JumpPainter extends CustomPainter {
       canvas.drawRect(Rect.fromLTWH(0, gy, w, size.height - gy + 400), Paint()
         ..shader = ui.Gradient.linear(Offset(0, gy), Offset(0, gy + 90), const [Color(0xFFF3D39A), Color(0xFFD6A764)]));
       final foam = Paint()
-        ..color = Colors.white.withOpacity(0.75)
+        ..color = Colors.white.withValues(alpha: 0.75)
         ..strokeWidth = 2.2
         ..style = PaintingStyle.stroke;
       final path = Path()..moveTo(0, gy + 2);
@@ -10055,7 +10056,7 @@ class _JumpPainter extends CustomPainter {
     }
     // Mouettes
     final gull = Paint()
-      ..color = const Color(0xFF2A1F3D).withOpacity(0.8 * (1 - space))
+      ..color = const Color(0xFF2A1F3D).withValues(alpha: 0.8 * (1 - space))
       ..strokeWidth = 1.6
       ..style = PaintingStyle.stroke;
     for (int i = 0; i < 3; i++) {
@@ -10070,7 +10071,7 @@ class _JumpPainter extends CustomPainter {
   }
 
   void _paintPalm(Canvas canvas, Offset foot, bool left, double space) {
-    final c = const Color(0xFF241634).withOpacity(0.9 * (1 - space * 0.5));
+    final c = const Color(0xFF241634).withValues(alpha: 0.9 * (1 - space * 0.5));
     final s = left ? 1.0 : -1.0;
     final top = foot.translate(s * 26, -190);
     canvas.drawPath(Path()
@@ -10098,7 +10099,7 @@ class _JumpPainter extends CustomPainter {
     final w = size.width;
     final moon = Offset(w * 0.8, size.height * 0.13);
     canvas.drawCircle(moon, 70, Paint()
-      ..shader = ui.Gradient.radial(moon, 70, [const Color(0xFFE8ECFF).withOpacity(0.3), Colors.transparent]));
+      ..shader = ui.Gradient.radial(moon, 70, [const Color(0xFFE8ECFF).withValues(alpha: 0.3), Colors.transparent]));
     canvas.drawCircle(moon, 20, Paint()..color = const Color(0xFFE9ECF5));
     // Faisceaux de projecteurs
     for (int i = 0; i < 2; i++) {
@@ -10108,7 +10109,7 @@ class _JumpPainter extends CustomPainter {
         ..moveTo(o.dx, o.dy)
         ..lineTo(o.dx + cos(a - 0.05) * 900, o.dy + sin(a - 0.05) * 900)
         ..lineTo(o.dx + cos(a + 0.05) * 900, o.dy + sin(a + 0.05) * 900)
-        ..close(), Paint()..color = const Color(0xFFB0C4FF).withOpacity(0.05));
+        ..close(), Paint()..color = const Color(0xFFB0C4FF).withValues(alpha: 0.05));
     }
     for (final (par, col, hmax, gap, seed) in const [
       (0.12, Color(0xFF1B2147), 170.0, 26.0, 3),
@@ -10129,7 +10130,7 @@ class _JumpPainter extends CustomPainter {
             if (hsh % 100 > 38) continue;
             final on = hsh % 7 != 0 || sin(time * 0.7 + hsh) > -0.6;
             if (!on) continue;
-            win.color = (hsh % 3 == 0 ? const Color(0xFF9FD4FF) : const Color(0xFFFFD27A)).withOpacity(par > 0.2 ? 0.85 : 0.5);
+            win.color = (hsh % 3 == 0 ? const Color(0xFF9FD4FF) : const Color(0xFFFFD27A)).withValues(alpha: par > 0.2 ? 0.85 : 0.5);
             canvas.drawRect(Rect.fromLTWH(wx, wy, 2.6, 3.6), win);
           }
         }
@@ -10138,7 +10139,7 @@ class _JumpPainter extends CustomPainter {
           final nc = r > 0.86 ? const Color(0xFFFF4FA3) : const Color(0xFF3FF1FF);
           final nr = Rect.fromLTWH(x + 3, base - bh * 0.6, bw - 6, 7);
           canvas.drawRect(nr.inflate(3), Paint()
-            ..color = nc.withOpacity(0.35 + 0.15 * sin(time * 4 + r * 9))
+            ..color = nc.withValues(alpha: 0.35 + 0.15 * sin(time * 4 + r * 9))
             ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5));
           canvas.drawRect(nr, Paint()..color = nc);
         }
@@ -10155,14 +10156,14 @@ class _JumpPainter extends CustomPainter {
     if (gy < size.height + 10) {
       canvas.drawRect(Rect.fromLTWH(0, gy, w, size.height - gy + 400), Paint()
         ..shader = ui.Gradient.linear(Offset(0, gy), Offset(0, gy + 80), const [Color(0xFF262B3F), Color(0xFF0E1018)]));
-      final dash = Paint()..color = const Color(0xFFFFD54F).withOpacity(0.8);
+      final dash = Paint()..color = const Color(0xFFFFD54F).withValues(alpha: 0.8);
       for (double x = 10; x < w; x += 46) {
         canvas.drawRect(Rect.fromLTWH(x, gy + 26, 22, 3), dash);
       }
       for (int i = 0; i < 8; i++) {
         final x = ((i * 7919) % 1000) / 1000 * w;
         canvas.drawRect(Rect.fromLTWH(x, gy + 6, 3, 18), Paint()
-          ..color = (i.isEven ? const Color(0xFFFFD27A) : const Color(0xFFFF4FA3)).withOpacity(0.25));
+          ..color = (i.isEven ? const Color(0xFFFFD27A) : const Color(0xFFFF4FA3)).withValues(alpha: 0.25));
       }
     }
   }
@@ -10172,7 +10173,7 @@ class _JumpPainter extends CustomPainter {
     final w = size.width;
     final sun = Offset(w * 0.22, size.height * 0.12);
     canvas.drawCircle(sun, 190, Paint()
-      ..shader = ui.Gradient.radial(sun, 190, [const Color(0xFFFFF6D8).withOpacity(0.6 * (1 - space)), Colors.transparent]));
+      ..shader = ui.Gradient.radial(sun, 190, [const Color(0xFFFFF6D8).withValues(alpha: 0.6 * (1 - space)), Colors.transparent]));
     canvas.drawCircle(sun, 24, Paint()..color = Color.lerp(const Color(0xFFFFFBEA), const Color(0xFFFFE9A8), space)!);
     // Mesas : plateaux à bords abrupts
     double mesa(double x, double s, double hh) => 30 + hh * ((sin(x * 0.011 + s) - 0.05) * 4).clamp(0.0, 1.0) + 8 * sin(x * 0.05 + s);
@@ -10186,7 +10187,7 @@ class _JumpPainter extends CustomPainter {
       canvas.save();
       canvas.clipPath(mid);
       final b = base - camY * 0.3;
-      final strata = Paint()..color = const Color(0xFF5E2610).withOpacity(0.35);
+      final strata = Paint()..color = const Color(0xFF5E2610).withValues(alpha: 0.35);
       for (int i = 1; i < 9; i++) {
         canvas.drawRect(Rect.fromLTWH(0, b - i * 19.0, w, 3), strata);
       }
@@ -10223,10 +10224,10 @@ class _JumpPainter extends CustomPainter {
     if (fade <= 0) return;
     // Guirlandes de lianes tendues d'un bord à l'autre (parallaxe lente)
     final garland = Paint()
-      ..color = const Color(0xFF1F4A2B).withOpacity(0.75 * fade)
+      ..color = const Color(0xFF1F4A2B).withValues(alpha: 0.75 * fade)
       ..strokeWidth = 3
       ..style = PaintingStyle.stroke;
-    final gLeaf = Paint()..color = const Color(0xFF2F6A3C).withOpacity(0.8 * fade);
+    final gLeaf = Paint()..color = const Color(0xFF2F6A3C).withValues(alpha: 0.8 * fade);
     for (int j = 0; j < 3; j++) {
       final y = _rep(j, 340, 0.45, size);
       final sag = 50.0 + (j % 2) * 30 + sin(time * 0.6 + j) * 4;
@@ -10247,7 +10248,7 @@ class _JumpPainter extends CustomPainter {
     }
     // Lianes pendantes depuis la canopée (haut de l'écran)
     final hang = Paint()
-      ..color = const Color(0xFF24502F).withOpacity(0.7 * fade)
+      ..color = const Color(0xFF24502F).withValues(alpha: 0.7 * fade)
       ..strokeWidth = 2
       ..style = PaintingStyle.stroke;
     for (int i = 0; i < 9; i++) {
@@ -10291,9 +10292,9 @@ class _JumpPainter extends CustomPainter {
         ang = -a;
       }
       canvas.drawLine(anchor, hand, Paint()
-        ..color = const Color(0xFF2B5A30).withOpacity(0.9 * fade)
+        ..color = const Color(0xFF2B5A30).withValues(alpha: 0.9 * fade)
         ..strokeWidth = 2.2);
-      _drawMonkey(canvas, hand, ang, scale, col.withOpacity(fade), dir);
+      _drawMonkey(canvas, hand, ang, scale, col.withValues(alpha: fade), dir);
     }
   }
 
@@ -10330,7 +10331,7 @@ class _JumpPainter extends CustomPainter {
     canvas.drawCircle(const Offset(-2.5, 10), 2.4, body);
     canvas.drawCircle(const Offset(8.5, 10), 2.4, body);
     canvas.drawOval(Rect.fromCenter(center: const Offset(5, 14), width: 7, height: 5), Paint()..color = light);
-    canvas.drawCircle(const Offset(5.5, 11), 0.9, Paint()..color = const Color(0xFF111111).withOpacity(c.opacity));
+    canvas.drawCircle(const Offset(5.5, 11), 0.9, Paint()..color = const Color(0xFF111111).withValues(alpha: c.a));
     canvas.restore();
   }
 
@@ -10354,7 +10355,7 @@ class _JumpPainter extends CustomPainter {
       final hull = Rect.fromCenter(center: c, width: 120, height: 36);
       canvas.drawOval(hull, Paint()
         ..shader = ui.Gradient.linear(hull.topCenter, hull.bottomCenter,
-            [const Color(0xFF6B7392).withOpacity(fade), const Color(0xFF2A2F45).withOpacity(fade)]));
+            [const Color(0xFF6B7392).withValues(alpha: fade), const Color(0xFF2A2F45).withValues(alpha: fade)]));
       // Ailerons
       final tx = c.dx - dir * 58;
       canvas.drawPath(Path()
@@ -10362,19 +10363,19 @@ class _JumpPainter extends CustomPainter {
         ..lineTo(tx - dir * 14, c.dy - 18)
         ..lineTo(tx - dir * 4, c.dy)
         ..lineTo(tx - dir * 14, c.dy + 18)
-        ..close(), Paint()..color = const Color(0xFF3A4060).withOpacity(fade));
+        ..close(), Paint()..color = const Color(0xFF3A4060).withValues(alpha: fade));
       // Nacelle
       canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: c.translate(0, 22), width: 24, height: 7),
-          const Radius.circular(3)), Paint()..color = const Color(0xFF1C2033).withOpacity(fade));
+          const Radius.circular(3)), Paint()..color = const Color(0xFF1C2033).withValues(alpha: fade));
       // Bandeau LED qui défile
       final band = Rect.fromCenter(center: c, width: 70, height: 9);
       canvas.save();
       canvas.clipRect(band);
-      canvas.drawRect(band, Paint()..color = const Color(0xFF0B0E1A).withOpacity(fade));
+      canvas.drawRect(band, Paint()..color = const Color(0xFF0B0E1A).withValues(alpha: fade));
       for (int k = 0; k < 16; k++) {
         final bx = band.left + ((k * 9 + time * 30 * dir) % 80 + 80) % 80 - 5;
         final col = [const Color(0xFFFF4FA3), const Color(0xFF3FF1FF), const Color(0xFFFFD54F)][k % 3];
-        canvas.drawRect(Rect.fromLTWH(bx, band.top + 2, 5, 5), Paint()..color = col.withOpacity(0.9 * fade));
+        canvas.drawRect(Rect.fromLTWH(bx, band.top + 2, 5, 5), Paint()..color = col.withValues(alpha: 0.9 * fade));
       }
       canvas.restore();
     }
@@ -10406,22 +10407,22 @@ class _JumpPainter extends CustomPainter {
           ..quadraticBezierTo(k * 9.0, 30, k * 3.0, 60)
           ..lineTo((k + 1) * 3.0, 60)
           ..quadraticBezierTo((k + 1) * 9.0, 30, 0, -2)
-          ..close(), Paint()..color = col.withOpacity(fade));
+          ..close(), Paint()..color = col.withValues(alpha: fade));
       }
       canvas.drawRect(const Rect.fromLTWH(-40, 0, 80, 62), Paint()
         ..shader = ui.Gradient.radial(const Offset(0, 58), 50,
-            [const Color(0xFFFFB74D).withOpacity(0.55 * burn * fade), Colors.transparent]));
+            [const Color(0xFFFFB74D).withValues(alpha: 0.55 * burn * fade), Colors.transparent]));
       canvas.restore();
       // Cordes, nacelle, flamme
       final rope = Paint()
-        ..color = const Color(0xFF8D6E63).withOpacity(fade)
+        ..color = const Color(0xFF8D6E63).withValues(alpha: fade)
         ..strokeWidth = 1;
       canvas.drawLine(const Offset(-11, 58), const Offset(-6, 70), rope);
       canvas.drawLine(const Offset(11, 58), const Offset(6, 70), rope);
-      canvas.drawRect(const Rect.fromLTWH(-7, 70, 14, 9), Paint()..color = const Color(0xFF5D4037).withOpacity(fade));
+      canvas.drawRect(const Rect.fromLTWH(-7, 70, 14, 9), Paint()..color = const Color(0xFF5D4037).withValues(alpha: fade));
       if (burn > 0) {
         canvas.drawOval(Rect.fromCenter(center: Offset(0, 64 + sin(time * 20) * 0.8), width: 5, height: 9),
-            Paint()..color = const Color(0xFFFFE082).withOpacity(fade));
+            Paint()..color = const Color(0xFFFFE082).withValues(alpha: fade));
       }
       canvas.restore();
     }
@@ -10430,7 +10431,7 @@ class _JumpPainter extends CustomPainter {
     {
       final (x, dir) = lane(70, 7, 50);
       final c = Offset(x, h * 0.16 + sin(time * 0.3) * 4);
-      final sil = Paint()..color = const Color(0xFF2A3050).withOpacity(fade);
+      final sil = Paint()..color = const Color(0xFF2A3050).withValues(alpha: fade);
       canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: c, width: 34, height: 5), const Radius.circular(3)), sil);
       canvas.drawPath(Path()
         ..moveTo(c.dx + dir * 2, c.dy)
@@ -10445,15 +10446,15 @@ class _JumpPainter extends CustomPainter {
         ..lineTo(c.dx - dir * 17, c.dy)
         ..close(), sil);
       // Hublots
-      final win = Paint()..color = const Color(0xFFFFE6A0).withOpacity(0.8 * fade);
+      final win = Paint()..color = const Color(0xFFFFE6A0).withValues(alpha: 0.8 * fade);
       for (int k = -3; k <= 3; k++) {
         canvas.drawCircle(c.translate(k * 3.5, -0.5), 0.7, win);
       }
-      canvas.drawCircle(c.translate(-dir * 8, 10), 1.6, Paint()..color = const Color(0xFFFF3B3B).withOpacity(fade));
-      canvas.drawCircle(c.translate(-dir * 17, -9), 1.4, Paint()..color = const Color(0xFF4CFF7A).withOpacity(fade));
+      canvas.drawCircle(c.translate(-dir * 8, 10), 1.6, Paint()..color = const Color(0xFFFF3B3B).withValues(alpha: fade));
+      canvas.drawCircle(c.translate(-dir * 17, -9), 1.4, Paint()..color = const Color(0xFF4CFF7A).withValues(alpha: fade));
       if (sin(time * 7) > 0.85) {
         canvas.drawCircle(c.translate(dir * 17, 0), 6, Paint()
-          ..color = Colors.white.withOpacity(0.7 * fade)
+          ..color = Colors.white.withValues(alpha: 0.7 * fade)
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3));
       }
     }
@@ -10469,19 +10470,19 @@ class _JumpPainter extends CustomPainter {
         ..lineTo(c.dx + cos(beamA + 0.12) * 260, c.dy + sin(beamA + 0.12) * 260)
         ..close(), Paint()
         ..shader = ui.Gradient.linear(c, c + Offset(cos(beamA) * 260, sin(beamA) * 260),
-            [const Color(0xFFFFF6D0).withOpacity(0.22 * fade), Colors.transparent]));
-      final sil = Paint()..color = const Color(0xFF1C2238).withOpacity(fade);
+            [const Color(0xFFFFF6D0).withValues(alpha: 0.22 * fade), Colors.transparent]));
+      final sil = Paint()..color = const Color(0xFF1C2238).withValues(alpha: fade);
       canvas.drawOval(Rect.fromCenter(center: c, width: 22, height: 11), sil);
       canvas.drawRect(Rect.fromLTWH(dir > 0 ? c.dx - 26 : c.dx + 8, c.dy - 2, 18, 3), sil);
       canvas.drawRect(Rect.fromLTWH(c.dx - 1, c.dy - 9, 2, 4), sil);
       final rl = 26 * cos(time * 40).abs() + 4;
       canvas.drawLine(c.translate(-rl, -9), c.translate(rl, -9), Paint()
-        ..color = const Color(0xFF8A93B8).withOpacity(0.7 * fade)
+        ..color = const Color(0xFF8A93B8).withValues(alpha: 0.7 * fade)
         ..strokeWidth = 1.4);
       canvas.drawOval(Rect.fromCenter(center: c.translate(dir * 5, -1), width: 7, height: 5),
-          Paint()..color = const Color(0xFF9FD4FF).withOpacity(0.6 * fade));
+          Paint()..color = const Color(0xFF9FD4FF).withValues(alpha: 0.6 * fade));
       if (sin(time * 5) > 0) {
-        canvas.drawCircle(c.translate(-dir * 24, -2), 1.8, Paint()..color = const Color(0xFFFF3B3B).withOpacity(fade));
+        canvas.drawCircle(c.translate(-dir * 24, -2), 1.8, Paint()..color = const Color(0xFFFF3B3B).withValues(alpha: fade));
       }
     }
   }
@@ -10521,13 +10522,13 @@ class _JumpPainter extends CustomPainter {
           canvas.save();
           canvas.translate(x, y);
           canvas.rotate(time * 2 + j);
-          canvas.drawOval(Rect.fromCenter(center: Offset.zero, width: 8, height: 4), Paint()..color = const Color(0xFF7FB348).withOpacity(0.8));
+          canvas.drawOval(Rect.fromCenter(center: Offset.zero, width: 8, height: 4), Paint()..color = const Color(0xFF7FB348).withValues(alpha: 0.8));
           canvas.restore();
         }
         break;
       case 2:
         final rain = Paint()
-          ..color = const Color(0xFF9FB4FF).withOpacity(0.18)
+          ..color = const Color(0xFF9FB4FF).withValues(alpha: 0.18)
           ..strokeWidth = 1;
         for (int j = 0; j < 40; j++) {
           final x = (j * 61.0 + time * 40) % w;
@@ -10537,7 +10538,7 @@ class _JumpPainter extends CustomPainter {
         _paintVignette(canvas, size);
         break;
       case 3:
-        final dust = Paint()..color = const Color(0xFFFFE2B0).withOpacity(0.35);
+        final dust = Paint()..color = const Color(0xFFFFE2B0).withValues(alpha: 0.35);
         for (int j = 0; j < 18; j++) {
           final x = (j * 83 + time * 25 * (1 + j % 2)) % w;
           final y = (j * 151 + sin(time * 0.8 + j) * 30) % h;
@@ -10560,7 +10561,7 @@ class _JumpPainter extends CustomPainter {
     }
     final r = Rect.fromLTWH(o.dx, o.dy, _platW, _platH);
     canvas.drawRRect(RRect.fromRectAndRadius(r.shift(const Offset(-4, 7)), const Radius.circular(4)), Paint()
-      ..color = Colors.black.withOpacity(0.3 * op)
+      ..color = Colors.black.withValues(alpha: 0.3 * op)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5));
     final type = p.type;
     final seed = (p.x * 7).toInt() + (p.y * 3).toInt();
@@ -10582,35 +10583,35 @@ class _JumpPainter extends CustomPainter {
     final surf = _sk == 1 && type == _PlatType.moving;
     final rr = RRect.fromRectAndRadius(r, Radius.circular(surf ? _platH / 2 : 3));
     canvas.drawRRect(rr, Paint()
-      ..shader = ui.Gradient.linear(r.topLeft, r.bottomLeft, [for (final c in cols) c.withOpacity(op)], [0, 0.45, 1]));
+      ..shader = ui.Gradient.linear(r.topLeft, r.bottomLeft, [for (final c in cols) c.withValues(alpha: op)], [0, 0.45, 1]));
     canvas.save();
     canvas.clipRRect(rr);
     switch ((_sk, type)) {
       case (0, _PlatType.moving):
         for (double x = o.dx + 12; x < o.dx + _platW; x += 16) {
-          canvas.drawRect(Rect.fromLTWH(x, o.dy, 2, _platH), Paint()..color = const Color(0xFF3E6418).withOpacity(0.7 * op));
+          canvas.drawRect(Rect.fromLTWH(x, o.dy, 2, _platH), Paint()..color = const Color(0xFF3E6418).withValues(alpha: 0.7 * op));
         }
         break;
       case (0, _PlatType.normal) || (0, _PlatType.spring):
-        final moss = Paint()..color = const Color(0xFF5F9A36).withOpacity(op);
+        final moss = Paint()..color = const Color(0xFF5F9A36).withValues(alpha: op);
         canvas.drawRect(Rect.fromLTWH(o.dx, o.dy, _platW, 3.5), moss);
         for (double x = o.dx + 3; x < o.dx + _platW; x += 7) {
           canvas.drawCircle(Offset(x, o.dy + 3.5), 2 + ((x + seed).toInt() % 3) * 0.6, moss);
         }
         break;
       case (1, _PlatType.moving):
-        canvas.drawRect(Rect.fromLTWH(o.dx, o.dy + _platH / 2 - 2, _platW, 4), Paint()..color = const Color(0xFFFF6E5A).withOpacity(op));
-        canvas.drawRect(Rect.fromLTWH(o.dx + _platW / 2 - 1, o.dy, 2, _platH), Paint()..color = const Color(0xFF29B6F6).withOpacity(op));
+        canvas.drawRect(Rect.fromLTWH(o.dx, o.dy + _platH / 2 - 2, _platW, 4), Paint()..color = const Color(0xFFFF6E5A).withValues(alpha: op));
+        canvas.drawRect(Rect.fromLTWH(o.dx + _platW / 2 - 1, o.dy, 2, _platH), Paint()..color = const Color(0xFF29B6F6).withValues(alpha: op));
         break;
       case (1, _) || (3, _PlatType.moving):
         for (double x = o.dx + 15 + seed.abs() % 8; x < o.dx + _platW; x += 17) {
           canvas.drawLine(Offset(x, o.dy), Offset(x, o.dy + _platH), Paint()
-            ..color = Colors.black.withOpacity(0.25 * op)
+            ..color = Colors.black.withValues(alpha: 0.25 * op)
             ..strokeWidth = 1);
         }
         break;
       case (2, _PlatType.moving):
-        final hz = Paint()..color = const Color(0xFFFFC107).withOpacity(op);
+        final hz = Paint()..color = const Color(0xFFFFC107).withValues(alpha: op);
         for (double x = o.dx - 6; x < o.dx + _platW; x += 10) {
           canvas.drawPath(Path()
             ..moveTo(x, o.dy + _platH)
@@ -10622,21 +10623,21 @@ class _JumpPainter extends CustomPainter {
         break;
       case (2, _):
         // Âme de la poutrelle + rivets
-        canvas.drawRect(Rect.fromLTWH(o.dx, o.dy + 4, _platW, _platH - 8), Paint()..color = Colors.black.withOpacity(0.18 * op));
+        canvas.drawRect(Rect.fromLTWH(o.dx, o.dy + 4, _platW, _platH - 8), Paint()..color = Colors.black.withValues(alpha: 0.18 * op));
         for (double x = o.dx + 6; x < o.dx + _platW; x += 12) {
-          canvas.drawCircle(Offset(x, o.dy + 2.4), 1.2, Paint()..color = Colors.white.withOpacity(0.5 * op));
-          canvas.drawCircle(Offset(x, o.dy + _platH - 2.4), 1.2, Paint()..color = Colors.white.withOpacity(0.5 * op));
+          canvas.drawCircle(Offset(x, o.dy + 2.4), 1.2, Paint()..color = Colors.white.withValues(alpha: 0.5 * op));
+          canvas.drawCircle(Offset(x, o.dy + _platH - 2.4), 1.2, Paint()..color = Colors.white.withValues(alpha: 0.5 * op));
         }
         break;
       case (3, _):
-        final strata = Paint()..color = const Color(0xFF6E2E12).withOpacity(0.3 * op);
+        final strata = Paint()..color = const Color(0xFF6E2E12).withValues(alpha: 0.3 * op);
         canvas.drawRect(Rect.fromLTWH(o.dx, o.dy + 5, _platW, 1.6), strata);
         canvas.drawRect(Rect.fromLTWH(o.dx, o.dy + 10, _platW, 1.2), strata);
         break;
       default:
         break;
     }
-    canvas.drawRect(Rect.fromLTWH(o.dx, o.dy, _platW, 1.4), Paint()..color = Colors.white.withOpacity(0.35 * op));
+    canvas.drawRect(Rect.fromLTWH(o.dx, o.dy, _platW, 1.4), Paint()..color = Colors.white.withValues(alpha: 0.35 * op));
     canvas.restore();
     // Cordes (canyon, plateforme mobile)
     if (_sk == 3 && type == _PlatType.moving) {
@@ -10655,7 +10656,7 @@ class _JumpPainter extends CustomPainter {
         ..moveTo(o.dx + 46, o.dy)
         ..lineTo(o.dx + 41, o.dy + 7)
         ..lineTo(o.dx + 47, o.dy + _platH), Paint()
-        ..color = Colors.black.withOpacity(0.7 * op)
+        ..color = Colors.black.withValues(alpha: 0.7 * op)
         ..strokeWidth = 1.5
         ..style = PaintingStyle.stroke);
     }
@@ -10670,7 +10671,7 @@ class _JumpPainter extends CustomPainter {
         ..strokeWidth = 3
         ..style = PaintingStyle.stroke);
       canvas.drawPath(path, Paint()
-        ..color = Colors.white.withOpacity(0.8)
+        ..color = Colors.white.withValues(alpha: 0.8)
         ..strokeWidth = 1
         ..style = PaintingStyle.stroke);
       final top = Rect.fromLTWH(cx - 10, o.dy - 17, 20, 5);
@@ -10685,14 +10686,14 @@ class _JumpPainter extends CustomPainter {
   /// Night: darkened background, twinkling stars, moon, shooting star
   void _paintNightSky(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
-    canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFF050A20).withOpacity(0.66));
+    canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFF050A20).withValues(alpha: 0.66));
     final star = Paint();
     for (int i = 0; i < 80; i++) {
       final sx = ((i * 7919) % 1000) / 1000 * w;
       final base = ((i * 104729) % 1000) / 1000 * h;
       final sy = (base - camY * 0.08) % h;
       final tw = 0.5 + 0.5 * sin(time * (1.5 + i % 3) + i);
-      star.color = Colors.white.withOpacity(0.2 + 0.7 * tw);
+      star.color = Colors.white.withValues(alpha: 0.2 + 0.7 * tw);
       canvas.drawCircle(Offset(sx, sy), i % 9 == 0 ? 1.7 : 1.0, star);
     }
     // Moon and halo
@@ -10701,7 +10702,7 @@ class _JumpPainter extends CustomPainter {
       ..shader = ui.Gradient.radial(moon, 90, [const Color(0x55FFF8E1), const Color(0x00FFF8E1)]));
     canvas.drawCircle(moon, 24, Paint()
       ..shader = ui.Gradient.radial(moon.translate(-6, -6), 30, [const Color(0xFFFFFDF0), const Color(0xFFD8D6C4)]));
-    final crater = Paint()..color = const Color(0xFFBDBBA8).withOpacity(0.7);
+    final crater = Paint()..color = const Color(0xFFBDBBA8).withValues(alpha: 0.7);
     canvas.drawCircle(moon.translate(6, 4), 5, crater);
     canvas.drawCircle(moon.translate(-8, 8), 3, crater);
     canvas.drawCircle(moon.translate(2, -10), 2.5, crater);
@@ -10712,7 +10713,7 @@ class _JumpPainter extends CustomPainter {
       final a = Offset(w * (0.15 + 0.5 * k), h * (0.08 + 0.18 * k));
       canvas.drawLine(a, a.translate(-60, -22), Paint()
         ..shader = ui.Gradient.linear(a, a.translate(-60, -22),
-            [Colors.white.withOpacity(0.9 * (1 - k)), Colors.white.withOpacity(0)])
+            [Colors.white.withValues(alpha: 0.9 * (1 - k)), Colors.white.withValues(alpha: 0)])
         ..strokeWidth = 2
         ..strokeCap = StrokeCap.round);
     }
@@ -10720,7 +10721,7 @@ class _JumpPainter extends CustomPainter {
 
   /// Matrix: falling code rain (pseudo glyphs)
   void _paintMatrixRain(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = Colors.black.withOpacity(0.6));
+    canvas.drawRect(Offset.zero & size, Paint()..color = Colors.black.withValues(alpha: 0.6));
     const cw = 14.0, ch = 14.0;
     final cols = (size.width / cw).ceil();
     final paint = Paint();
@@ -10735,7 +10736,7 @@ class _JumpPainter extends CustomPainter {
         if (y < -ch || y > size.height) continue;
         final g = (c * 31 + k * 17 + (k == 0 ? (time * 8).floor() : (time * 2).floor())) % 7;
         paint.color = (k == 0 ? const Color(0xFFD7FFD9) : const Color(0xFF00FF41))
-            .withOpacity(k == 0 ? 0.9 : (1 - k / len) * 0.5);
+            .withValues(alpha: k == 0 ? 0.9 : (1 - k / len) * 0.5);
         canvas.drawRect(Rect.fromLTWH(x, y, 8, 2), paint);
         canvas.drawRect(Rect.fromLTWH(x + (g.isEven ? 0 : 6), y, 2, 10), paint);
         if (g > 2) canvas.drawRect(Rect.fromLTWH(x, y + 3 + g, 8, 2), paint);
@@ -10776,7 +10777,7 @@ class _JumpPainter extends CustomPainter {
       for (int i = 0; i < 90; i++) {
         final sx = ((i * 7919) % 1000) / 1000 * w;
         final sy = (((i * 104729) % 1000) / 1000 * h - camY * 0.05) % h;
-        sp.color = Colors.white.withOpacity(space * (0.35 + 0.55 * (0.5 + 0.5 * sin(time * 2 + i))));
+        sp.color = Colors.white.withValues(alpha: space * (0.35 + 0.55 * (0.5 + 0.5 * sin(time * 2 + i))));
         canvas.drawCircle(Offset(sx, sy), i % 8 == 0 ? 1.5 : 0.9, sp);
       }
     }
@@ -10785,11 +10786,11 @@ class _JumpPainter extends CustomPainter {
     final warm = ((alt - 1800) / 1500).clamp(0.0, 1.0) * (1 - space);
     final halo = Color.lerp(const Color(0xFFFFF4C4), const Color(0xFFFFB25A), warm)!;
     canvas.drawCircle(sun, 170, Paint()
-      ..shader = ui.Gradient.radial(sun, 170, [halo.withOpacity(0.45), halo.withOpacity(0.12), halo.withOpacity(0)], [0, 0.35, 1]));
+      ..shader = ui.Gradient.radial(sun, 170, [halo.withValues(alpha: 0.45), halo.withValues(alpha: 0.12), halo.withValues(alpha: 0)], [0, 0.35, 1]));
     canvas.drawCircle(sun, 26, Paint()
       ..shader = ui.Gradient.radial(sun, 26, [Colors.white, Color.lerp(const Color(0xFFFFF3B0), const Color(0xFFFF9E40), warm)!]));
     // Slowly rotating light rays
-    final ray = Paint()..color = halo.withOpacity(0.06 * (1 - space));
+    final ray = Paint()..color = halo.withValues(alpha: 0.06 * (1 - space));
     for (int i = 0; i < 7; i++) {
       final a = time * 0.05 + i * pi * 2 / 7;
       canvas.drawPath(Path()
@@ -10804,7 +10805,7 @@ class _JumpPainter extends CustomPainter {
     if (hz - 160 < size.height) {
       canvas.drawRect(Rect.fromLTWH(0, hz - 160, w, 220), Paint()
         ..shader = ui.Gradient.linear(Offset(0, hz - 160), Offset(0, hz + 60),
-            [Colors.white.withOpacity(0), Colors.white.withOpacity(0.28)]));
+            [Colors.white.withValues(alpha: 0), Colors.white.withValues(alpha: 0.28)]));
     }
     _paintRealMountains(canvas, size, 0.35, const Color(0xFF5E7F6E), 0.7, 1.4);
     _paintRealClouds(canvas, size, space);
@@ -10830,7 +10831,7 @@ class _JumpPainter extends CustomPainter {
     if (par < 0.25) {
       canvas.save();
       canvas.clipPath(path);
-      canvas.drawRect(Rect.fromLTWH(0, base - 200 * amp, w, 75 * amp), Paint()..color = Colors.white.withOpacity(0.55));
+      canvas.drawRect(Rect.fromLTWH(0, base - 200 * amp, w, 75 * amp), Paint()..color = Colors.white.withValues(alpha: 0.55));
       canvas.restore();
     }
   }
@@ -10851,9 +10852,9 @@ class _JumpPainter extends CustomPainter {
       final s = (j == 0 ? 0.8 : 0.5) + ((k * 104729) % 100) / 100 * 0.6;
       final o = (1 - space) * 0.9;
       // Underside shadow then bright body
-      blur.color = const Color(0xFFB8C4D0).withOpacity(o);
+      blur.color = const Color(0xFFB8C4D0).withValues(alpha: o);
       canvas.drawOval(Rect.fromCenter(center: Offset(x, cy + 8 * s), width: 120 * s, height: 26 * s), blur);
-      blur.color = Colors.white.withOpacity(o);
+      blur.color = Colors.white.withValues(alpha: o);
       for (final b in const [(-34.0, 2.0, 22.0), (-12.0, -8.0, 28.0), (14.0, -4.0, 25.0), (36.0, 4.0, 18.0), (0.0, 6.0, 24.0)]) {
         canvas.drawCircle(Offset(x + b.$1 * s, cy + b.$2 * s), b.$3 * s, blur);
       }
@@ -10888,7 +10889,7 @@ class _JumpPainter extends CustomPainter {
     }
     final r = Rect.fromLTWH(o.dx, o.dy, _platW, _platH);
     canvas.drawRRect(RRect.fromRectAndRadius(r.shift(const Offset(-5, 8)), const Radius.circular(4)), Paint()
-      ..color = Colors.black.withOpacity(0.3 * op)
+      ..color = Colors.black.withValues(alpha: 0.3 * op)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5));
     final List<Color> cols;
     switch (p.type) {
@@ -10903,25 +10904,25 @@ class _JumpPainter extends CustomPainter {
     }
     final rr = RRect.fromRectAndRadius(r, const Radius.circular(3));
     canvas.drawRRect(rr, Paint()
-      ..shader = ui.Gradient.linear(r.topLeft, r.bottomLeft, [for (final c in cols) c.withOpacity(op)], [0, 0.45, 1]));
+      ..shader = ui.Gradient.linear(r.topLeft, r.bottomLeft, [for (final c in cols) c.withValues(alpha: op)], [0, 0.45, 1]));
     canvas.save();
     canvas.clipRRect(rr);
     if (p.type == _PlatType.moving) {
       // Brushed steel + rivets
-      final line = Paint()..color = Colors.white.withOpacity(0.12 * op)..strokeWidth = 0.8;
+      final line = Paint()..color = Colors.white.withValues(alpha: 0.12 * op)..strokeWidth = 0.8;
       for (double y = o.dy + 3; y < o.dy + _platH - 2; y += 2.5) {
         canvas.drawLine(Offset(o.dx, y), Offset(o.dx + _platW, y), line);
       }
       for (final rx in [o.dx + 6, o.dx + _platW - 6]) {
         final c = Offset(rx, o.dy + _platH / 2);
         canvas.drawCircle(c, 2.4, Paint()
-          ..shader = ui.Gradient.radial(c.translate(-0.8, -0.8), 3, [Colors.white.withOpacity(op), const Color(0xFF4A545E).withOpacity(op)]));
+          ..shader = ui.Gradient.radial(c.translate(-0.8, -0.8), 3, [Colors.white.withValues(alpha: op), const Color(0xFF4A545E).withValues(alpha: op)]));
       }
     } else {
       // Wood grain, plank joint, knot
       final seed = (p.x * 7).toInt() + (p.y * 3).toInt();
       final grain = Paint()
-        ..color = const Color(0xFF4A2E16).withOpacity(0.35 * op)
+        ..color = const Color(0xFF4A2E16).withValues(alpha: 0.35 * op)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 0.9;
       for (int k = 0; k < 3; k++) {
@@ -10934,17 +10935,17 @@ class _JumpPainter extends CustomPainter {
       }
       final jx = o.dx + 16 + (seed.abs() % 36);
       canvas.drawLine(Offset(jx, o.dy), Offset(jx, o.dy + _platH), Paint()
-        ..color = Colors.black.withOpacity(0.35 * op)
+        ..color = Colors.black.withValues(alpha: 0.35 * op)
         ..strokeWidth = 1);
       canvas.drawOval(Rect.fromCenter(center: Offset(o.dx + 8 + (seed.abs() % 50), o.dy + 7), width: 5, height: 3),
-          Paint()..color = const Color(0xFF3B2412).withOpacity(0.55 * op));
+          Paint()..color = const Color(0xFF3B2412).withValues(alpha: 0.55 * op));
     }
     // Highlight on the top edge
-    canvas.drawRect(Rect.fromLTWH(o.dx, o.dy, _platW, 1.6), Paint()..color = Colors.white.withOpacity(0.4 * op));
+    canvas.drawRect(Rect.fromLTWH(o.dx, o.dy, _platW, 1.6), Paint()..color = Colors.white.withValues(alpha: 0.4 * op));
     canvas.restore();
     if (p.type == _PlatType.breakable) {
       final crack = Paint()
-        ..color = Colors.black.withOpacity(0.7 * op)
+        ..color = Colors.black.withValues(alpha: 0.7 * op)
         ..strokeWidth = 1.5
         ..style = PaintingStyle.stroke;
       canvas.drawPath(Path()
@@ -10968,7 +10969,7 @@ class _JumpPainter extends CustomPainter {
         ..strokeWidth = 3
         ..style = PaintingStyle.stroke);
       canvas.drawPath(path, Paint()
-        ..color = Colors.white.withOpacity(0.8)
+        ..color = Colors.white.withValues(alpha: 0.8)
         ..strokeWidth = 1
         ..style = PaintingStyle.stroke);
       final top = Rect.fromLTWH(cx - 10, o.dy - 17, 20, 5);
@@ -10983,8 +10984,8 @@ class _JumpPainter extends CustomPainter {
     final c = size.center(Offset.zero);
     canvas.drawRect(Offset.zero & size, Paint()
       ..shader = ui.Gradient.radial(c, size.longestSide * 0.75,
-          [Colors.transparent, Colors.black.withOpacity(_night ? 0.55 : 0.32)], [0.55, 1]));
-    if (_night) canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFF1A237E).withOpacity(0.10));
+          [Colors.transparent, Colors.black.withValues(alpha: _night ? 0.55 : 0.32)], [0.55, 1]));
+    if (_night) canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFF1A237E).withValues(alpha: 0.10));
   }
 
   void _paintDiscoLights(Canvas canvas, Size size) {
@@ -11005,8 +11006,8 @@ class _JumpPainter extends CustomPainter {
         ..close();
       canvas.drawPath(path, Paint()
         ..shader = ui.Gradient.linear(ball, end, [
-          beamColors[i].withOpacity(0.28),
-          beamColors[i].withOpacity(0.0),
+          beamColors[i].withValues(alpha: 0.28),
+          beamColors[i].withValues(alpha: 0.0),
         ]));
     }
     // Reflets de la boule : petites taches de lumière qui tournent
@@ -11023,7 +11024,7 @@ class _JumpPainter extends CustomPainter {
     }
     // Boule à facettes
     canvas.drawCircle(ball, 26, Paint()
-      ..color = Colors.white.withOpacity(0.25 + 0.2 * (1 - beat))
+      ..color = Colors.white.withValues(alpha: 0.25 + 0.2 * (1 - beat))
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 14));
     canvas.save();
     canvas.clipPath(Path()..addOval(Rect.fromCircle(center: ball, radius: 16)));
@@ -11054,7 +11055,7 @@ class _JumpPainter extends CustomPainter {
 
   /// Thème CRT : lignes de balayage, léger scintillement et coins assombris.
   void _paintCrt(Canvas canvas, Size size) {
-    final line = Paint()..color = Colors.black.withOpacity(0.22 + 0.04 * sin(time * 50));
+    final line = Paint()..color = Colors.black.withValues(alpha: 0.22 + 0.04 * sin(time * 50));
     for (double y = 0; y < size.height; y += 3) {
       canvas.drawRect(Rect.fromLTWH(0, y, size.width, 1.2), line);
     }
@@ -11062,12 +11063,12 @@ class _JumpPainter extends CustomPainter {
     canvas.drawRect(Offset.zero & size, Paint()
       ..shader = ui.Gradient.radial(c, size.longestSide * 0.62, [
         Colors.transparent,
-        Colors.black.withOpacity(0.55),
+        Colors.black.withValues(alpha: 0.55),
       ], [0.6, 1.0]));
     // Reflet de la vitre
     canvas.drawRect(Offset.zero & size, Paint()
       ..shader = ui.Gradient.linear(Offset.zero, Offset(size.width, size.height), [
-        Colors.white.withOpacity(0.05),
+        Colors.white.withValues(alpha: 0.05),
         Colors.transparent,
       ], [0.0, 0.4]));
   }
@@ -11105,13 +11106,13 @@ class _JumpPainter extends CustomPainter {
     // Ombre sur les bords (effet de tour arrondie) + mode néon plus sombre
     canvas.drawRect(Offset.zero & size, Paint()
       ..shader = ui.Gradient.linear(Offset.zero, Offset(w, 0), [
-        Colors.black.withOpacity(0.65),
-        Colors.black.withOpacity(0.25),
-        Colors.black.withOpacity(0.15),
-        Colors.black.withOpacity(0.25),
-        Colors.black.withOpacity(0.65),
+        Colors.black.withValues(alpha: 0.65),
+        Colors.black.withValues(alpha: 0.25),
+        Colors.black.withValues(alpha: 0.15),
+        Colors.black.withValues(alpha: 0.25),
+        Colors.black.withValues(alpha: 0.65),
       ], [0, 0.18, 0.5, 0.82, 1]));
-    if (neon) canvas.drawRect(Offset.zero & size, Paint()..color = Colors.black.withOpacity(0.35));
+    if (neon) canvas.drawRect(Offset.zero & size, Paint()..color = Colors.black.withValues(alpha: 0.35));
   }
 
   void _paintWall(Canvas canvas, double w, double top, double bottom, _Tier t) {
@@ -11119,8 +11120,8 @@ class _JumpPainter extends CustomPainter {
     final scroll = camY * _parallax;
     canvas.drawRect(Rect.fromLTRB(0, top, w, bottom), Paint()..color = t.mortar);
     final brick = Paint();
-    final hi = Paint()..color = Colors.white.withOpacity(0.06);
-    final lo = Paint()..color = Colors.black.withOpacity(0.18);
+    final hi = Paint()..color = Colors.white.withValues(alpha: 0.06);
+    final lo = Paint()..color = Colors.black.withValues(alpha: 0.18);
     final r0 = ((scroll + top) / rh).floor();
     final r1 = ((scroll + bottom) / rh).floor();
     for (int r = r0; r <= r1; r++) {
@@ -11130,9 +11131,9 @@ class _JumpPainter extends CustomPainter {
         final x = col * bw - off;
         final v = 0.85 + 0.3 * _hash(r, col);
         brick.color = Color.fromARGB(255,
-            (t.base.red * v).clamp(0, 255).toInt(),
-            (t.base.green * v).clamp(0, 255).toInt(),
-            (t.base.blue * v).clamp(0, 255).toInt());
+            (t.base.r * 255 * v).clamp(0, 255).toInt(),
+            (t.base.g * 255 * v).clamp(0, 255).toInt(),
+            (t.base.b * 255 * v).clamp(0, 255).toInt());
         canvas.drawRect(Rect.fromLTWH(x + 1.5, sy + 1.5, bw - 3, rh - 3), brick);
         canvas.drawRect(Rect.fromLTWH(x + 1.5, sy + 1.5, bw - 3, 2), hi);
         canvas.drawRect(Rect.fromLTWH(x + 1.5, sy + rh - 3.5, bw - 3, 2), lo);
@@ -11188,8 +11189,8 @@ class _JumpPainter extends CustomPainter {
         }
         break;
       case _Deco.neon:
-        final rivet = Paint()..color = Colors.black.withOpacity(0.35);
-        for (final o in [Offset(4, 4), Offset(bw - 6, 4), Offset(4, rh - 6), Offset(bw - 6, rh - 6)]) {
+        final rivet = Paint()..color = Colors.black.withValues(alpha: 0.35);
+        for (final o in [const Offset(4, 4), Offset(bw - 6, 4), Offset(4, rh - 6), Offset(bw - 6, rh - 6)]) {
           canvas.drawRect(Rect.fromLTWH(x + o.dx, sy + o.dy, 2, 2), rivet);
         }
         break;
@@ -11238,9 +11239,9 @@ class _JumpPainter extends CustomPainter {
           final gl = 0.6 + 0.4 * sin(time * 3 + r);
           final y = sy + rh / 2 - 1;
           canvas.drawRect(Rect.fromLTWH(0, y - 2, w, 6), Paint()
-            ..color = const Color(0xFF00E5FF).withOpacity(0.25 * gl)
+            ..color = const Color(0xFF00E5FF).withValues(alpha: 0.25 * gl)
             ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5));
-          canvas.drawRect(Rect.fromLTWH(0, y, w, 2), Paint()..color = const Color(0xFF00E5FF).withOpacity(0.5 * gl));
+          canvas.drawRect(Rect.fromLTWH(0, y, w, 2), Paint()..color = const Color(0xFF00E5FF).withValues(alpha: 0.5 * gl));
         }
         break;
       default:
@@ -11257,7 +11258,7 @@ class _JumpPainter extends CustomPainter {
       final base = ((i * 104729) % 1000) / 1000 * size.height;
       final sy = (base - camY * 0.25) % size.height;
       final tw = 0.5 + 0.5 * sin(time * 2 + i);
-      starPaint.color = Colors.white.withOpacity(0.25 + 0.55 * tw);
+      starPaint.color = Colors.white.withValues(alpha: 0.25 + 0.55 * tw);
       canvas.drawCircle(Offset(sx, sy), i % 7 == 0 ? 1.6 : 1.0, starPaint);
     }
     // Planète à anneau, au milieu du palier
@@ -11302,9 +11303,9 @@ class _JumpPainter extends CustomPainter {
                   : const Color(0xFF40C4FF);
       canvas.drawRect(Rect.fromLTWH(0, y - 4, size.width, 8),
           Paint()
-            ..color = c.withOpacity(0.35)
+            ..color = c.withValues(alpha: 0.35)
             ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6));
-      canvas.drawRect(Rect.fromLTWH(0, y - 2.5, size.width, 5), Paint()..color = c.withOpacity(0.9));
+      canvas.drawRect(Rect.fromLTWH(0, y - 2.5, size.width, 5), Paint()..color = c.withValues(alpha: 0.9));
       final tp = TextPainter(
         text: TextSpan(children: [
           TextSpan(text: '#${r.$3} ', style: TextStyle(color: c, fontSize: 11, fontWeight: FontWeight.w900)),
@@ -11317,7 +11318,7 @@ class _JumpPainter extends CustomPainter {
       )..layout(maxWidth: size.width * 0.65);
       final box = RRect.fromRectAndRadius(
           Rect.fromLTWH(8, y - tp.height - 10, tp.width + 14, tp.height + 6), const Radius.circular(8));
-      canvas.drawRRect(box, Paint()..color = Colors.black.withOpacity(0.65));
+      canvas.drawRRect(box, Paint()..color = Colors.black.withValues(alpha: 0.65));
       canvas.drawRRect(box, Paint()
         ..color = c
         ..style = PaintingStyle.stroke
@@ -11332,7 +11333,7 @@ class _JumpPainter extends CustomPainter {
     final y = ry - camY;
     if (y < -10 || y > size.height + 10) return;
     final paint = Paint()
-      ..color = const Color(0xFFFFD740).withOpacity(0.7)
+      ..color = const Color(0xFFFFD740).withValues(alpha: 0.7)
       ..strokeWidth = 2;
     for (double x = 0; x < size.width; x += 16) {
       canvas.drawLine(Offset(x, y), Offset(x + 9, y), paint);
@@ -11383,21 +11384,21 @@ class _JumpPainter extends CustomPainter {
     if (neon) {
       // Contour lumineux façon borne d'arcade
       final c = p.type == _PlatType.breakable ? const Color(0xFFFF8A65) : body;
-      canvas.drawRRect(rect, _glow(c.withOpacity(0.8 * opacity), 6, 3));
-      canvas.drawRRect(rect, Paint()..color = c.withOpacity(0.14 * opacity));
+      canvas.drawRRect(rect, _glow(c.withValues(alpha: 0.8 * opacity), 6, 3));
+      canvas.drawRRect(rect, Paint()..color = c.withValues(alpha: 0.14 * opacity));
       canvas.drawRRect(rect, Paint()
-        ..color = c.withOpacity(opacity)
+        ..color = c.withValues(alpha: opacity)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.6);
     } else {
-      canvas.drawRRect(rect, Paint()..color = body.withOpacity(opacity));
+      canvas.drawRRect(rect, Paint()..color = body.withValues(alpha: opacity));
       // Étiquette
       canvas.drawRRect(
         RRect.fromRectAndRadius(Rect.fromLTWH(o.dx + 10, o.dy + 3, _platW - 20, _platH - 7), const Radius.circular(2)),
-        Paint()..color = Colors.white.withOpacity(0.28 * opacity),
+        Paint()..color = Colors.white.withValues(alpha: 0.28 * opacity),
       );
       // Encoches du connecteur
-      final notch = Paint()..color = Colors.black.withOpacity(0.35 * opacity);
+      final notch = Paint()..color = Colors.black.withValues(alpha: 0.35 * opacity);
       for (int i = 0; i < 5; i++) {
         canvas.drawRect(Rect.fromLTWH(o.dx + 14 + i * 9, o.dy + _platH - 3, 5, 3), notch);
       }
@@ -11405,7 +11406,7 @@ class _JumpPainter extends CustomPainter {
     // Fissures
     if (p.type == _PlatType.breakable) {
       final crack = Paint()
-        ..color = (neon ? const Color(0xFFFF8A65) : Colors.black).withOpacity(0.6 * opacity)
+        ..color = (neon ? const Color(0xFFFF8A65) : Colors.black).withValues(alpha: 0.6 * opacity)
         ..strokeWidth = 1.5
         ..style = PaintingStyle.stroke;
       final path = Path()
@@ -11444,7 +11445,7 @@ class _JumpPainter extends CustomPainter {
     final sx = max(0.25, cos(time * 4 + c.dx * 0.05).abs());
     if (neon) {
       canvas.drawCircle(c, _coinR + 3, Paint()
-        ..color = const Color(0xFFFFD740).withOpacity(0.35)
+        ..color = const Color(0xFFFFD740).withValues(alpha: 0.35)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5));
     }
     canvas.save();
@@ -11459,7 +11460,7 @@ class _JumpPainter extends CustomPainter {
         ..color = const Color(0xFF7A5606)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.2);
-      canvas.drawCircle(const Offset(-2.4, -2.6), 1.8, Paint()..color = Colors.white.withOpacity(0.85));
+      canvas.drawCircle(const Offset(-2.4, -2.6), 1.8, Paint()..color = Colors.white.withValues(alpha: 0.85));
       canvas.restore();
       return;
     }
@@ -11468,7 +11469,7 @@ class _JumpPainter extends CustomPainter {
       ..color = const Color(0xFFE6A800)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.4);
-    canvas.drawCircle(const Offset(-2.2, -2.2), 1.6, Paint()..color = Colors.white.withOpacity(0.6));
+    canvas.drawCircle(const Offset(-2.2, -2.2), 1.6, Paint()..color = Colors.white.withValues(alpha: 0.6));
     canvas.restore();
   }
 
@@ -11487,7 +11488,7 @@ class _JumpPainter extends CustomPainter {
     }
     if (neon && !e.dead) {
       canvas.drawCircle(Offset.zero, 16, Paint()
-        ..color = body.withOpacity(0.35)
+        ..color = body.withValues(alpha: 0.35)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8));
     }
     final paint = Paint();
@@ -11501,7 +11502,7 @@ class _JumpPainter extends CustomPainter {
           'W' => Colors.white,
           _ => dark,
         };
-        if (e.dead) paint.color = paint.color.withOpacity(0.6);
+        if (e.dead) paint.color = paint.color.withValues(alpha: 0.6);
         canvas.drawRect(Rect.fromLTWH(ox + col * p, oy + r * p, p + 0.2, p + 0.2), paint);
       }
     }
@@ -11513,9 +11514,9 @@ class _JumpPainter extends CustomPainter {
     final bob = sin(time * 3) * 2;
     final o = Offset(c.dx, c.dy + bob);
     canvas.drawCircle(o, 16, Paint()
-      ..color = Colors.cyanAccent.withOpacity(neon ? 0.45 : 0.25)
+      ..color = Colors.cyanAccent.withValues(alpha: neon ? 0.45 : 0.25)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6));
-    canvas.drawCircle(o, 13, Paint()..color = Colors.cyanAccent.withOpacity(0.15));
+    canvas.drawCircle(o, 13, Paint()..color = Colors.cyanAccent.withValues(alpha: 0.15));
     canvas.drawCircle(o, 13, Paint()
       ..color = Colors.cyanAccent
       ..style = PaintingStyle.stroke
@@ -11529,7 +11530,7 @@ class _JumpPainter extends CustomPainter {
       ..lineTo(o.dx - 6, o.dy - 4.5)
       ..close();
     canvas.drawPath(badge, Paint()..color = Colors.cyanAccent);
-    canvas.drawCircle(Offset(o.dx - 4, o.dy - 6), 2, Paint()..color = Colors.white.withOpacity(0.7));
+    canvas.drawCircle(Offset(o.dx - 4, o.dy - 6), 2, Paint()..color = Colors.white.withValues(alpha: 0.7));
   }
 
   /// Logo de console à collectionner : carte sombre au contour lumineux.
@@ -11539,7 +11540,7 @@ class _JumpPainter extends CustomPainter {
     final col = _pickupColors[kind];
     final pulse = 0.5 + 0.5 * sin(time * 6 + c.dx);
     canvas.drawCircle(c, 20 + 3 * pulse, Paint()
-      ..color = col.withOpacity(0.25 + 0.2 * pulse)
+      ..color = col.withValues(alpha: 0.25 + 0.2 * pulse)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8));
     canvas.drawCircle(c, 15, Paint()..color = const Color(0xE61C2230));
     canvas.drawCircle(c, 15, Paint()
@@ -11559,7 +11560,7 @@ class _JumpPainter extends CustomPainter {
   void _paintBag(Canvas canvas, Offset c) {
     final glow = 0.5 + 0.5 * sin(time * 5 + c.dx);
     canvas.drawCircle(c, 20, Paint()
-      ..color = const Color(0xFFFFD740).withOpacity((neon ? 0.35 : 0.18) + 0.15 * glow)
+      ..color = const Color(0xFFFFD740).withValues(alpha: (neon ? 0.35 : 0.18) + 0.15 * glow)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8));
     // Corps du sac
     final body = Path()
@@ -11596,11 +11597,11 @@ class _JumpPainter extends CustomPainter {
       ..color = const Color(0xFFE6A800)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2);
-    canvas.drawCircle(Offset(c.dx - 7, c.dy - 2), 2, Paint()..color = Colors.white.withOpacity(0.35));
+    canvas.drawCircle(Offset(c.dx - 7, c.dy - 2), 2, Paint()..color = Colors.white.withValues(alpha: 0.35));
     // Petite étincelle
     if (glow > 0.8) {
       final sp = Paint()
-        ..color = Colors.white.withOpacity((glow - 0.8) * 5)
+        ..color = Colors.white.withValues(alpha: (glow - 0.8) * 5)
         ..strokeWidth = 1.4;
       final p = Offset(c.dx + 10, c.dy - 12);
       canvas.drawLine(p.translate(-3, 0), p.translate(3, 0), sp);
@@ -11613,11 +11614,11 @@ class _JumpPainter extends CustomPainter {
     final r = RRect.fromRectAndRadius(Rect.fromCenter(center: c, width: 60, height: 34), const Radius.circular(8));
     final color = neon ? Colors.pinkAccent : Colors.lightBlueAccent;
     canvas.drawRRect(r.inflate(3), Paint()
-      ..color = color.withOpacity(0.20 + 0.25 * glow)
+      ..color = color.withValues(alpha: 0.20 + 0.25 * glow)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6));
     canvas.drawRRect(r, Paint()..color = const Color(0xE61C2230));
     canvas.drawRRect(r, Paint()
-      ..color = color.withOpacity(0.6 + 0.4 * glow)
+      ..color = color.withValues(alpha: 0.6 + 0.4 * glow)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5);
     final img = logoImgs[lg.idx];
@@ -11633,7 +11634,7 @@ class _JumpPainter extends CustomPainter {
 
   void _paintTurbo(Canvas canvas, Offset c) {
     canvas.drawCircle(c, 17, Paint()
-      ..color = Colors.greenAccent.withOpacity(neon ? 0.45 : 0.25)
+      ..color = Colors.greenAccent.withValues(alpha: neon ? 0.45 : 0.25)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6));
     canvas.drawCircle(c, 14, Paint()..color = const Color(0xFF1C2230));
     canvas.drawCircle(c, 14, Paint()
@@ -11680,26 +11681,26 @@ class _JumpPainter extends CustomPainter {
         case 2: // sparkles
           final s = 2 + 4 * a * (0.6 + 0.4 * sin(time * 20 + p.$4));
           paint
-            ..color = (p.$4.isEven ? const Color(0xFFFFE082) : Colors.white).withOpacity(a)
+            ..color = (p.$4.isEven ? const Color(0xFFFFE082) : Colors.white).withValues(alpha: a)
             ..strokeWidth = 1.6;
           canvas.drawLine(o.translate(-s, 0), o.translate(s, 0), paint);
           canvas.drawLine(o.translate(0, -s), o.translate(0, s), paint);
           break;
         case 3: // falling retro pixels
           const cols = [Color(0xFFFF4081), Color(0xFF18FFFF), Color(0xFFFFEB3B), Color(0xFF76FF03)];
-          paint.color = cols[p.$4 % 4].withOpacity(a);
+          paint.color = cols[p.$4 % 4].withValues(alpha: a);
           canvas.drawRect(Rect.fromCenter(center: o.translate(((p.$4 % 7) - 3).toDouble(), age * 22), width: 5, height: 5), paint);
           break;
         case 4: // flames
           paint
-            ..color = Color.lerp(const Color(0xFFFFE57F), const Color(0xFFFF3D00), age)!.withOpacity(a * 0.85)
+            ..color = Color.lerp(const Color(0xFFFFE57F), const Color(0xFFFF3D00), age)!.withValues(alpha: a * 0.85)
             ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.5);
           canvas.drawCircle(o.translate(0, -age * 6), 2 + 6 * a, paint);
           paint.maskFilter = null;
           break;
         case 5: // bubbles
           paint
-            ..color = const Color(0xFF81D4FA).withOpacity(a * 0.8)
+            ..color = const Color(0xFF81D4FA).withValues(alpha: a * 0.8)
             ..style = PaintingStyle.stroke
             ..strokeWidth = 1.2;
           canvas.drawCircle(o.translate(((p.$4 % 5) - 2).toDouble(), -age * 26), 2 + age * 5, paint);
@@ -11720,7 +11721,7 @@ class _JumpPainter extends CustomPainter {
           final len = 30 + _h(i, 5) * 60;
           final x = (_h(i, 7) * (w + 200) + time * (380 + _h(i, 9) * 200) * windDir) % (w + 200) - 100;
           p
-            ..color = Colors.white.withOpacity(0.22 * a)
+            ..color = Colors.white.withValues(alpha: 0.22 * a)
             ..strokeWidth = 1.4;
           canvas.drawLine(Offset(x, y), Offset(x - len * windDir, y + sin(time * 3 + i) * 2), p);
         }
@@ -11728,10 +11729,10 @@ class _JumpPainter extends CustomPainter {
       case 1:
       case 2: // rain (and storm)
         if (weather == 2) {
-          canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFF0A0F1E).withOpacity(0.35 * a));
+          canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFF0A0F1E).withValues(alpha: 0.35 * a));
         }
         p
-          ..color = const Color(0xFFB3E5FC).withOpacity(0.38 * a)
+          ..color = const Color(0xFFB3E5FC).withValues(alpha: 0.38 * a)
           ..strokeWidth = 1.2;
         for (int i = 0; i < 110; i++) {
           final x = (_h(i, 11) * (w + 60) + time * 60) % (w + 60) - 30;
@@ -11739,7 +11740,7 @@ class _JumpPainter extends CustomPainter {
           canvas.drawLine(Offset(x, y), Offset(x - 4, y + 14), p);
         }
         if (flash > 0) {
-          canvas.drawRect(Offset.zero & size, Paint()..color = Colors.white.withOpacity((flash / 0.3).clamp(0.0, 1.0) * 0.65));
+          canvas.drawRect(Offset.zero & size, Paint()..color = Colors.white.withValues(alpha: (flash / 0.3).clamp(0.0, 1.0) * 0.65));
         }
         break;
       case 3: // fog: only the area around the hero is visible
@@ -11748,7 +11749,7 @@ class _JumpPainter extends CustomPainter {
           ..shader = ui.Gradient.radial(c, 270, [
             const Color(0x00B0BEC5),
             const Color(0x00B0BEC5),
-            const Color(0xFFB0BEC5).withOpacity(0.88 * a),
+            const Color(0xFFB0BEC5).withValues(alpha: 0.88 * a),
           ], [0, 0.4, 1]));
         break;
     }
@@ -11759,7 +11760,7 @@ class _JumpPainter extends CustomPainter {
     if (g == null) return;
     final sy = g.$2 - camY;
     if (sy < -70 || sy > size.height + 20) return;
-    canvas.saveLayer(Rect.fromLTWH(g.$1 - 50, sy - 70, 100, 80), Paint()..color = Colors.white.withOpacity(0.42));
+    canvas.saveLayer(Rect.fromLTWH(g.$1 - 50, sy - 70, 100, 80), Paint()..color = Colors.white.withValues(alpha: 0.42));
     canvas.translate(g.$1, sy);
     _drawHero(canvas, _heroSafe(g.$4), g.$5, time);
     canvas.restore();
@@ -11782,7 +11783,7 @@ class _JumpPainter extends CustomPainter {
     canvas.scale(sx, sy);
     if (neon) {
       canvas.drawCircle(const Offset(0, -20), 26, Paint()
-        ..color = _heroRed.withOpacity(0.35)
+        ..color = _heroRed.withValues(alpha: 0.35)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 14));
     }
     if (turbo > 0) {
@@ -11800,13 +11801,13 @@ class _JumpPainter extends CustomPainter {
     if (shieldOn || blink) {
       final center = Offset(feet.dx, feet.dy - 22);
       canvas.drawCircle(center, 30, Paint()
-        ..color = Colors.cyanAccent.withOpacity(0.10));
+        ..color = Colors.cyanAccent.withValues(alpha: 0.10));
       canvas.drawCircle(center, 30, Paint()
-        ..color = Colors.cyanAccent.withOpacity(shieldOn ? 0.85 : 0.4)
+        ..color = Colors.cyanAccent.withValues(alpha: shieldOn ? 0.85 : 0.4)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2);
       canvas.drawArc(Rect.fromCircle(center: center, radius: 25), -2.4, 0.9, false, Paint()
-        ..color = Colors.white.withOpacity(0.5)
+        ..color = Colors.white.withValues(alpha: 0.5)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2
         ..strokeCap = StrokeCap.round);
@@ -11911,9 +11912,9 @@ class _SkinPainter extends CustomPainter {
     } else {
       canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFF1C2230));
       canvas.drawCircle(size.center(Offset.zero), size.shortestSide * 0.22,
-          Paint()..color = Colors.lightBlueAccent.withOpacity(0.5));
+          Paint()..color = Colors.lightBlueAccent.withValues(alpha: 0.5));
     }
-    if (dim) canvas.drawRect(Offset.zero & size, Paint()..color = Colors.black.withOpacity(0.45));
+    if (dim) canvas.drawRect(Offset.zero & size, Paint()..color = Colors.black.withValues(alpha: 0.45));
   }
 
   void _futur(Canvas canvas, Size size) {
@@ -11927,7 +11928,7 @@ class _SkinPainter extends CustomPainter {
     for (int i = 0; i < 60; i++) {
       final x = rnd.nextDouble() * w, y = rnd.nextDouble() * h * 0.6, r = rnd.nextDouble() * 1.2 + 0.3;
       final tw = 0.35 + 0.65 * (0.5 + 0.5 * sin(t * 2 * pi * 3 + i));
-      canvas.drawCircle(Offset(x, y), r, star..color = Colors.white.withOpacity(0.5 * tw));
+      canvas.drawCircle(Offset(x, y), r, star..color = Colors.white.withValues(alpha: 0.5 * tw));
     }
     // Anneaux HUD qui tournent
     final hc = Offset(w * 0.82, h * 0.16);
@@ -11935,29 +11936,29 @@ class _SkinPainter extends CustomPainter {
     final ring = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5
-      ..color = _cyan.withOpacity(0.18);
+      ..color = _cyan.withValues(alpha: 0.18);
     canvas.drawCircle(hc, rr, ring);
     canvas.drawCircle(hc, rr * 0.74, ring..strokeWidth = 1);
     final arc = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 4
       ..strokeCap = StrokeCap.round
-      ..color = _cyan.withOpacity(0.38);
+      ..color = _cyan.withValues(alpha: 0.38);
     for (int k = 0; k < 3; k++) {
       canvas.drawArc(Rect.fromCircle(center: hc, radius: rr), t * 2 * pi + k * 2 * pi / 3, 0.7, false, arc);
     }
     canvas.drawArc(Rect.fromCircle(center: hc, radius: rr * 0.74), -t * 4 * pi, 1.4, false, arc
       ..strokeWidth = 3
-      ..color = _pink.withOpacity(0.32));
+      ..color = _pink.withValues(alpha: 0.32));
     // Horizon lumineux
     final hy = h * 0.66;
     canvas.drawRect(Rect.fromLTWH(0, hy - 40, w, 80), Paint()
       ..shader = ui.Gradient.linear(Offset(0, hy - 40), Offset(0, hy + 40),
-          [Colors.transparent, _cyan.withOpacity(0.22), Colors.transparent], const [0, 0.5, 1]));
+          [Colors.transparent, _cyan.withValues(alpha: 0.22), Colors.transparent], const [0, 0.5, 1]));
     // Sol quadrillé en perspective qui défile
     final grid = Paint()..strokeWidth = 1;
-    canvas.drawLine(Offset(0, hy), Offset(w, hy), grid..color = _cyan.withOpacity(0.6));
-    grid.color = _cyan.withOpacity(0.25);
+    canvas.drawLine(Offset(0, hy), Offset(w, hy), grid..color = _cyan.withValues(alpha: 0.6));
+    grid.color = _cyan.withValues(alpha: 0.25);
     for (int i = -12; i <= 12; i++) {
       canvas.drawLine(Offset(w / 2 + i * w * 0.02, hy), Offset(w / 2 + i * w * 0.22, h), grid);
     }
@@ -11965,17 +11966,17 @@ class _SkinPainter extends CustomPainter {
     for (int i = 0; i < 10; i++) {
       final z = (i + ph) / 10; // 0 = horizon, 1 = bas de l'écran
       final y = hy + (h - hy) * z * z;
-      canvas.drawLine(Offset(0, y), Offset(w, y), grid..color = _cyan.withOpacity(0.08 + 0.3 * z));
+      canvas.drawLine(Offset(0, y), Offset(w, y), grid..color = _cyan.withValues(alpha: 0.08 + 0.3 * z));
     }
     // Lignes de balayage + barre de scan qui descend
-    final scan = Paint()..color = Colors.white.withOpacity(0.025);
+    final scan = Paint()..color = Colors.white.withValues(alpha: 0.025);
     for (double y = 0; y < h; y += 4) {
       canvas.drawRect(Rect.fromLTWH(0, y, w, 1), scan);
     }
     final sy = (t * 2 % 1) * h;
     canvas.drawRect(Rect.fromLTWH(0, sy - 30, w, 60), Paint()
       ..shader = ui.Gradient.linear(Offset(0, sy - 30), Offset(0, sy + 30),
-          [Colors.transparent, _cyan.withOpacity(0.07), Colors.transparent], const [0, 0.5, 1]));
+          [Colors.transparent, _cyan.withValues(alpha: 0.07), Colors.transparent], const [0, 0.5, 1]));
   }
 
   void _sparkle(Canvas c, Offset p, double r, Color col) {
@@ -12008,7 +12009,7 @@ class _SkinPainter extends CustomPainter {
         ..lineTo(p2.dx, p2.dy)
         ..close();
       canvas.drawPath(beam, Paint()
-        ..shader = ui.Gradient.radial(ball, len, [_disco[i].withOpacity(0.32), _disco[i].withOpacity(0)], const [0, 1]));
+        ..shader = ui.Gradient.radial(ball, len, [_disco[i].withValues(alpha: 0.32), _disco[i].withValues(alpha: 0)], const [0, 1]));
     }
     // Reflets de la boule qui glissent sur les murs
     final rnd = Random(3);
@@ -12016,7 +12017,7 @@ class _SkinPainter extends CustomPainter {
       final bx = rnd.nextDouble(), by = rnd.nextDouble(), r = 2 + rnd.nextDouble() * 2.5;
       final o = 0.25 + 0.35 * (0.5 + 0.5 * sin(t * 2 * pi * 4 + i));
       canvas.drawCircle(Offset(((bx + t) % 1) * w, h * 0.05 + by * h * 0.75), r,
-          Paint()..color = _disco[i % _disco.length].withOpacity(o));
+          Paint()..color = _disco[i % _disco.length].withValues(alpha: o));
     }
     // Piste de danse lumineuse
     final fy = h * 0.8;
@@ -12025,7 +12026,7 @@ class _SkinPainter extends CustomPainter {
     final edge = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1
-      ..color = Colors.black.withOpacity(0.5);
+      ..color = Colors.black.withValues(alpha: 0.5);
     for (int r = 0; r < rows; r++) {
       final y0 = fy + (h - fy) * r / rows, y1 = fy + (h - fy) * (r + 1) / rows;
       final s0 = 0.5 + 0.5 * r / rows, s1 = 0.5 + 0.5 * (r + 1) / rows; // perspective
@@ -12038,7 +12039,7 @@ class _SkinPainter extends CustomPainter {
           ..lineTo(x(c + 1, s1), y1)
           ..lineTo(x(c, s1), y1)
           ..close();
-        canvas.drawPath(tile, Paint()..color = _disco[(r + c + step) % _disco.length].withOpacity(on ? 0.4 : 0.08));
+        canvas.drawPath(tile, Paint()..color = _disco[(r + c + step) % _disco.length].withValues(alpha: on ? 0.4 : 0.08));
         canvas.drawPath(tile, edge);
       }
     }
@@ -12048,7 +12049,7 @@ class _SkinPainter extends CustomPainter {
       ..color = Colors.white24
       ..strokeWidth = 1.5);
     canvas.drawCircle(ball, br + 14, Paint()
-      ..color = Colors.white.withOpacity(0.08)
+      ..color = Colors.white.withValues(alpha: 0.08)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12));
     canvas.drawCircle(ball, br, Paint()
       ..shader = ui.Gradient.radial(ball + Offset(-br * 0.3, -br * 0.3), br * 1.4,
@@ -12056,7 +12057,7 @@ class _SkinPainter extends CustomPainter {
     canvas.save();
     canvas.clipPath(Path()..addOval(Rect.fromCircle(center: ball, radius: br)));
     final facet = Paint()
-      ..color = Colors.black.withOpacity(0.35)
+      ..color = Colors.black.withValues(alpha: 0.35)
       ..strokeWidth = 1;
     final gap = max(3.0, br / 4.5);
     for (double y = -br; y <= br; y += gap) {
@@ -12069,7 +12070,7 @@ class _SkinPainter extends CustomPainter {
     }
     canvas.restore();
     final g = 0.5 + 0.5 * sin(t * 2 * pi * 5);
-    _sparkle(canvas, ball + Offset(-br * 0.35, -br * 0.4), br * (0.25 + 0.2 * g), Colors.white.withOpacity(0.5 + 0.5 * g));
+    _sparkle(canvas, ball + Offset(-br * 0.35, -br * 0.4), br * (0.25 + 0.2 * g), Colors.white.withValues(alpha: 0.5 + 0.5 * g));
   }
 
   @override

@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../models/app_state.dart';
 import 'game_detail_screen.dart';
+import '../theme/app_theme.dart';
 
 class GamesScreen extends StatefulWidget {
   const GamesScreen({super.key});
@@ -169,6 +170,7 @@ class _GamesScreenState extends State<GamesScreen> {
         try { if (await mtimeFile.exists()) await mtimeFile.delete(); } catch (_) {}
       }
 
+      if (!mounted) return null;
       final state = context.read<AppState>();
       Uint8List result;
 
@@ -264,10 +266,12 @@ final systems = list
       final sysName = g['_systemName']?.toString() ?? '';
       if (sysName.isNotEmpty) counts[sysName] = (counts[sysName] ?? 0) + 1;
     }
-    if (mounted) setState(() {
+    if (mounted) {
+      setState(() {
       _gameCounts.clear();
       _gameCounts.addAll(counts);
     });
+    }
   }
 
   Future<File> _getCacheFile() async {
@@ -416,9 +420,9 @@ final systems = list
                             child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white38))
                         : GestureDetector(
                             onTap: _pickRandom,
-                            child: Column(
+                            child: const Column(
                               mainAxisSize: MainAxisSize.min,
-                              children: const [
+                              children: [
                                 Icon(Icons.casino_rounded, color: Colors.white54, size: 20),
                                 SizedBox(height: 2),
                                 Text('Random',
@@ -442,12 +446,12 @@ final systems = list
                         setState(() { _allGames = []; _logoCache.clear(); _systems = []; _gameCounts.clear(); });
                         _loadSystems();
                       } : null,
-                      child: Column(
+                      child: const Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.refresh_rounded, color: Colors.white38, size: 20),
-                          const SizedBox(height: 2),
-                          const Text('Refresh',
+                          const Icon(Icons.refresh_rounded, color: Colors.white38, size: 20),
+                          SizedBox(height: 2),
+                          Text('Refresh',
                               style: TextStyle(color: Colors.white24, fontSize: 9)),
                         ],
                       ),
@@ -459,7 +463,7 @@ final systems = list
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
               child: Container(
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.06),
+                  color: Colors.white.withValues(alpha: 0.06),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: TextField(
@@ -488,7 +492,7 @@ final systems = list
             Expanded(
               child: !state.isConnected
                   ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(Icons.wifi_off_rounded, size: 48, color: Colors.white.withOpacity(0.1)),
+                      Icon(Icons.wifi_off_rounded, size: 48, color: Colors.white.withValues(alpha: 0.1)),
                       const SizedBox(height: 12),
                       Text('Not connected', style: Theme.of(context).textTheme.bodyMedium),
                     ]))
@@ -564,8 +568,10 @@ final systems = list
     final q = _globalSearch.toLowerCase();
     final results = _allGames.where((g) =>
         (g['name'] ?? '').toString().toLowerCase().contains(q)).toList();
-    if (results.isEmpty) return Center(child: Text('No results for "$_globalSearch"',
+    if (results.isEmpty) {
+      return Center(child: Text('No results for "$_globalSearch"',
         style: Theme.of(context).textTheme.bodyMedium));
+    }
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
       itemCount: results.length,
@@ -597,8 +603,8 @@ final systems = list
                       overflow: TextOverflow.ellipsis),
                   Row(children: [
                     Text(sysFull, style: const TextStyle(color: Colors.white38, fontSize: 10)),
-                    if (isFav) ...[const SizedBox(width: 6), const Icon(Icons.star_rounded, color: Colors.amberAccent, size: 11)],
-                    if (hasAch) ...[const SizedBox(width: 4), const Icon(Icons.emoji_events_rounded, color: Colors.amberAccent, size: 11)],
+                    if (isFav) ...[const SizedBox(width: 6), const Icon(Icons.star_rounded, color: AppColors.warning, size: 11)],
+                    if (hasAch) ...[const SizedBox(width: 4), const Icon(Icons.emoji_events_rounded, color: AppColors.warning, size: 11)],
                   ]),
                 ])),
                 GestureDetector(
@@ -608,7 +614,7 @@ final systems = list
                       if (mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
                           content: Text('Closing current game...', style: TextStyle(color: Colors.white)),
-                          backgroundColor: Color(0xFF1C2230),
+                          backgroundColor: AppColors.surface,
                           behavior: SnackBarBehavior.floating,
                           duration: Duration(seconds: 3),
                         ));
@@ -616,15 +622,16 @@ final systems = list
                       await _execDirect('curl -s http://127.0.0.1:1234/emukill');
                       await Future.delayed(const Duration(seconds: 2));
                     }
+                    if (!mounted) return;
                     final state = context.read<AppState>();
                     state.markLaunchingGame(); // block pending finalization during launch
-                    final session = await state.ssh.client!.execute('curl -s -X POST http://127.0.0.1:1234/launch -d "${game['path'] ?? ''}"');
+                    final session = await state.ssh.client!.execute("curl -s -X POST http://127.0.0.1:1234/launch -d '${(game['path'] ?? '').toString().replaceAll("'", r"'\''")}'");
                     await session.done;
                   },
                   behavior: HitTestBehavior.opaque,
                   child: Container(
                     width: 32, height: 32,
-                    decoration: BoxDecoration(color: accent.withOpacity(0.15), borderRadius: BorderRadius.circular(8)),
+                    decoration: BoxDecoration(color: accent.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(8)),
                     child: Icon(Icons.play_arrow_rounded, color: accent, size: 18),
                   ),
                 ),
@@ -880,7 +887,7 @@ class _GamesListScreenState extends State<_GamesListScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
             content: Text('Closing current game...', style: TextStyle(color: Colors.white)),
-            backgroundColor: Color(0xFF1C2230),
+            backgroundColor: AppColors.surface,
             behavior: SnackBarBehavior.floating,
             duration: Duration(seconds: 3),
           ));
@@ -889,15 +896,18 @@ class _GamesListScreenState extends State<_GamesListScreen> {
         await Future.delayed(const Duration(seconds: 2));
       }
       // Utilise client SSH direct pour éviter les problèmes de quoting
+      if (!mounted) return;
       final state = context.read<AppState>();
       state.markLaunchingGame(); // block pending finalization during launch
-      final session = await state.ssh.client!.execute('curl -s -X POST http://127.0.0.1:1234/launch -d "$path"');
+      final session = await state.ssh.client!.execute("curl -s -X POST http://127.0.0.1:1234/launch -d '${path.replaceAll("'", r"'\''")}'");
       await session.done;
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         content: Text('Launching game...', style: TextStyle(color: Colors.white)),
-        backgroundColor: Color(0xFF1C2230),
+        backgroundColor: AppColors.surface,
         behavior: SnackBarBehavior.floating,
       ));
+      }
     } catch (_) {}
   }
 
@@ -933,7 +943,7 @@ class _GamesListScreenState extends State<_GamesListScreen> {
                       child: CircularProgressIndicator(strokeWidth: 2, color: accent))
                 else
                   IconButton(
-                    icon: Icon(Icons.refresh_rounded, color: Colors.white38, size: 20),
+                    icon: const Icon(Icons.refresh_rounded, color: Colors.white38, size: 20),
                     onPressed: _loadGames,
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(),
@@ -945,7 +955,7 @@ class _GamesListScreenState extends State<_GamesListScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
                 child: Container(
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.06),
+                    color: Colors.white.withValues(alpha: 0.06),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: TextField(
@@ -1028,11 +1038,11 @@ class _GamesListScreenState extends State<_GamesListScreen> {
                                             overflow: TextOverflow.ellipsis),
                                         Row(children: [
                                             if (isFav) ...[
-                                              const Icon(Icons.star_rounded, color: Colors.amberAccent, size: 11),
+                                              const Icon(Icons.star_rounded, color: AppColors.warning, size: 11),
                                               const SizedBox(width: 3),
                                             ],
                                             if (hasAchievements) ...[
-                                              const Icon(Icons.emoji_events_rounded, color: Colors.amberAccent, size: 11),
+                                              const Icon(Icons.emoji_events_rounded, color: AppColors.warning, size: 11),
                                               const SizedBox(width: 3),
                                             ],
                                             if (_hasMedia(game, 'manual', 'm')) ...[
@@ -1040,7 +1050,7 @@ class _GamesListScreenState extends State<_GamesListScreen> {
                                               const SizedBox(width: 3),
                                             ],
                                             if (_hasMedia(game, 'map', 'p')) ...[
-                                              const Icon(Icons.map_rounded, color: Colors.greenAccent, size: 11),
+                                              const Icon(Icons.map_rounded, color: AppColors.success, size: 11),
                                               const SizedBox(width: 3),
                                             ],
                                             if (playcount > 0)
@@ -1055,7 +1065,7 @@ class _GamesListScreenState extends State<_GamesListScreen> {
                                       child: Container(
                                         width: 32, height: 32,
                                         decoration: BoxDecoration(
-                                          color: accent.withOpacity(0.15),
+                                          color: accent.withValues(alpha: 0.15),
                                           borderRadius: BorderRadius.circular(8),
                                         ),
                                         child: Icon(Icons.play_arrow_rounded,

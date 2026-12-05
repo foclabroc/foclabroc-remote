@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'home_screen.dart';
+import '../theme/app_theme.dart';
 
 class LinksScreen extends StatelessWidget {
   const LinksScreen({super.key});
@@ -19,7 +20,7 @@ class LinksScreen extends StatelessWidget {
     final accent = Theme.of(context).colorScheme.primary;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0D0F14),
+      backgroundColor: AppColors.bg,
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -77,7 +78,7 @@ class LinksScreen extends StatelessWidget {
     required String title, required String subtitle, required String url,
   }) {
     return Material(
-      color: const Color(0xFF1C2230),
+      color: AppColors.surface,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: () => _open(url),
@@ -88,7 +89,7 @@ class LinksScreen extends StatelessWidget {
             Container(
               width: 44, height: 44,
               decoration: BoxDecoration(
-                color: color.withOpacity(0.15),
+                color: color.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(icon, color: color, size: 22),
@@ -102,7 +103,7 @@ class LinksScreen extends StatelessWidget {
                 Text(subtitle, style: const TextStyle(color: Colors.white54, fontSize: 12)),
               ],
             )),
-            Icon(Icons.open_in_new_rounded, color: color.withOpacity(0.6), size: 18),
+            Icon(Icons.open_in_new_rounded, color: color.withValues(alpha: 0.6), size: 18),
           ]),
         ),
       ),

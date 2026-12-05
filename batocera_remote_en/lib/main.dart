@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import 'models/app_state.dart';
 import 'screens/home_screen.dart';
+import 'theme/app_theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -31,56 +32,7 @@ class BatoceraRemoteApp extends StatelessWidget {
     return MaterialApp(
       title: 'Foclabroc Remote',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.dark(
-          primary: const Color(0xFFE02020),
-          surface: const Color(0xFF1C2230),
-          onSurface: Colors.white,
-        ),
-        scaffoldBackgroundColor: const Color(0xFF0D0F14),
-        cardTheme: CardThemeData(
-          color: const Color(0xFF1C2230),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          elevation: 0,
-        ),
-        appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFF161A22),
-          foregroundColor: Colors.white,
-          elevation: 0,
-        ),
-        textTheme: const TextTheme(
-          headlineMedium: TextStyle(
-            color: Colors.white,
-            fontSize: 24,
-            fontWeight: FontWeight.w700,
-          ),
-          titleLarge: TextStyle(
-            color: Colors.white,
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-          ),
-          titleMedium: TextStyle(
-            color: Colors.white,
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-          ),
-          bodyLarge: TextStyle(color: Colors.white70, fontSize: 14),
-          bodyMedium: TextStyle(color: Colors.white38, fontSize: 13),
-        ),
-        sliderTheme: SliderThemeData(
-          activeTrackColor: const Color(0xFFE02020),
-          thumbColor: const Color(0xFFE02020),
-          overlayColor: const Color(0xFFE02020).withOpacity(0.2),
-          inactiveTrackColor: Colors.white12,
-        ),
-        elevatedButtonTheme: ElevatedButtonThemeData(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFFE02020),
-            foregroundColor: Colors.white,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          ),
-        ),
-      ),
+      theme: AppTheme.dark(),
       home: const SplashScreen(),
     );
   }
@@ -143,7 +95,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0D0F14),
+      backgroundColor: AppColors.bg,
       body: AnimatedBuilder(
         animation: _ctrl,
         builder: (_, __) => Stack(
@@ -170,12 +122,12 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                             shape: BoxShape.circle,
                             boxShadow: [
                               BoxShadow(
-                                color: const Color(0xFFE02020).withOpacity(0.3),
+                                color: AppColors.accent.withValues(alpha: 0.3),
                                 blurRadius: 80,
                                 spreadRadius: 20,
                               ),
                               BoxShadow(
-                                color: const Color(0xFF0040FF).withOpacity(0.2),
+                                color: const Color(0xFF0040FF).withValues(alpha: 0.2),
                                 blurRadius: 60,
                                 spreadRadius: 10,
                               ),
@@ -221,7 +173,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                         const SizedBox(height: 4),
                         ShaderMask(
                           shaderCallback: (bounds) => const LinearGradient(
-                            colors: [Color(0xFFE02020), Color(0xFFFF6060)],
+                            colors: [AppColors.accent, Color(0xFFFF6060)],
                           ).createShader(bounds),
                           child: const Text('BATOCERA REMOTE',
                             style: TextStyle(
@@ -251,7 +203,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                     child: LinearProgressIndicator(
                       value: _ctrl.value,
                       backgroundColor: Colors.white12,
-                      valueColor: const AlwaysStoppedAnimation(Color(0xFFE02020)),
+                      valueColor: const AlwaysStoppedAnimation(AppColors.accent),
                       minHeight: 3,
                     ),
                   ),
@@ -274,19 +226,21 @@ class _BackgroundPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()..style = PaintingStyle.fill;
+    final paint = Paint()
+      ..style = PaintingStyle.fill
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 70);
 
     // Gradient background circles
-    paint.color = const Color(0xFFE02020).withOpacity(0.22 * progress);
+    paint.color = AppColors.accent.withValues(alpha: 0.22 * progress);
     canvas.drawCircle(Offset(size.width * 0.15, size.height * 0.15), 220, paint);
 
-    paint.color = const Color(0xFF0040FF).withOpacity(0.18 * progress);
+    paint.color = const Color(0xFF0040FF).withValues(alpha: 0.18 * progress);
     canvas.drawCircle(Offset(size.width * 0.85, size.height * 0.85), 280, paint);
 
-    paint.color = const Color(0xFFE02020).withOpacity(0.14 * progress);
+    paint.color = AppColors.accent.withValues(alpha: 0.14 * progress);
     canvas.drawCircle(Offset(size.width * 0.88, size.height * 0.12), 160, paint);
 
-    paint.color = const Color(0xFF0040FF).withOpacity(0.10 * progress);
+    paint.color = const Color(0xFF0040FF).withValues(alpha: 0.10 * progress);
     canvas.drawCircle(Offset(size.width * 0.1, size.height * 0.8), 180, paint);
   }
 

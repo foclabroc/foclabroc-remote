@@ -88,7 +88,7 @@ print(json.dumps(out))
         '${now.hour.toString().padLeft(2, '0')}:'
         '${now.minute.toString().padLeft(2, '0')}';
     // Le script Python : copie le fichier + insère un commentaire de backup
-    final pyScript = '''
+    const pyScript = '''
 import sys, re
 src_path, dst_path, ts = sys.argv[1], sys.argv[2], sys.argv[3]
 try:

@@ -18,8 +18,9 @@ import 'foclabroc_tools_screen.dart';
 import 'links_screen.dart';
 import 'mini_games_screen.dart';
 import 'quiz_audio_service.dart';
+import '../theme/app_theme.dart';
 
-const kAppVersion = '3.18-FR';
+const kAppVersion = '3.19-FR';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -36,6 +37,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool _wasConnected = false;
   bool _pendingDialogShown = false; // évite de re-proposer en boucle
   bool _updateChecked = false; // check update une fois par lifecycle
+  AppState? _appState; // gardé pour retirer le listener dans dispose()
 
   static const _tabs = [
     _TabInfo(icon: Icons.wifi_rounded,           label: 'Connexion'),
@@ -61,7 +63,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     // Écoute les changements d'état de connexion
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       final state = context.read<AppState>();
+      _appState = state;
       _wasConnected = state.isConnected;
       state.addListener(_onAppStateChanged);
       // Si déjà connecté au démarrage, déclenche le check
@@ -74,9 +78,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    try {
-      context.read<AppState>().removeListener(_onAppStateChanged);
-    } catch (_) {}
+    _appState?.removeListener(_onAppStateChanged);
     super.dispose();
   }
 
@@ -121,7 +123,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         if (gameRunning) {
           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
             content: Text('Fermeture du jeu en cours...', style: TextStyle(color: Colors.white)),
-            backgroundColor: Color(0xFF1C2230),
+            backgroundColor: AppColors.surface,
             behavior: SnackBarBehavior.floating,
             duration: Duration(seconds: 3),
           ));
@@ -131,13 +133,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         if (mounted && n > 0) {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Row(children: [
-              const Icon(Icons.check_circle_rounded, color: Colors.greenAccent, size: 18),
+              const Icon(Icons.check_circle_rounded, color: AppColors.success, size: 18),
               const SizedBox(width: 10),
               Expanded(child: Text(
                 n == 1 ? 'Scrap finalisé dans le gamelist' : '$n scraps finalisés dans le gamelist',
                 style: const TextStyle(color: Colors.white))),
             ]),
-            backgroundColor: const Color(0xFF1C2230),
+            backgroundColor: AppColors.surface,
             behavior: SnackBarBehavior.floating,
           ));
         }
@@ -165,9 +167,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1C2230),
-        title: Row(children: const [
-          Icon(Icons.system_update_rounded, color: Color(0xFFE02020)),
+        backgroundColor: AppColors.surface,
+        title: const Row(children: [
+          Icon(Icons.system_update_rounded, color: AppColors.accent),
           SizedBox(width: 10),
           Expanded(
             child: Text('Mise à jour disponible',
@@ -204,7 +206,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             icon: const Icon(Icons.open_in_new_rounded, size: 16),
             label: const Text('Voir la release'),
             style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFE02020)),
+                backgroundColor: AppColors.accent),
           ),
         ],
       ),
@@ -310,90 +312,41 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           // ── Bannière reconnexion / déconnexion (sous le contenu, ne le masque plus) ──
           AnimatedSize(
             duration: const Duration(milliseconds: 250),
-            curve: Curves.easeOut,
+            curve: Curves.easeOutCubic,
             child: showBanner
                 ? SafeArea(
                     top: false,
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: reconnecting
-                            ? Colors.amberAccent.withOpacity(0.12)
-                            : Colors.redAccent.withOpacity(0.12),
-                        border: Border(
-                          top: BorderSide(
-                            color: reconnecting
-                                ? Colors.amberAccent.withOpacity(0.4)
-                                : Colors.redAccent.withOpacity(0.4),
-                            width: 1,
-                          ),
-                        ),
-                      ),
-                      child: Row(children: [
-                        // Icône / spinner
-                        reconnecting
-                            ? const SizedBox(
-                                width: 14, height: 14,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 1.5,
-                                  color: Colors.amberAccent,
-                                ),
-                              )
-                            : const Icon(Icons.wifi_off_rounded,
-                                color: Colors.redAccent, size: 14),
-                        const SizedBox(width: 10),
-                        // Message
-                        Text(
-                          reconnecting ? 'Reconnexion en cours...' : 'Connexion perdue',
-                          style: TextStyle(
-                            color: reconnecting ? Colors.amberAccent : Colors.redAccent,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const Spacer(),
-                        // IP si connue
-                        if (state.host.isNotEmpty)
-                          Text(
-                            state.host,
-                            style: TextStyle(
-                              color: reconnecting
-                                  ? Colors.amberAccent.withOpacity(0.6)
-                                  : Colors.redAccent.withOpacity(0.6),
-                              fontSize: 11,
-                            ),
-                          ),
-                        const SizedBox(width: 6),
-                        GestureDetector(
-                          onTap: () => setState(() => _bannerDismissed = true),
-                          child: Icon(Icons.close_rounded, size: 16,
-                              color: reconnecting
-                                  ? Colors.amberAccent.withOpacity(0.6)
-                                  : Colors.redAccent.withOpacity(0.6)),
-                        ),
-                      ]),
+                    child: _ConnectionBanner(
+                      color: reconnecting ? AppColors.warning : AppColors.danger,
+                      reconnecting: reconnecting,
+                      message: reconnecting ? 'Reconnexion en cours...' : 'Connexion perdue',
+                      host: state.host,
+                      onClose: () => setState(() => _bannerDismissed = true),
                     ),
                   )
                 : const SizedBox(width: double.infinity),
           ),
         ]),
 
-        // ── Bouton hamburger ──────────────────────────────────────────────────
+        // ── Bouton menu ──────────────────────────────────────────────────────────
         Positioned(
           top: MediaQuery.of(context).padding.top + 10,
           left: 12,
-          child: GestureDetector(
-            onTap: () => _scaffoldKey.currentState?.openDrawer(),
-            child: Container(
-              width: 36, height: 36,
-              decoration: BoxDecoration(
-                color: const Color(0xFF1C2230).withOpacity(0.95),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: Colors.white.withOpacity(0.1)),
-                boxShadow: const [BoxShadow(color: Colors.black45, blurRadius: 8)],
+          child: Material(
+            color: AppColors.surface.withValues(alpha: 0.92),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              side: const BorderSide(color: AppColors.borderStrong),
+            ),
+            elevation: 2,
+            shadowColor: Colors.black,
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => _scaffoldKey.currentState?.openDrawer(),
+              child: const SizedBox(
+                width: 40, height: 40,
+                child: Icon(Icons.menu_rounded, color: AppColors.textSecondary, size: 22),
               ),
-              child: const Icon(Icons.menu_rounded, color: Colors.white54, size: 20),
             ),
           ),
         ),
@@ -401,73 +354,233 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
+  static const _sections = <(String, List<int>)>[
+    ('Contrôle', [0, 1, 2]),
+    ('Jeux & médias', [3, 4]),
+    ('Outils', [5, 6, 7, 8, 9]),
+    ('Plus', [10, 11]),
+  ];
+
   Widget _buildDrawer(AppState state, bool connected, Color accent) {
+    final statusColor = connected ? AppColors.success : AppColors.textMuted;
+    final statusText = connected
+        ? (state.ssh.host.isNotEmpty ? state.ssh.host : 'Connecté')
+        : 'Non connecté';
     return Drawer(
-      backgroundColor: const Color(0xFF161A22),
+      width: 288,
       child: SafeArea(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+          // En-tête : logo + nom + état de connexion
+          Container(
+            margin: const EdgeInsets.fromLTRB(14, 14, 14, 6),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              border: Border.all(color: AppColors.border),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [accent.withValues(alpha: 0.16), AppColors.surface],
+              ),
+            ),
             child: Row(children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: Image.asset('assets/icon.png', width: 36, height: 36),
+              Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  boxShadow: [BoxShadow(color: accent.withValues(alpha: 0.35), blurRadius: 16)],
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  child: Image.asset('assets/icon.png', width: 44, height: 44),
+                ),
               ),
               const SizedBox(width: 12),
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('Foclabroc Remote',
-                    style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700)),
-                Text(
-                  connected ? (state.ssh.host.isNotEmpty ? state.ssh.host : 'Connecté') : 'Non connecté',
-                  style: TextStyle(
-                    color: connected ? const Color(0xFF50FA7B) : Colors.white38,
-                    fontSize: 11,
-                  ),
-                ),
-              ]),
-            ]),
-          ),
-          const Divider(color: Colors.white10, height: 1),
-          const SizedBox(height: 8),
-          Expanded(
-            child: ListView.builder(
-              padding: EdgeInsets.zero,
-              itemCount: _tabs.length,
-              itemBuilder: (_, i) {
-                final tab = _tabs[i];
-                final selected = _index == i;
-                return InkWell(
-                  onTap: () => _goTo(i),
-                  child: Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('Foclabroc Remote',
+                      style: TextStyle(color: AppColors.text, fontSize: 16, fontWeight: FontWeight.w800, letterSpacing: -0.2)),
+                  const SizedBox(height: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: selected ? accent.withOpacity(0.12) : Colors.transparent,
-                      borderRadius: BorderRadius.circular(10),
-                      border: selected ? Border.all(color: accent.withOpacity(0.25)) : null,
+                      color: statusColor.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(20),
                     ),
-                    child: Row(children: [
-                      Icon(tab.icon, size: 20, color: selected ? accent : Colors.white38),
-                      const SizedBox(width: 14),
-                      Text(tab.label, style: TextStyle(
-                        color: selected ? accent : Colors.white54,
-                        fontSize: 14,
-                        fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
-                      )),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Container(
+                        width: 7, height: 7,
+                        decoration: BoxDecoration(
+                          color: statusColor,
+                          shape: BoxShape.circle,
+                          boxShadow: connected
+                              ? [BoxShadow(color: statusColor.withValues(alpha: 0.6), blurRadius: 6)]
+                              : null,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(statusText,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: statusColor, fontSize: 11.5, fontWeight: FontWeight.w600)),
+                      ),
                     ]),
                   ),
-                );
-              },
+                ]),
+              ),
+            ]),
+          ),
+          // Onglets groupés par section
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+              children: [
+                for (final (title, items) in _sections) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 14, 10, 4),
+                    child: Text(title.toUpperCase(),
+                        style: const TextStyle(
+                            color: AppColors.textMuted, fontSize: 10.5,
+                            fontWeight: FontWeight.w700, letterSpacing: 1.4)),
+                  ),
+                  for (final i in items) _DrawerItem(
+                    icon: _tabs[i].icon,
+                    label: _tabs[i].label,
+                    selected: _index == i,
+                    accent: accent,
+                    onTap: () => _goTo(i),
+                  ),
+                ],
+              ],
             ),
           ),
-          const Divider(color: Colors.white10, height: 1),
+          const Divider(height: 1),
           Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text('v$kAppVersion',
-                style: TextStyle(color: Colors.white.withOpacity(0.15), fontSize: 11)),
+            padding: const EdgeInsets.fromLTRB(22, 12, 22, 14),
+            child: Row(children: [
+              const Icon(Icons.info_outline_rounded, size: 14, color: AppColors.textMuted),
+              const SizedBox(width: 8),
+              Text('v$kAppVersion',
+                  style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5, fontWeight: FontWeight.w500)),
+            ]),
           ),
         ]),
       ),
+    );
+  }
+}
+
+/// Élément du menu latéral : pastille accentuée + barre à gauche si actif.
+class _DrawerItem extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final Color accent;
+  final VoidCallback onTap;
+  const _DrawerItem({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.accent,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 1.5),
+      child: Material(
+        color: selected ? accent.withValues(alpha: 0.13) : Colors.transparent,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            height: 44,
+            child: Row(children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                width: 3, height: selected ? 22 : 0,
+                decoration: BoxDecoration(
+                  color: accent,
+                  borderRadius: const BorderRadius.horizontal(right: Radius.circular(3)),
+                ),
+              ),
+              const SizedBox(width: 11),
+              Icon(icon, size: 20, color: selected ? accent : AppColors.textMuted),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(label,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: selected ? AppColors.text : AppColors.textSecondary,
+                      fontSize: 14,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    )),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Bannière flottante affichée quand la connexion SSH est perdue / en reprise.
+class _ConnectionBanner extends StatelessWidget {
+  final Color color;
+  final bool reconnecting;
+  final String message;
+  final String host;
+  final VoidCallback onClose;
+  const _ConnectionBanner({
+    required this.color,
+    required this.reconnecting,
+    required this.message,
+    required this.host,
+    required this.onClose,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+      padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
+      decoration: BoxDecoration(
+        color: Color.alphaBlend(color.withValues(alpha: 0.10), AppColors.surfaceHigh),
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: color.withValues(alpha: 0.40)),
+        boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 14, offset: Offset(0, 4))],
+      ),
+      child: Row(children: [
+        Container(
+          width: 28, height: 28,
+          decoration: BoxDecoration(color: color.withValues(alpha: 0.16), shape: BoxShape.circle),
+          alignment: Alignment.center,
+          child: reconnecting
+              ? SizedBox(
+                  width: 14, height: 14,
+                  child: CircularProgressIndicator(strokeWidth: 1.8, color: color),
+                )
+              : Icon(Icons.wifi_off_rounded, color: color, size: 15),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Text(message,
+                style: TextStyle(color: color, fontSize: 13, fontWeight: FontWeight.w700)),
+            if (host.isNotEmpty)
+              Text(host,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5)),
+          ]),
+        ),
+        IconButton(
+          onPressed: onClose,
+          visualDensity: VisualDensity.compact,
+          icon: const Icon(Icons.close_rounded, size: 18, color: AppColors.textMuted),
+        ),
+      ]),
     );
   }
 }

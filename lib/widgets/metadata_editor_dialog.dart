@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 
 /// Dialog d'édition des métadonnées (version simple AlertDialog).
 class MetadataEditorDialog extends StatefulWidget {
@@ -258,15 +259,15 @@ class _MetadataEditorDialogState extends State<MetadataEditorDialog> {
         return StatefulBuilder(
           builder: (ctx, setStateDialog) {
             return AlertDialog(
-              backgroundColor: const Color(0xFF1C2230),
+              backgroundColor: AppColors.surface,
               insetPadding:
                   const EdgeInsets.symmetric(horizontal: 12, vertical: 24),
               titlePadding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
               contentPadding: const EdgeInsets.fromLTRB(8, 0, 8, 0),
               actionsPadding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-              title: Row(children: const [
+              title: const Row(children: [
                 Icon(Icons.checklist_rounded,
-                    color: Color(0xFFE02020), size: 20),
+                    color: AppColors.accent, size: 20),
                 SizedBox(width: 8),
                 Expanded(
                   child: Text('Choisir des genres',
@@ -304,7 +305,7 @@ class _MetadataEditorDialogState extends State<MetadataEditorDialog> {
                               style: const TextStyle(
                                   color: Colors.white, fontSize: 13)),
                           controlAffinity: ListTileControlAffinity.leading,
-                          activeColor: const Color(0xFFE02020),
+                          activeColor: AppColors.accent,
                           checkColor: Colors.white,
                           dense: true,
                           contentPadding:
@@ -326,7 +327,7 @@ class _MetadataEditorDialogState extends State<MetadataEditorDialog> {
                   icon: const Icon(Icons.check_rounded, size: 16),
                   label: const Text('OK'),
                   style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFE02020)),
+                      backgroundColor: AppColors.accent),
                 ),
               ],
             );
@@ -373,7 +374,7 @@ class _MetadataEditorDialogState extends State<MetadataEditorDialog> {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(8),
-            borderSide: const BorderSide(color: Color(0xFFE02020)),
+            borderSide: const BorderSide(color: AppColors.accent),
           ),
         ),
       ),
@@ -404,15 +405,15 @@ class _MetadataEditorDialogState extends State<MetadataEditorDialog> {
         return StatefulBuilder(
           builder: (ctx, setStateDialog) {
             return AlertDialog(
-              backgroundColor: const Color(0xFF1C2230),
+              backgroundColor: AppColors.surface,
               insetPadding:
                   const EdgeInsets.symmetric(horizontal: 12, vertical: 24),
               titlePadding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
               contentPadding: const EdgeInsets.fromLTRB(8, 0, 8, 0),
               actionsPadding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-              title: Row(children: const [
+              title: const Row(children: [
                 Icon(Icons.checklist_rounded,
-                    color: Color(0xFFE02020), size: 20),
+                    color: AppColors.accent, size: 20),
                 SizedBox(width: 8),
                 Expanded(
                   child: Text('Choisir des langues',
@@ -459,7 +460,7 @@ class _MetadataEditorDialogState extends State<MetadataEditorDialog> {
                               style: const TextStyle(
                                   color: Colors.white38, fontSize: 11)),
                           controlAffinity: ListTileControlAffinity.leading,
-                          activeColor: const Color(0xFFE02020),
+                          activeColor: AppColors.accent,
                           checkColor: Colors.white,
                           dense: true,
                           contentPadding:
@@ -481,7 +482,7 @@ class _MetadataEditorDialogState extends State<MetadataEditorDialog> {
                   icon: const Icon(Icons.check_rounded, size: 16),
                   label: const Text('OK'),
                   style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFE02020)),
+                      backgroundColor: AppColors.accent),
                 ),
               ],
             );
@@ -521,15 +522,15 @@ class _MetadataEditorDialogState extends State<MetadataEditorDialog> {
         return StatefulBuilder(
           builder: (ctx, setStateDialog) {
             return AlertDialog(
-              backgroundColor: const Color(0xFF1C2230),
+              backgroundColor: AppColors.surface,
               insetPadding:
                   const EdgeInsets.symmetric(horizontal: 12, vertical: 24),
               titlePadding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
               contentPadding: const EdgeInsets.fromLTRB(8, 0, 8, 0),
               actionsPadding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-              title: Row(children: const [
+              title: const Row(children: [
                 Icon(Icons.public_rounded,
-                    color: Color(0xFFE02020), size: 20),
+                    color: AppColors.accent, size: 20),
                 SizedBox(width: 8),
                 Expanded(
                   child: Text('Choisir une région',
@@ -539,6 +540,10 @@ class _MetadataEditorDialogState extends State<MetadataEditorDialog> {
               content: SizedBox(
                 width: double.maxFinite,
                 child: SingleChildScrollView(
+                  child: RadioGroup<String>(
+                  groupValue: selectedCode,
+                  onChanged: (v) =>
+                      setStateDialog(() => selectedCode = v ?? ''),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -554,14 +559,11 @@ class _MetadataEditorDialogState extends State<MetadataEditorDialog> {
                         ),
                       RadioListTile<String>(
                         value: '',
-                        groupValue: selectedCode,
-                        onChanged: (v) =>
-                            setStateDialog(() => selectedCode = v ?? ''),
                         title: const Text('Aucune',
                             style: TextStyle(
                                 color: Colors.white70, fontSize: 13)),
                         controlAffinity: ListTileControlAffinity.leading,
-                        activeColor: const Color(0xFFE02020),
+                        activeColor: AppColors.accent,
                         dense: true,
                         contentPadding:
                             const EdgeInsets.symmetric(horizontal: 4),
@@ -569,9 +571,6 @@ class _MetadataEditorDialogState extends State<MetadataEditorDialog> {
                       for (final country in _regionCountries)
                         RadioListTile<String>(
                           value: country.code,
-                          groupValue: selectedCode,
-                          onChanged: (v) =>
-                              setStateDialog(() => selectedCode = v ?? ''),
                           title: Text('${country.emoji}  ${country.label}',
                               style: const TextStyle(
                                   color: Colors.white, fontSize: 13)),
@@ -579,12 +578,13 @@ class _MetadataEditorDialogState extends State<MetadataEditorDialog> {
                               style: const TextStyle(
                                   color: Colors.white38, fontSize: 11)),
                           controlAffinity: ListTileControlAffinity.leading,
-                          activeColor: const Color(0xFFE02020),
+                          activeColor: AppColors.accent,
                           dense: true,
                           contentPadding:
                               const EdgeInsets.symmetric(horizontal: 4),
                         ),
                     ],
+                  ),
                   ),
                 ),
               ),
@@ -600,7 +600,7 @@ class _MetadataEditorDialogState extends State<MetadataEditorDialog> {
                   icon: const Icon(Icons.check_rounded, size: 16),
                   label: const Text('OK'),
                   style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFE02020)),
+                      backgroundColor: AppColors.accent),
                 ),
               ],
             );
@@ -634,7 +634,7 @@ class _MetadataEditorDialogState extends State<MetadataEditorDialog> {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(8),
-            borderSide: const BorderSide(color: Color(0xFFE02020)),
+            borderSide: const BorderSide(color: AppColors.accent),
           ),
         ),
         child: child,
@@ -645,13 +645,13 @@ class _MetadataEditorDialogState extends State<MetadataEditorDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: const Color(0xFF1C2230),
+      backgroundColor: AppColors.surface,
       insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 24),
       titlePadding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
       contentPadding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
       actionsPadding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
       title: Row(children: [
-        const Icon(Icons.edit_note_rounded, color: Color(0xFFE02020), size: 22),
+        const Icon(Icons.edit_note_rounded, color: AppColors.accent, size: 22),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
@@ -721,7 +721,7 @@ class _MetadataEditorDialogState extends State<MetadataEditorDialog> {
                             ? Icons.star_rounded
                             : Icons.star_outline_rounded,
                         color: _rating >= i * 0.2 - 0.01
-                            ? Colors.amberAccent
+                            ? AppColors.warning
                             : Colors.white24,
                       ),
                     ),
@@ -765,7 +765,7 @@ class _MetadataEditorDialogState extends State<MetadataEditorDialog> {
                 child: Row(children: [
                   Icon(
                     _favorite ? Icons.star_rounded : Icons.star_outline_rounded,
-                    color: _favorite ? Colors.amberAccent : Colors.white38,
+                    color: _favorite ? AppColors.warning : Colors.white38,
                     size: 18,
                   ),
                   const SizedBox(width: 8),
@@ -777,7 +777,7 @@ class _MetadataEditorDialogState extends State<MetadataEditorDialog> {
                   ),
                   Switch(
                     value: _favorite,
-                    activeColor: const Color(0xFFE02020),
+                    activeThumbColor: AppColors.accent,
                     onChanged: (v) => setState(() => _favorite = v),
                   ),
                 ]),
@@ -798,7 +798,7 @@ class _MetadataEditorDialogState extends State<MetadataEditorDialog> {
           },
           icon: const Icon(Icons.save_rounded, size: 16),
           label: const Text('Sauvegarder'),
-          style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFE02020)),
+          style: ElevatedButton.styleFrom(backgroundColor: AppColors.accent),
         ),
       ],
     );

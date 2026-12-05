@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'in_app_file_picker.dart';
+import '../theme/app_theme.dart';
 
 /// Représente un nouveau média sélectionné par l'utilisateur (avant upload).
 /// On ne lit PAS les bytes du fichier au moment du pick — la preview se fait
@@ -85,7 +86,7 @@ class _MediaEditorDialogState extends State<MediaEditorDialog> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text('Pick error: $e', style: const TextStyle(color: Colors.white)),
-        backgroundColor: Colors.redAccent,
+        backgroundColor: AppColors.danger,
         behavior: SnackBarBehavior.floating,
       ));
     }
@@ -112,7 +113,7 @@ class _MediaEditorDialogState extends State<MediaEditorDialog> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text('Could not open browser: $e', style: const TextStyle(color: Colors.white)),
-        backgroundColor: Colors.redAccent,
+        backgroundColor: AppColors.danger,
         behavior: SnackBarBehavior.floating,
       ));
     }
@@ -124,7 +125,7 @@ class _MediaEditorDialogState extends State<MediaEditorDialog> {
       context: context,
       useRootNavigator: true,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1C2230),
+        backgroundColor: AppColors.surface,
         title: const Row(children: [
           Icon(Icons.warning_amber_rounded, color: Colors.orangeAccent, size: 22),
           SizedBox(width: 8),
@@ -145,7 +146,7 @@ class _MediaEditorDialogState extends State<MediaEditorDialog> {
             onPressed: () => Navigator.of(ctx, rootNavigator: true).pop(true),
             icon: const Icon(Icons.delete_outline_rounded, size: 16),
             label: const Text('Delete'),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
           ),
         ],
       ),
@@ -176,7 +177,7 @@ class _MediaEditorDialogState extends State<MediaEditorDialog> {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(8),
-            borderSide: const BorderSide(color: Color(0xFFE02020)),
+            borderSide: const BorderSide(color: AppColors.accent),
           ),
         ),
         child: child,
@@ -203,8 +204,8 @@ class _MediaEditorDialogState extends State<MediaEditorDialog> {
         : (hasExisting ? existingPath : null);
 
     final Color subtitleColor = isDeleted
-        ? Colors.redAccent
-        : (hasNewPick ? Colors.greenAccent : Colors.white70);
+        ? AppColors.danger
+        : (hasNewPick ? AppColors.success : Colors.white70);
     final TextDecoration? subtitleDeco = isDeleted ? TextDecoration.lineThrough : null;
 
     // Choix de la preview :
@@ -215,7 +216,7 @@ class _MediaEditorDialogState extends State<MediaEditorDialog> {
     if (isDeleted) {
       previewChild = Icon(
         Icons.delete_outline_rounded,
-        color: Colors.redAccent.withOpacity(0.6),
+        color: AppColors.danger.withValues(alpha: 0.6),
         size: 28,
       );
     } else if (hasNewPick) {
@@ -247,9 +248,9 @@ class _MediaEditorDialogState extends State<MediaEditorDialog> {
             width: 56,
             height: 56,
             decoration: BoxDecoration(
-              color: const Color(0xFF0D0F14),
+              color: AppColors.bg,
               borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: isDeleted ? Colors.redAccent.withOpacity(0.4) : Colors.white12),
+              border: Border.all(color: isDeleted ? AppColors.danger.withValues(alpha: 0.4) : Colors.white12),
             ),
             child: previewChild,
           ),
@@ -280,13 +281,13 @@ class _MediaEditorDialogState extends State<MediaEditorDialog> {
                   const SizedBox(height: 2),
                   const Text(
                     '(will be deleted)',
-                    style: TextStyle(color: Colors.redAccent, fontSize: 10),
+                    style: TextStyle(color: AppColors.danger, fontSize: 10),
                   ),
                 ] else if (hasNewPick) ...[
                   const SizedBox(height: 2),
                   const Text(
                     '(new, will be uploaded)',
-                    style: TextStyle(color: Colors.greenAccent, fontSize: 10),
+                    style: TextStyle(color: AppColors.success, fontSize: 10),
                   ),
                 ],
               ],
@@ -320,7 +321,7 @@ class _MediaEditorDialogState extends State<MediaEditorDialog> {
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
               tooltip: 'Delete media',
-              icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
+              icon: const Icon(Icons.delete_outline_rounded, color: AppColors.danger),
               onPressed: () => _markDelete(tag, label),
             ),
           // Bouton "🔍" recherche Google Images (toujours présent)
@@ -338,7 +339,7 @@ class _MediaEditorDialogState extends State<MediaEditorDialog> {
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
             tooltip: hasExisting || hasNewPick ? 'Replace' : 'Choose a file',
-            icon: const Icon(Icons.upload_file_rounded, color: Color(0xFFE02020)),
+            icon: const Icon(Icons.upload_file_rounded, color: AppColors.accent),
             onPressed: () => _pickFile(tag),
           ),
         ],
@@ -349,13 +350,13 @@ class _MediaEditorDialogState extends State<MediaEditorDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: const Color(0xFF1C2230),
+      backgroundColor: AppColors.surface,
       insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 24),
       titlePadding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
       contentPadding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
       actionsPadding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
       title: Row(children: [
-        const Icon(Icons.image_rounded, color: Color(0xFFE02020), size: 22),
+        const Icon(Icons.image_rounded, color: AppColors.accent, size: 22),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
@@ -406,7 +407,7 @@ class _MediaEditorDialogState extends State<MediaEditorDialog> {
           icon: const Icon(Icons.save_rounded, size: 16),
           label: const Text('Save'),
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFFE02020),
+            backgroundColor: AppColors.accent,
             disabledBackgroundColor: Colors.white12,
             disabledForegroundColor: Colors.white38,
           ),

@@ -187,7 +187,7 @@ class _BreakoutScreenState extends State<BreakoutScreen> {
                     hintText: 'Ton nom...',
                     hintStyle: const TextStyle(color: Colors.white38),
                     filled: true,
-                    fillColor: Colors.white.withOpacity(0.06),
+                    fillColor: Colors.white.withValues(alpha: 0.06),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                     counterStyle: const TextStyle(color: Colors.white38),
                   ),
@@ -252,9 +252,9 @@ class _BreakoutScreenState extends State<BreakoutScreen> {
                   child: Container(
                     width: 36, height: 36,
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.06),
+                      color: Colors.white.withValues(alpha: 0.06),
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: Colors.white.withOpacity(0.1)),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
                     ),
                     child: Icon(
                       QuizAudio.enabled ? Icons.volume_up_rounded : Icons.volume_off_rounded,
@@ -277,12 +277,12 @@ class _BreakoutScreenState extends State<BreakoutScreen> {
                   decoration: BoxDecoration(
                     color: const Color(0xFF1C2230),
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: accent.withOpacity(0.2)),
+                    border: Border.all(color: accent.withValues(alpha: 0.2)),
                   ),
                   child: Row(children: [
                     Container(
                       width: 56, height: 56,
-                      decoration: BoxDecoration(shape: BoxShape.circle, color: accent.withOpacity(0.1)),
+                      decoration: BoxDecoration(shape: BoxShape.circle, color: accent.withValues(alpha: 0.1)),
                       child: Icon(Icons.sports_tennis_rounded, size: 30, color: accent),
                     ),
                     const SizedBox(width: 14),
@@ -303,12 +303,12 @@ class _BreakoutScreenState extends State<BreakoutScreen> {
                   decoration: BoxDecoration(
                     color: const Color(0xFF1C2230),
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.amberAccent.withOpacity(0.25)),
+                    border: Border.all(color: Colors.amberAccent.withValues(alpha: 0.25)),
                   ),
                   child: Row(children: [
                     Container(
                       width: 48, height: 48,
-                      decoration: BoxDecoration(color: Colors.amberAccent.withOpacity(0.12), borderRadius: BorderRadius.circular(14)),
+                      decoration: BoxDecoration(color: Colors.amberAccent.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(14)),
                       child: const Icon(Icons.emoji_events_rounded, color: Colors.amberAccent, size: 26),
                     ),
                     const SizedBox(width: 16),
@@ -370,28 +370,28 @@ class _BreakoutScreenState extends State<BreakoutScreen> {
                       ),
                     ),
                     if (_showRules)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                      const Padding(
+                        padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
                         child: Column(children: [
-                    _RuleRow(icon: Icons.swipe_rounded, color: Colors.cyanAccent, text: 'Glisse pour déplacer la raquette'),
-                    const SizedBox(height: 10),
-                    _RuleRow(icon: Icons.favorite_rounded, color: Colors.redAccent, text: '3 vies — toutes les balles perdues = 1 vie'),
-                    const SizedBox(height: 10),
-                    _RuleRow(icon: Icons.star_rounded, color: Colors.amberAccent, text: '10 pts par brique + bonus combo 🔥'),
-                    const SizedBox(height: 10),
-                    _RuleRow(icon: Icons.speed_rounded, color: Colors.orangeAccent, text: 'Vitesse et lignes augmentent à chaque niveau'),
-                    const SizedBox(height: 10),
-                    _RuleRow(icon: Icons.shield_rounded, color: Colors.deepOrangeAccent, text: 'Briques résistantes (2 coups) dès le niveau 2'),
-                    const SizedBox(height: 10),
-                    _RuleRow(icon: Icons.expand_rounded, color: Colors.greenAccent, text: 'Batocera 🟢 → agrandit la raquette (+30px)'),
-                    const SizedBox(height: 10),
-                    _RuleRow(icon: Icons.compress_rounded, color: Colors.redAccent, text: 'Recalbox 🔴 → réduit la raquette ET −500 pts si attrapé !'),
-                    const SizedBox(height: 10),
-                    _RuleRow(icon: Icons.snooze_rounded, color: Colors.cyanAccent, text: 'Balle lente 🐢 → ralentit la balle 5 secondes'),
-                    const SizedBox(height: 10),
-                    _RuleRow(icon: Icons.blur_on_rounded, color: Colors.white70, text: 'Multiball ⚪ → 2 balles supplémentaires (max 4)'),
-                    const SizedBox(height: 10),
-                    _RuleRow(icon: Icons.local_fire_department_rounded, color: Colors.deepOrangeAccent, text: 'Light Gun 🔫 → tire des balles pendant 3 secondes'),
+                    const _RuleRow(icon: Icons.swipe_rounded, color: Colors.cyanAccent, text: 'Glisse pour déplacer la raquette'),
+                    SizedBox(height: 10),
+                    const _RuleRow(icon: Icons.favorite_rounded, color: Colors.redAccent, text: '3 vies — toutes les balles perdues = 1 vie'),
+                    SizedBox(height: 10),
+                    const _RuleRow(icon: Icons.star_rounded, color: Colors.amberAccent, text: '10 pts par brique + bonus combo 🔥'),
+                    SizedBox(height: 10),
+                    const _RuleRow(icon: Icons.speed_rounded, color: Colors.orangeAccent, text: 'Vitesse et lignes augmentent à chaque niveau'),
+                    SizedBox(height: 10),
+                    const _RuleRow(icon: Icons.shield_rounded, color: Colors.deepOrangeAccent, text: 'Briques résistantes (2 coups) dès le niveau 2'),
+                    SizedBox(height: 10),
+                    const _RuleRow(icon: Icons.expand_rounded, color: Colors.greenAccent, text: 'Batocera 🟢 → agrandit la raquette (+30px)'),
+                    SizedBox(height: 10),
+                    const _RuleRow(icon: Icons.compress_rounded, color: Colors.redAccent, text: 'Recalbox 🔴 → réduit la raquette ET −500 pts si attrapé !'),
+                    SizedBox(height: 10),
+                    const _RuleRow(icon: Icons.snooze_rounded, color: Colors.cyanAccent, text: 'Balle lente 🐢 → ralentit la balle 5 secondes'),
+                    SizedBox(height: 10),
+                    const _RuleRow(icon: Icons.blur_on_rounded, color: Colors.white70, text: 'Multiball ⚪ → 2 balles supplémentaires (max 4)'),
+                    SizedBox(height: 10),
+                    const _RuleRow(icon: Icons.local_fire_department_rounded, color: Colors.deepOrangeAccent, text: 'Light Gun 🔫 → tire des balles pendant 3 secondes'),
                         ]),
                       ),
                   ]),
@@ -426,8 +426,8 @@ class _StatCard extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.08), borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withOpacity(0.25)),
+        color: color.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: color.withValues(alpha: 0.25)),
       ),
       child: Column(children: [
         Icon(icon, color: color, size: 18), const SizedBox(height: 6),
@@ -760,7 +760,7 @@ class _BreakoutGameState extends State<_BreakoutGame> with TickerProviderStateMi
           // Malus Recalbox : -500 pts + flash rouge
           _score -= 500;
           _combo = 0;
-          _flash(Colors.red.withOpacity(0.35));
+          _flash(Colors.red.withValues(alpha: 0.35));
           _scorePops.add(_ScorePop(
             pos: Offset(_paddleX, _h - 60 - _paddleH - 20),
             text: '-500 💀',
@@ -914,7 +914,7 @@ class _BreakoutGameState extends State<_BreakoutGame> with TickerProviderStateMi
           _bricksDestroyed++;
           final pts = 10 + (_combo > 1 ? (_combo - 1) * 5 : 0);
           _score += pts;
-          _flash(Colors.white.withOpacity(0.08));
+          _flash(Colors.white.withValues(alpha: 0.08));
           _scorePops.add(_ScorePop(
             pos: b.rect.center - const Offset(0, 10),
             text: _combo > 1 ? '+$pts 🔥' : '+$pts',
@@ -1133,7 +1133,7 @@ class _BreakoutGameState extends State<_BreakoutGame> with TickerProviderStateMi
               color: (p.isShoot ? Colors.deepOrangeAccent
                     : p.isSlow ? Colors.cyanAccent
                     : p.isBonus ? Colors.greenAccent
-                    : Colors.redAccent).withOpacity(0.9),
+                    : Colors.redAccent).withValues(alpha: 0.9),
               border: Border.all(color: Colors.white, width: 2),
             ),
             child: Center(child: Text(
@@ -1147,7 +1147,7 @@ class _BreakoutGameState extends State<_BreakoutGame> with TickerProviderStateMi
         if (_paused)
           Positioned.fill(
             child: Container(
-              color: Colors.black.withOpacity(0.7),
+              color: Colors.black.withValues(alpha: 0.7),
               child: Center(
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   const Icon(Icons.pause_circle_rounded, color: Colors.white, size: 72),
@@ -1173,9 +1173,9 @@ class _BreakoutGameState extends State<_BreakoutGame> with TickerProviderStateMi
             child: Container(
               width: 32, height: 32,
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.07),
+                color: Colors.white.withValues(alpha: 0.07),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.white.withOpacity(0.1)),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
               ),
               child: Icon(_paused ? Icons.play_arrow_rounded : Icons.pause_rounded,
                   color: Colors.white54, size: 16),
@@ -1215,9 +1215,9 @@ class _BreakoutGameState extends State<_BreakoutGame> with TickerProviderStateMi
             child: Container(
               width: 32, height: 32,
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.07),
+                color: Colors.white.withValues(alpha: 0.07),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.white.withOpacity(0.1)),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
               ),
               child: const Icon(Icons.close_rounded, color: Colors.white38, size: 16),
             ),
@@ -1230,7 +1230,7 @@ class _BreakoutGameState extends State<_BreakoutGame> with TickerProviderStateMi
             bottom: 100, left: 0, right: 0,
             child: Text('Tape pour lancer',
               textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.white.withOpacity(0.35), fontSize: 13, letterSpacing: 1),
+              style: TextStyle(color: Colors.white.withValues(alpha: 0.35), fontSize: 13, letterSpacing: 1),
             ),
           ),
       ]),
@@ -1265,9 +1265,9 @@ class _BreakoutGameState extends State<_BreakoutGame> with TickerProviderStateMi
               width: double.infinity,
               padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
               decoration: BoxDecoration(
-                color: color.withOpacity(0.1),
+                color: color.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: color.withOpacity(0.3)),
+                border: Border.all(color: color.withValues(alpha: 0.3)),
               ),
               child: Row(children: [
                 Text(emoji, style: const TextStyle(fontSize: 40)),
@@ -1277,7 +1277,7 @@ class _BreakoutGameState extends State<_BreakoutGame> with TickerProviderStateMi
                   Text('$_score pts',
                       style: const TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w900, height: 1.15)),
                   Text('Niveau $_level · ${_lives > 0 ? "$_lives vie(s)" : "0 vie"}',
-                    style: TextStyle(color: color.withOpacity(0.7), fontSize: 12)),
+                    style: TextStyle(color: color.withValues(alpha: 0.7), fontSize: 12)),
                 ])),
               ]),
             ),
@@ -1395,7 +1395,7 @@ class _GamePainter extends CustomPainter {
       if (!b.alive) continue;
       canvas.drawRRect(
         RRect.fromRectAndRadius(b.rect, const Radius.circular(6)),
-        Paint()..color = b.hp > 1 ? Colors.deepOrange.withOpacity(0.5) : b.brickColor.withOpacity(0.9),
+        Paint()..color = b.hp > 1 ? Colors.deepOrange.withValues(alpha: 0.5) : b.brickColor.withValues(alpha: 0.9),
       );
       if (b.image != null) {
         final src = Rect.fromLTWH(0, 0, b.image!.width.toDouble(), b.image!.height.toDouble());
@@ -1418,11 +1418,11 @@ class _GamePainter extends CustomPainter {
                       : b.isMultiball ? Colors.white70
                       : b.brickColor == const Color(0xFF500080) ? Colors.deepOrangeAccent
                       : b.brickColor == const Color(0xFF003366) ? Colors.cyanAccent
-                      : Colors.white.withOpacity(0.12);
+                      : Colors.white.withValues(alpha: 0.12);
       canvas.drawRRect(
         RRect.fromRectAndRadius(b.rect, const Radius.circular(6)),
         Paint()
-          ..color = borderCol.withOpacity(b.hp > 1 ? 0.9 : 0.6)
+          ..color = borderCol.withValues(alpha: b.hp > 1 ? 0.9 : 0.6)
           ..style = PaintingStyle.stroke
           ..strokeWidth = (b.isBonus || b.isMalus || b.isMultiball) ? 1.5 : 1,
       );
@@ -1431,7 +1431,7 @@ class _GamePainter extends CustomPainter {
     // ── Particules ───────────────────────────────────────────────────────────
     for (final p in particles) {
       canvas.drawCircle(p.pos, 3 * p.life,
-          Paint()..color = p.color.withOpacity(p.life.clamp(0, 1)));
+          Paint()..color = p.color.withValues(alpha: p.life.clamp(0, 1)));
     }
 
     // ── Raquette ─────────────────────────────────────────────────────────────
@@ -1442,7 +1442,7 @@ class _GamePainter extends CustomPainter {
     if (paddlePulse > 0) {
       canvas.drawRRect(
         RRect.fromRectAndRadius(prct.inflate(4 * paddlePulse), const Radius.circular(10)),
-        Paint()..color = Colors.cyanAccent.withOpacity(0.4 * paddlePulse),
+        Paint()..color = Colors.cyanAccent.withValues(alpha: 0.4 * paddlePulse),
       );
     }
 
@@ -1461,7 +1461,7 @@ class _GamePainter extends CustomPainter {
         Rect.fromLTWH(prct.left + 8, prct.top + 2, prct.width - 16, 4),
         const Radius.circular(2),
       ),
-      Paint()..color = Colors.white.withOpacity(0.35),
+      Paint()..color = Colors.white.withValues(alpha: 0.35),
     );
 
     // Barre shoot timer
@@ -1469,7 +1469,7 @@ class _GamePainter extends CustomPainter {
       final ratioS = shootTimer / shootDuration;
       canvas.drawRRect(RRect.fromRectAndRadius(
         Rect.fromLTWH(prct.left, pt + paddleH + 8, paddleW, 3), const Radius.circular(2)),
-        Paint()..color = Colors.deepOrangeAccent.withOpacity(0.3));
+        Paint()..color = Colors.deepOrangeAccent.withValues(alpha: 0.3));
       canvas.drawRRect(RRect.fromRectAndRadius(
         Rect.fromLTWH(prct.left, pt + paddleH + 8, paddleW * ratioS, 3), const Radius.circular(2)),
         Paint()..color = Colors.deepOrangeAccent);
@@ -1482,7 +1482,7 @@ class _GamePainter extends CustomPainter {
           Rect.fromLTWH(prct.left, pt + paddleH + 4, paddleW, 3),
           const Radius.circular(2),
         ),
-        Paint()..color = Colors.cyanAccent.withOpacity(0.3),
+        Paint()..color = Colors.cyanAccent.withValues(alpha: 0.3),
       );
       canvas.drawRRect(
         RRect.fromRectAndRadius(
@@ -1496,7 +1496,7 @@ class _GamePainter extends CustomPainter {
     // ── Balles ───────────────────────────────────────────────────────────────
     for (int i = 0; i < balls.length; i++) {
       final b = balls[i];
-      canvas.drawCircle(b + const Offset(2, 2), ballR, Paint()..color = Colors.black.withOpacity(0.35));
+      canvas.drawCircle(b + const Offset(2, 2), ballR, Paint()..color = Colors.black.withValues(alpha: 0.35));
       final ballColors = i == 0
           ? [Colors.white, const Color(0xFFE02020)]
           : [Colors.white, Colors.cyanAccent];
@@ -1525,12 +1525,12 @@ class _GamePainter extends CustomPainter {
 
     if (combo >= 2) {
       tp.text = TextSpan(text: 'COMBO x$combo',
-          style: TextStyle(color: Colors.orangeAccent.withOpacity(0.9), fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1));
+          style: TextStyle(color: Colors.orangeAccent.withValues(alpha: 0.9), fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1));
       tp.layout(); tp.paint(canvas, Offset(w / 2 - tp.width / 2, 36));
     }
 
     canvas.drawLine(const Offset(0, 58), Offset(w, 58),
-        Paint()..color = Colors.white.withOpacity(0.05)..strokeWidth = 1);
+        Paint()..color = Colors.white.withValues(alpha: 0.05)..strokeWidth = 1);
   }
 
   @override

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/app_state.dart';
+import '../theme/app_theme.dart';
 
 class StatusBadge extends StatelessWidget {
   final ConnectionStatus status;
@@ -9,33 +10,37 @@ class StatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final (color, icon, label) = switch (status) {
       ConnectionStatus.connected => (
-          Colors.green,
+          AppColors.success,
           Icons.link_rounded,
           'Connected'
         ),
       ConnectionStatus.connecting => (
-          Colors.amberAccent,
+          AppColors.warning,
           Icons.sync_rounded,
           'Connecting...'
         ),
       ConnectionStatus.error => (
-          Colors.redAccent,
+          AppColors.danger,
           Icons.link_off_rounded,
           'Error'
         ),
       ConnectionStatus.disconnected => (
-          Colors.white38,
+          AppColors.textMuted,
           Icons.link_off_rounded,
           'Disconnected'
         ),
     };
 
-    return Container(
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 250),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(30),
-        border: Border.all(color: color.withOpacity(0.3)),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+        boxShadow: status == ConnectionStatus.connected
+            ? [BoxShadow(color: color.withValues(alpha: 0.25), blurRadius: 14)]
+            : null,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -51,7 +56,7 @@ class StatusBadge extends StatelessWidget {
           const SizedBox(width: 8),
           Text(label,
               style: TextStyle(
-                  color: color, fontSize: 13, fontWeight: FontWeight.w600)),
+                  color: color, fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 0.2)),
         ],
       ),
     );

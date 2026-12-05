@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/app_state.dart';
+import '../theme/app_theme.dart';
 
 // ─── Menu Wine Tools ──────────────────────────────────────────────────────────
 
@@ -26,7 +27,7 @@ class WineToolsScreen extends StatelessWidget {
             Expanded(
               child: !state.isConnected
                   ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(Icons.wifi_off_rounded, size: 48, color: Colors.white.withOpacity(0.1)),
+                      Icon(Icons.wifi_off_rounded, size: 48, color: Colors.white.withValues(alpha: 0.1)),
                       const SizedBox(height: 12),
                       Text('Non connecté', style: Theme.of(context).textTheme.bodyMedium),
                     ]))
@@ -78,7 +79,7 @@ class WineToolsScreen extends StatelessWidget {
                           icon: Icons.delete_sweep_rounded,
                           title: 'Wine Bottle Manager',
                           subtitle: 'Liste et supprime les bouteilles Wine\nde /system/wine-bottles/windows',
-                          color: Colors.redAccent,
+                          color: AppColors.danger,
                           onTap: () => Navigator.of(context).push(MaterialPageRoute(
                             builder: (_) => const _WineBottleManagerScreen(),
                           )),
@@ -122,7 +123,7 @@ class _ToolCard extends StatelessWidget {
           Container(
             width: 44, height: 44,
             decoration: BoxDecoration(
-              color: color.withOpacity(0.12),
+              color: color.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(icon, color: color, size: 22),
@@ -220,26 +221,13 @@ class _PcConverterScreenState extends State<_PcConverterScreen> {
   }
 
 
-  void _startProgress(String outputPath) {
-    _progress = 0;
-    _progressTimer = Timer.periodic(const Duration(seconds: 1), (_) async {
-      if (mounted && _converting) setState(() => _progress = (_progress + 0.02).clamp(0.0, 0.95));
-    });
-  }
-
-  void _stopProgress() {
-    _progressTimer?.cancel();
-    _progressTimer = null;
-    setState(() => _progress = 1.0);
-  }
-
   Future<void> _showSuccessDialog(String title, String path) async {
     await showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1C2230),
+        backgroundColor: AppColors.surface,
         title: Row(children: [
-          const Icon(Icons.check_circle_rounded, color: Color(0xFF50FA7B), size: 22),
+          const Icon(Icons.check_circle_rounded, color: AppColors.success, size: 22),
           const SizedBox(width: 10),
           Flexible(child: Text(title)),
         ]),
@@ -286,7 +274,7 @@ class _PcConverterScreenState extends State<_PcConverterScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1C2230),
+        backgroundColor: AppColors.surface,
         title: const Text('Confirmation'),
         content: Text(
           'Copier les données depuis :\n\n$_selectedWine\n\nvers :\n\n$_selectedPc\n\npuis supprimer la bouteille Wine et renommer le dossier .pc en .wine.',
@@ -333,7 +321,7 @@ class _PcConverterScreenState extends State<_PcConverterScreen> {
     final compress = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1C2230),
+        backgroundColor: AppColors.surface,
         title: const Text('Compression (optionnel)'),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           const Text('Souhaitez-vous compresser le dossier .wine ?',
@@ -393,7 +381,7 @@ class _PcConverterScreenState extends State<_PcConverterScreen> {
     final del = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1C2230),
+        backgroundColor: AppColors.surface,
         title: const Text('Supprimer le dossier .wine ?'),
         content: Text('Supprimer :\n$path',
             style: const TextStyle(fontSize: 12, color: Colors.white70)),
@@ -401,7 +389,7 @@ class _PcConverterScreenState extends State<_PcConverterScreen> {
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Non')),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
             child: const Text('Supprimer'),
           ),
         ],
@@ -439,7 +427,7 @@ class _PcConverterScreenState extends State<_PcConverterScreen> {
                       child: CircularProgressIndicator(strokeWidth: 2, color: accent))
                 else
                   IconButton(
-                    icon: Icon(Icons.refresh_rounded, color: Colors.white38, size: 20),
+                    icon: const Icon(Icons.refresh_rounded, color: Colors.white38, size: 20),
                     onPressed: _loadFolders,
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(),
@@ -454,9 +442,9 @@ class _PcConverterScreenState extends State<_PcConverterScreen> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.blueAccent.withOpacity(0.08),
+                      color: Colors.blueAccent.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: Colors.blueAccent.withOpacity(0.2)),
+                      border: Border.all(color: Colors.blueAccent.withValues(alpha: 0.2)),
                     ),
                     child: const Row(children: [
                       Icon(Icons.info_rounded, color: Colors.blueAccent, size: 16),
@@ -471,7 +459,7 @@ class _PcConverterScreenState extends State<_PcConverterScreen> {
                   _SectionLabel(label: 'DOSSIER .PC', icon: Icons.folder_rounded, accent: accent),
                   const SizedBox(height: 8),
                   _pcFolders.isEmpty
-                      ? _EmptyHint('Aucun dossier .pc trouvé dans /userdata/roms/windows')
+                      ? const _EmptyHint('Aucun dossier .pc trouvé dans /userdata/roms/windows')
                       : _DropdownCard(
                           hint: 'Sélectionner un dossier .pc',
                           value: _selectedPc, items: _pcFolders,
@@ -480,7 +468,7 @@ class _PcConverterScreenState extends State<_PcConverterScreen> {
                   _SectionLabel(label: 'BOUTEILLE .WINE', icon: Icons.wine_bar_rounded, accent: accent),
                   const SizedBox(height: 8),
                   _wineFolders.isEmpty
-                      ? _EmptyHint('Aucune bouteille .wine trouvée dans /userdata/system/wine-bottles')
+                      ? const _EmptyHint('Aucune bouteille .wine trouvée dans /userdata/system/wine-bottles')
                       : _DropdownCard(
                           hint: 'Sélectionner une bouteille .wine',
                           value: _selectedWine, items: _wineFolders,
@@ -509,7 +497,7 @@ class _PcConverterScreenState extends State<_PcConverterScreen> {
                     ClipRRect(
                       borderRadius: BorderRadius.circular(6),
                       child: LinearProgressIndicator(
-                        backgroundColor: Colors.white.withOpacity(0.08),
+                        backgroundColor: Colors.white.withValues(alpha: 0.08),
                         valueColor: AlwaysStoppedAnimation(accent),
                         minHeight: 6,
                       ),
@@ -521,9 +509,9 @@ class _PcConverterScreenState extends State<_PcConverterScreen> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF0A0C10),
+                        color: AppColors.bgDeep,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: Colors.white.withOpacity(0.06)),
+                        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
                       ),
                       child: SelectableText(_log,
                           style: const TextStyle(fontFamily: 'monospace', fontSize: 10,
@@ -562,9 +550,9 @@ class _EmptyHint extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
-      color: Colors.white.withOpacity(0.04),
+      color: Colors.white.withValues(alpha: 0.04),
       borderRadius: BorderRadius.circular(10),
-      border: Border.all(color: Colors.white.withOpacity(0.06)),
+      border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
     ),
     child: Text(text, style: const TextStyle(color: Colors.white38, fontSize: 12)),
   );
@@ -583,7 +571,7 @@ class _DropdownCard extends StatelessWidget {
         value: value,
         hint: Text(hint, style: const TextStyle(color: Colors.white38, fontSize: 12)),
         isExpanded: true, underline: const SizedBox(),
-        dropdownColor: const Color(0xFF1C2230),
+        dropdownColor: AppColors.surface,
         icon: Icon(Icons.keyboard_arrow_down_rounded, color: accent, size: 20),
         style: const TextStyle(color: Colors.white, fontSize: 12),
         items: items.map((p) {
@@ -617,9 +605,9 @@ class _CompressionOption extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.08),
+        color: color.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: color.withOpacity(0.25)),
+        border: Border.all(color: color.withValues(alpha: 0.25)),
       ),
       child: Row(children: [
         Icon(icon, color: color, size: 20),
@@ -675,40 +663,6 @@ class _DecompressorScreenState extends State<_DecompressorScreen> {
     } catch (_) { return ''; }
   }
   // Lance une commande longue en background et poll la taille + log toutes les secondes
-  Future<String> _execStream(String cmd, ScrollController? scrollCtrl) async {
-    try {
-      final state = context.read<AppState>();
-      final session = await state.ssh.client!.execute('stdbuf -oL $cmd');
-      final buffer = StringBuffer();
-      String pending = '';
-      await for (final chunk in session.stdout) {
-        final text = String.fromCharCodes(chunk);
-        buffer.write(text);
-        pending += text;
-        final lines = pending.split('\n');
-        pending = lines.removeLast();
-        for (final line in lines) {
-          final trimmed = line.trim();
-          if (trimmed.isNotEmpty && mounted) {
-            setState(() => _log += "  $trimmed\n");
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (scrollCtrl != null && scrollCtrl.hasClients) {
-                scrollCtrl.animateTo(scrollCtrl.position.maxScrollExtent,
-                    duration: const Duration(milliseconds: 100),
-                    curve: Curves.easeOut);
-              }
-            });
-          }
-        }
-      }
-      if (pending.trim().isNotEmpty && mounted) {
-        setState(() => _log += "  ${pending.trim()}\n");
-      }
-      await session.done;
-      return buffer.toString().trim();
-    } catch (e) { return ''; }
-  }
-
 
   void _startProgress(String outputDir) {
     _progress = 0;
@@ -727,9 +681,9 @@ class _DecompressorScreenState extends State<_DecompressorScreen> {
     await showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1C2230),
+        backgroundColor: AppColors.surface,
         title: Row(children: [
-          const Icon(Icons.check_circle_rounded, color: Color(0xFF50FA7B), size: 22),
+          const Icon(Icons.check_circle_rounded, color: AppColors.success, size: 22),
           const SizedBox(width: 10),
           Flexible(child: Text(title)),
         ]),
@@ -825,7 +779,7 @@ class _DecompressorScreenState extends State<_DecompressorScreen> {
     final del = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1C2230),
+        backgroundColor: AppColors.surface,
         title: const Text('Supprimer le fichier compressé ?'),
         content: Text('Supprimer :\n$_selected',
             style: const TextStyle(fontSize: 12, color: Colors.white70)),
@@ -833,7 +787,7 @@ class _DecompressorScreenState extends State<_DecompressorScreen> {
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Non')),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
             child: const Text('Supprimer'),
           ),
         ],
@@ -851,7 +805,7 @@ class _DecompressorScreenState extends State<_DecompressorScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final accent = Colors.purpleAccent;
+    const accent = Colors.purpleAccent;
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -885,10 +839,10 @@ class _DecompressorScreenState extends State<_DecompressorScreen> {
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  _SectionLabel(label: 'FICHIER COMPRESSÉ', icon: Icons.archive_rounded, accent: accent),
+                  const _SectionLabel(label: 'FICHIER COMPRESSÉ', icon: Icons.archive_rounded, accent: accent),
                   const SizedBox(height: 8),
                   _files.isEmpty
-                      ? _EmptyHint('Aucun fichier .wtgz ou .wsquashfs trouvé dans /userdata/roms/windows')
+                      ? const _EmptyHint('Aucun fichier .wtgz ou .wsquashfs trouvé dans /userdata/roms/windows')
                       : _DropdownCard(
                           hint: 'Sélectionner un fichier',
                           value: _selected, items: _files,
@@ -917,7 +871,7 @@ class _DecompressorScreenState extends State<_DecompressorScreen> {
                     ClipRRect(
                       borderRadius: BorderRadius.circular(6),
                       child: LinearProgressIndicator(
-                        backgroundColor: Colors.white.withOpacity(0.08),
+                        backgroundColor: Colors.white.withValues(alpha: 0.08),
                         valueColor: const AlwaysStoppedAnimation(Colors.purpleAccent),
                         minHeight: 6,
                       ),
@@ -929,9 +883,9 @@ class _DecompressorScreenState extends State<_DecompressorScreen> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF0A0C10),
+                        color: AppColors.bgDeep,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: Colors.white.withOpacity(0.06)),
+                        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
                       ),
                       child: SelectableText(_log,
                           style: const TextStyle(fontFamily: 'monospace', fontSize: 10,
@@ -1030,9 +984,9 @@ class _CompressorScreenState extends State<_CompressorScreen> {
     await showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1C2230),
+        backgroundColor: AppColors.surface,
         title: Row(children: [
-          const Icon(Icons.check_circle_rounded, color: Color(0xFF50FA7B), size: 22),
+          const Icon(Icons.check_circle_rounded, color: AppColors.success, size: 22),
           const SizedBox(width: 10),
           Flexible(child: Text(title)),
         ]),
@@ -1059,26 +1013,6 @@ class _CompressorScreenState extends State<_CompressorScreen> {
     );
   }
 
-  void _startProgress(String outputPath) {
-    _progress = 0;
-    _progressTimer = Timer.periodic(const Duration(seconds: 1), (_) async {
-      final sizeRaw = await _exec('stat -c%s "$outputPath" 2>/dev/null || echo 0');
-      final size = int.tryParse(sizeRaw.trim()) ?? 0;
-      // Estimation : ~50% compression ratio, augmente progressivement
-      if (mounted && _processing) {
-        setState(() {
-          _progress = (_progress + 0.02).clamp(0.0, 0.95);
-        });
-      }
-    });
-  }
-
-  void _stopProgress() {
-    _progressTimer?.cancel();
-    _progressTimer = null;
-    setState(() => _progress = 1.0);
-  }
-
   Future<void> _loadFolders() async {
     setState(() => _loading = true);
     final raw = await _exec(
@@ -1098,7 +1032,7 @@ class _CompressorScreenState extends State<_CompressorScreen> {
     final type = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1C2230),
+        backgroundColor: AppColors.surface,
         title: const Text('Type de compression'),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           const Text('Choisissez la méthode de compression :',
@@ -1174,7 +1108,7 @@ class _CompressorScreenState extends State<_CompressorScreen> {
     final del = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1C2230),
+        backgroundColor: AppColors.surface,
         title: const Text('Supprimer le dossier .wine ?'),
         content: Text('Supprimer :\n$_selected',
             style: const TextStyle(fontSize: 12, color: Colors.white70)),
@@ -1182,7 +1116,7 @@ class _CompressorScreenState extends State<_CompressorScreen> {
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Non')),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
             child: const Text('Supprimer'),
           ),
         ],
@@ -1234,10 +1168,10 @@ class _CompressorScreenState extends State<_CompressorScreen> {
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  _SectionLabel(label: 'DOSSIER .WINE', icon: Icons.wine_bar_rounded, accent: accent),
+                  const _SectionLabel(label: 'DOSSIER .WINE', icon: Icons.wine_bar_rounded, accent: accent),
                   const SizedBox(height: 8),
                   _wineFolders.isEmpty
-                      ? _EmptyHint('Aucun dossier .wine trouvé dans /userdata/roms/windows')
+                      ? const _EmptyHint('Aucun dossier .wine trouvé dans /userdata/roms/windows')
                       : _DropdownCard(
                           hint: 'Sélectionner un dossier .wine',
                           value: _selected, items: _wineFolders,
@@ -1266,8 +1200,8 @@ class _CompressorScreenState extends State<_CompressorScreen> {
                     ClipRRect(
                       borderRadius: BorderRadius.circular(6),
                       child: LinearProgressIndicator(
-                        backgroundColor: Colors.white.withOpacity(0.08),
-                        valueColor: AlwaysStoppedAnimation(Colors.orangeAccent.withOpacity(0.8)),
+                        backgroundColor: Colors.white.withValues(alpha: 0.08),
+                        valueColor: AlwaysStoppedAnimation(Colors.orangeAccent.withValues(alpha: 0.8)),
                         minHeight: 6,
                       ),
                     ),
@@ -1278,9 +1212,9 @@ class _CompressorScreenState extends State<_CompressorScreen> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF0A0C10),
+                        color: AppColors.bgDeep,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: Colors.white.withOpacity(0.06)),
+                        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
                       ),
                       child: SelectableText(_log,
                           style: const TextStyle(fontFamily: 'monospace', fontSize: 10,
@@ -1305,7 +1239,6 @@ class _DownloadRunnerScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const accent = Colors.tealAccent;
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -1372,7 +1305,7 @@ class _DownloadRunnerScreen extends StatelessWidget {
                     icon: Icons.system_update_alt_rounded,
                     title: 'GE-Custom V40',
                     subtitle: 'Installe la version fixe ge-custom V40\n(2 parties depuis GitHub)',
-                    color: Colors.greenAccent,
+                    color: AppColors.success,
                     onTap: () => Navigator.of(context).push(MaterialPageRoute(
                       builder: (_) => const _GeCustomV40Screen(),
                     )),
@@ -1382,7 +1315,7 @@ class _DownloadRunnerScreen extends StatelessWidget {
                     icon: Icons.delete_sweep_rounded,
                     title: 'Runner Manager',
                     subtitle: 'Liste et supprime les runners\ninstallés dans /wine/custom',
-                    color: Colors.redAccent,
+                    color: AppColors.danger,
                     onTap: () => Navigator.of(context).push(MaterialPageRoute(
                       builder: (_) => const _RunnerManagerScreen(),
                     )),
@@ -1492,7 +1425,7 @@ class _WineGeScreenState extends State<_WineGeScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1C2230),
+        backgroundColor: AppColors.surface,
         title: const Text('Confirmer le téléchargement'),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Version : $version', style: const TextStyle(color: Colors.tealAccent, fontWeight: FontWeight.bold)),
@@ -1565,11 +1498,11 @@ class _WineGeScreenState extends State<_WineGeScreen> {
       await showDialog(
         context: context,
         builder: (ctx) => AlertDialog(
-          backgroundColor: const Color(0xFF1C2230),
-          title: Row(children: [
-            const Icon(Icons.check_circle_rounded, color: Color(0xFF50FA7B), size: 22),
-            const SizedBox(width: 10),
-            const Flexible(child: Text('Installation réussie !')),
+          backgroundColor: AppColors.surface,
+          title: const Row(children: [
+            Icon(Icons.check_circle_rounded, color: AppColors.success, size: 22),
+            SizedBox(width: 10),
+            Flexible(child: Text('Installation réussie !')),
           ]),
           content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('Chemin :', style: TextStyle(color: Colors.white38, fontSize: 11)),
@@ -1594,7 +1527,6 @@ class _WineGeScreenState extends State<_WineGeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const accent = Colors.tealAccent;
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -1630,9 +1562,9 @@ class _WineGeScreenState extends State<_WineGeScreen> {
               child: Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: Colors.orangeAccent.withOpacity(0.08),
+                  color: Colors.orangeAccent.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.orangeAccent.withOpacity(0.2)),
+                  border: Border.all(color: Colors.orangeAccent.withValues(alpha: 0.2)),
                 ),
                 child: const Row(children: [
                   Icon(Icons.warning_amber_rounded, color: Colors.orangeAccent, size: 15),
@@ -1650,7 +1582,7 @@ class _WineGeScreenState extends State<_WineGeScreen> {
                   ? Center(child: Padding(
                       padding: const EdgeInsets.all(24),
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        const Icon(Icons.error_outline, color: Colors.redAccent, size: 36),
+                        const Icon(Icons.error_outline, color: AppColors.danger, size: 36),
                         const SizedBox(height: 12),
                         Text(_error!, textAlign: TextAlign.center,
                             style: const TextStyle(color: Colors.white54, fontSize: 12)),
@@ -1716,7 +1648,7 @@ class _WineGeScreenState extends State<_WineGeScreen> {
                                 ClipRRect(
                                   borderRadius: BorderRadius.circular(4),
                                   child: LinearProgressIndicator(
-                                    backgroundColor: Colors.white.withOpacity(0.08),
+                                    backgroundColor: Colors.white.withValues(alpha: 0.08),
                                     valueColor: const AlwaysStoppedAnimation(Colors.tealAccent),
                                     minHeight: 4,
                                   ),
@@ -1734,9 +1666,9 @@ class _WineGeScreenState extends State<_WineGeScreen> {
                                 width: double.infinity,
                                 padding: const EdgeInsets.all(10),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF0A0C10),
+                                  color: AppColors.bgDeep,
                                   borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(color: Colors.white.withOpacity(0.06)),
+                                  border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
                                 ),
                                 child: SelectableText(_log,
                                     style: const TextStyle(fontFamily: 'monospace', fontSize: 10,
@@ -1853,7 +1785,7 @@ class _WineVanillaScreenState extends State<_WineVanillaScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1C2230),
+        backgroundColor: AppColors.surface,
         title: const Text('Confirmer le téléchargement'),
         content: Text('Version : $version',
             style: const TextStyle(color: Colors.lightBlueAccent, fontWeight: FontWeight.bold)),
@@ -1912,9 +1844,9 @@ class _WineVanillaScreenState extends State<_WineVanillaScreen> {
       await showDialog(
         context: context,
         builder: (ctx) => AlertDialog(
-          backgroundColor: const Color(0xFF1C2230),
+          backgroundColor: AppColors.surface,
           title: const Row(children: [
-            Icon(Icons.check_circle_rounded, color: Color(0xFF50FA7B), size: 22),
+            Icon(Icons.check_circle_rounded, color: AppColors.success, size: 22),
             SizedBox(width: 10),
             Flexible(child: Text('Installation réussie !')),
           ]),
@@ -1940,7 +1872,6 @@ class _WineVanillaScreenState extends State<_WineVanillaScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const accent = Colors.lightBlueAccent;
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -1975,7 +1906,7 @@ class _WineVanillaScreenState extends State<_WineVanillaScreen> {
                   ? Center(child: Padding(
                       padding: const EdgeInsets.all(24),
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        const Icon(Icons.error_outline, color: Colors.redAccent, size: 36),
+                        const Icon(Icons.error_outline, color: AppColors.danger, size: 36),
                         const SizedBox(height: 12),
                         Text(_error!, textAlign: TextAlign.center,
                             style: const TextStyle(color: Colors.white54, fontSize: 12)),
@@ -2045,9 +1976,9 @@ class _WineVanillaScreenState extends State<_WineVanillaScreen> {
                                 width: double.infinity,
                                 padding: const EdgeInsets.all(10),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF0A0C10),
+                                  color: AppColors.bgDeep,
                                   borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(color: Colors.white.withOpacity(0.06)),
+                                  border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
                                 ),
                                 child: SelectableText(_log,
                                     style: const TextStyle(fontFamily: 'monospace', fontSize: 10,
@@ -2156,7 +2087,7 @@ class _WineTkgScreenState extends State<_WineTkgScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1C2230),
+        backgroundColor: AppColors.surface,
         title: const Text('Confirmer le téléchargement'),
         content: Text('Version : $version',
             style: const TextStyle(color: Colors.deepPurpleAccent, fontWeight: FontWeight.bold)),
@@ -2215,9 +2146,9 @@ class _WineTkgScreenState extends State<_WineTkgScreen> {
       await showDialog(
         context: context,
         builder: (ctx) => AlertDialog(
-          backgroundColor: const Color(0xFF1C2230),
+          backgroundColor: AppColors.surface,
           title: const Row(children: [
-            Icon(Icons.check_circle_rounded, color: Color(0xFF50FA7B), size: 22),
+            Icon(Icons.check_circle_rounded, color: AppColors.success, size: 22),
             SizedBox(width: 10),
             Flexible(child: Text('Installation réussie !')),
           ]),
@@ -2277,7 +2208,7 @@ class _WineTkgScreenState extends State<_WineTkgScreen> {
                   ? Center(child: Padding(
                       padding: const EdgeInsets.all(24),
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        const Icon(Icons.error_outline, color: Colors.redAccent, size: 36),
+                        const Icon(Icons.error_outline, color: AppColors.danger, size: 36),
                         const SizedBox(height: 12),
                         Text(_error!, textAlign: TextAlign.center,
                             style: const TextStyle(color: Colors.white54, fontSize: 12)),
@@ -2347,9 +2278,9 @@ class _WineTkgScreenState extends State<_WineTkgScreen> {
                                 width: double.infinity,
                                 padding: const EdgeInsets.all(10),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF0A0C10),
+                                  color: AppColors.bgDeep,
                                   borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(color: Colors.white.withOpacity(0.06)),
+                                  border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
                                 ),
                                 child: SelectableText(_log,
                                     style: const TextStyle(fontFamily: 'monospace', fontSize: 10,
@@ -2458,7 +2389,7 @@ class _GeProtonScreenState extends State<_GeProtonScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1C2230),
+        backgroundColor: AppColors.surface,
         title: const Text('Confirmer le téléchargement'),
         content: Text('Version : $version',
             style: const TextStyle(color: Colors.orangeAccent, fontWeight: FontWeight.bold)),
@@ -2526,9 +2457,9 @@ class _GeProtonScreenState extends State<_GeProtonScreen> {
       await showDialog(
         context: context,
         builder: (ctx) => AlertDialog(
-          backgroundColor: const Color(0xFF1C2230),
+          backgroundColor: AppColors.surface,
           title: const Row(children: [
-            Icon(Icons.check_circle_rounded, color: Color(0xFF50FA7B), size: 22),
+            Icon(Icons.check_circle_rounded, color: AppColors.success, size: 22),
             SizedBox(width: 10),
             Flexible(child: Text('Installation réussie !')),
           ]),
@@ -2588,7 +2519,7 @@ class _GeProtonScreenState extends State<_GeProtonScreen> {
                   ? Center(child: Padding(
                       padding: const EdgeInsets.all(24),
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        const Icon(Icons.error_outline, color: Colors.redAccent, size: 36),
+                        const Icon(Icons.error_outline, color: AppColors.danger, size: 36),
                         const SizedBox(height: 12),
                         Text(_error!, textAlign: TextAlign.center,
                             style: const TextStyle(color: Colors.white54, fontSize: 12)),
@@ -2658,9 +2589,9 @@ class _GeProtonScreenState extends State<_GeProtonScreen> {
                                 width: double.infinity,
                                 padding: const EdgeInsets.all(10),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF0A0C10),
+                                  color: AppColors.bgDeep,
                                   borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(color: Colors.white.withOpacity(0.06)),
+                                  border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
                                 ),
                                 child: SelectableText(_log,
                                     style: const TextStyle(fontFamily: 'monospace', fontSize: 10,
@@ -2725,7 +2656,7 @@ class _GeCustomV40ScreenState extends State<_GeCustomV40Screen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1C2230),
+        backgroundColor: AppColors.surface,
         title: const Text('Confirmer l\'installation'),
         content: const Text('Télécharger et installer ge-custom V40 ?',
             style: TextStyle(color: Colors.white70)),
@@ -2733,7 +2664,7 @@ class _GeCustomV40ScreenState extends State<_GeCustomV40Screen> {
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.greenAccent, foregroundColor: Colors.black),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.success, foregroundColor: Colors.black),
             child: const Text('Installer'),
           ),
         ],
@@ -2837,9 +2768,9 @@ class _GeCustomV40ScreenState extends State<_GeCustomV40Screen> {
       await showDialog(
         context: context,
         builder: (ctx) => AlertDialog(
-          backgroundColor: const Color(0xFF1C2230),
+          backgroundColor: AppColors.surface,
           title: const Row(children: [
-            Icon(Icons.check_circle_rounded, color: Color(0xFF50FA7B), size: 22),
+            Icon(Icons.check_circle_rounded, color: AppColors.success, size: 22),
             SizedBox(width: 10),
             Flexible(child: Text('Installation réussie !')),
           ]),
@@ -2890,9 +2821,9 @@ class _GeCustomV40ScreenState extends State<_GeCustomV40Screen> {
                   padding: const EdgeInsets.all(20),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const Row(children: [
-                      Icon(Icons.info_outline_rounded, color: Colors.greenAccent, size: 18),
+                      Icon(Icons.info_outline_rounded, color: AppColors.success, size: 18),
                       SizedBox(width: 8),
-                      Text('ge-custom V40', style: TextStyle(color: Colors.greenAccent, fontWeight: FontWeight.w700, fontSize: 15)),
+                      Text('ge-custom V40', style: TextStyle(color: AppColors.success, fontWeight: FontWeight.w700, fontSize: 15)),
                     ]),
                     const SizedBox(height: 10),
                     const Text('Version fixe hébergée sur GitHub.\nTéléchargement en 2 parties, assemblage et extraction automatiques.',
@@ -2906,7 +2837,7 @@ class _GeCustomV40ScreenState extends State<_GeCustomV40Screen> {
                       child: ElevatedButton.icon(
                         onPressed: _processing ? null : _install,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.greenAccent,
+                          backgroundColor: AppColors.success,
                           foregroundColor: Colors.black,
                           padding: const EdgeInsets.symmetric(vertical: 14),
                         ),
@@ -2928,7 +2859,7 @@ class _GeCustomV40ScreenState extends State<_GeCustomV40Screen> {
                   borderRadius: BorderRadius.circular(4),
                   child: const LinearProgressIndicator(
                     backgroundColor: Color(0x14FFFFFF),
-                    valueColor: AlwaysStoppedAnimation(Colors.greenAccent),
+                    valueColor: AlwaysStoppedAnimation(AppColors.success),
                     minHeight: 4,
                   ),
                 ),
@@ -2943,9 +2874,9 @@ class _GeCustomV40ScreenState extends State<_GeCustomV40Screen> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0A0C10),
+                      color: AppColors.bgDeep,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: Colors.white.withOpacity(0.06)),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
                     ),
                     child: SingleChildScrollView(
                       controller: _logScrollCtrl,
@@ -3025,9 +2956,9 @@ class _WineBottleManagerScreenState extends State<_WineBottleManagerScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1C2230),
-        title: Row(children: const [
-          Icon(Icons.warning_amber_rounded, color: Colors.redAccent, size: 22),
+        backgroundColor: AppColors.surface,
+        title: const Row(children: [
+          Icon(Icons.warning_amber_rounded, color: AppColors.danger, size: 22),
           SizedBox(width: 8),
           Flexible(child: Text('Supprimer la bouteille ?', overflow: TextOverflow.ellipsis)),
         ]),
@@ -3047,7 +2978,7 @@ class _WineBottleManagerScreenState extends State<_WineBottleManagerScreen> {
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
             child: const Text('Supprimer'),
           ),
         ],
@@ -3060,7 +2991,7 @@ class _WineBottleManagerScreenState extends State<_WineBottleManagerScreen> {
 
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text('🗑️ $display supprimée.'),
-      backgroundColor: const Color(0xFF1C2230),
+      backgroundColor: AppColors.surface,
     ));
     _loadBottles();
   }
@@ -3085,7 +3016,7 @@ class _WineBottleManagerScreenState extends State<_WineBottleManagerScreen> {
                 const Spacer(),
                 if (_loading)
                   const SizedBox(width: 16, height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.redAccent))
+                      child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.danger))
                 else
                   IconButton(
                     icon: const Icon(Icons.refresh_rounded, color: Colors.white38, size: 20),
@@ -3101,16 +3032,16 @@ class _WineBottleManagerScreenState extends State<_WineBottleManagerScreen> {
               child: Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: Colors.redAccent.withOpacity(0.08),
+                  color: AppColors.danger.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.redAccent.withOpacity(0.2)),
+                  border: Border.all(color: AppColors.danger.withValues(alpha: 0.2)),
                 ),
                 child: const Row(children: [
-                  Icon(Icons.warning_amber_rounded, color: Colors.redAccent, size: 15),
+                  Icon(Icons.warning_amber_rounded, color: AppColors.danger, size: 15),
                   SizedBox(width: 8),
                   Expanded(child: Text(
                     'Les bouteilles contiennent les paramètres et sauvegardes de vos jeux. La suppression est irréversible.',
-                    style: TextStyle(color: Colors.redAccent, fontSize: 11),
+                    style: TextStyle(color: AppColors.danger, fontSize: 11),
                   )),
                 ]),
               ),
@@ -3119,19 +3050,19 @@ class _WineBottleManagerScreenState extends State<_WineBottleManagerScreen> {
             Expanded(
               child: _loading
                   ? const Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      CircularProgressIndicator(color: Colors.redAccent),
+                      CircularProgressIndicator(color: AppColors.danger),
                       SizedBox(height: 12),
                       Text('Recherche des bouteilles...', style: TextStyle(color: Colors.white38, fontSize: 12)),
                     ]))
                   : _bottles.isEmpty
-                      ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-                          const Icon(Icons.wine_bar_outlined, color: Colors.white24, size: 48),
-                          const SizedBox(height: 12),
-                          const Text('Aucune bouteille trouvée.',
+                      ? const Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          Icon(Icons.wine_bar_outlined, color: Colors.white24, size: 48),
+                          SizedBox(height: 12),
+                          Text('Aucune bouteille trouvée.',
                               style: TextStyle(color: Colors.white38, fontSize: 13)),
-                          const SizedBox(height: 4),
+                          SizedBox(height: 4),
                           Text(_targetDir,
-                              style: const TextStyle(color: Colors.white24, fontSize: 10, fontFamily: 'monospace')),
+                              style: TextStyle(color: Colors.white24, fontSize: 10, fontFamily: 'monospace')),
                         ]))
                       : ListView.builder(
                           padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
@@ -3148,13 +3079,13 @@ class _WineBottleManagerScreenState extends State<_WineBottleManagerScreen> {
                               margin: const EdgeInsets.only(bottom: 8),
                               child: ListTile(
                                 contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                                leading: const Icon(Icons.wine_bar_rounded, color: Colors.redAccent, size: 22),
+                                leading: const Icon(Icons.wine_bar_rounded, color: AppColors.danger, size: 22),
                                 title: Text(name,
                                     style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600)),
                                 subtitle: Text(parent,
                                     style: const TextStyle(color: Colors.white38, fontSize: 11, fontFamily: 'monospace')),
                                 trailing: IconButton(
-                                  icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent, size: 22),
+                                  icon: const Icon(Icons.delete_outline_rounded, color: AppColors.danger, size: 22),
                                   onPressed: () => _confirmDelete(path),
                                   tooltip: 'Supprimer',
                                 ),
@@ -3236,9 +3167,9 @@ class _RunnerManagerScreenState extends State<_RunnerManagerScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1C2230),
-        title: Row(children: const [
-          Icon(Icons.warning_amber_rounded, color: Colors.redAccent, size: 22),
+        backgroundColor: AppColors.surface,
+        title: const Row(children: [
+          Icon(Icons.warning_amber_rounded, color: AppColors.danger, size: 22),
           SizedBox(width: 8),
           Flexible(child: Text('Supprimer le runner ?', overflow: TextOverflow.ellipsis)),
         ]),
@@ -3258,7 +3189,7 @@ class _RunnerManagerScreenState extends State<_RunnerManagerScreen> {
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
             child: const Text('Supprimer'),
           ),
         ],
@@ -3273,7 +3204,7 @@ class _RunnerManagerScreenState extends State<_RunnerManagerScreen> {
 
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text('🗑️ Runner "$name" supprimé.'),
-      backgroundColor: const Color(0xFF1C2230),
+      backgroundColor: AppColors.surface,
     ));
     _loadRunners();
   }
@@ -3298,7 +3229,7 @@ class _RunnerManagerScreenState extends State<_RunnerManagerScreen> {
                 const Spacer(),
                 if (_loading)
                   const SizedBox(width: 16, height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.redAccent))
+                      child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.danger))
                 else
                   IconButton(
                     icon: const Icon(Icons.refresh_rounded, color: Colors.white38, size: 20),
@@ -3308,28 +3239,28 @@ class _RunnerManagerScreenState extends State<_RunnerManagerScreen> {
                   ),
               ]),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 6, 16, 0),
               child: Text(_customDir,
-                  style: const TextStyle(color: Colors.white24, fontSize: 10, fontFamily: 'monospace')),
+                  style: TextStyle(color: Colors.white24, fontSize: 10, fontFamily: 'monospace')),
             ),
             const SizedBox(height: 8),
             Expanded(
               child: _loading
                   ? const Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      CircularProgressIndicator(color: Colors.redAccent),
+                      CircularProgressIndicator(color: AppColors.danger),
                       SizedBox(height: 12),
                       Text('Chargement des runners...', style: TextStyle(color: Colors.white38, fontSize: 12)),
                     ]))
                   : _runners.isEmpty
-                      ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-                          const Icon(Icons.folder_off_rounded, color: Colors.white24, size: 48),
-                          const SizedBox(height: 12),
-                          const Text('Aucun runner trouvé.',
+                      ? const Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          Icon(Icons.folder_off_rounded, color: Colors.white24, size: 48),
+                          SizedBox(height: 12),
+                          Text('Aucun runner trouvé.',
                               style: TextStyle(color: Colors.white38, fontSize: 13)),
-                          const SizedBox(height: 4),
+                          SizedBox(height: 4),
                           Text(_customDir,
-                              style: const TextStyle(color: Colors.white24, fontSize: 10, fontFamily: 'monospace')),
+                              style: TextStyle(color: Colors.white24, fontSize: 10, fontFamily: 'monospace')),
                         ]))
                       : ListView.builder(
                           padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
@@ -3346,7 +3277,7 @@ class _RunnerManagerScreenState extends State<_RunnerManagerScreen> {
                                 subtitle: Text('${r['size']}  •  ${r['date']}',
                                     style: const TextStyle(color: Colors.white38, fontSize: 11)),
                                 trailing: IconButton(
-                                  icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent, size: 22),
+                                  icon: const Icon(Icons.delete_outline_rounded, color: AppColors.danger, size: 22),
                                   onPressed: () => _confirmDelete(r),
                                   tooltip: 'Supprimer',
                                 ),
@@ -3452,7 +3383,7 @@ class _WinetricksScreenState extends State<_WinetricksScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text('Impossible de récupérer la liste Winetricks.'),
-          backgroundColor: Colors.redAccent,
+          backgroundColor: AppColors.danger,
         ));
       }
       return;
@@ -3474,7 +3405,7 @@ class _WinetricksScreenState extends State<_WinetricksScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1C2230),
+        backgroundColor: AppColors.surface,
         title: const Text('Confirmer l\'installation'),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Text('Trick :', style: TextStyle(color: Colors.white38, fontSize: 11)),
@@ -3524,9 +3455,9 @@ class _WinetricksScreenState extends State<_WinetricksScreen> {
       await showDialog(
         context: context,
         builder: (ctx) => AlertDialog(
-          backgroundColor: const Color(0xFF1C2230),
+          backgroundColor: AppColors.surface,
           title: const Row(children: [
-            Icon(Icons.check_circle_rounded, color: Color(0xFF50FA7B), size: 22),
+            Icon(Icons.check_circle_rounded, color: AppColors.success, size: 22),
             SizedBox(width: 10),
             Flexible(child: Text('Winetricks installé !')),
           ]),
@@ -3679,7 +3610,7 @@ class _WinetricksScreenState extends State<_WinetricksScreen> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   decoration: BoxDecoration(
-                    color: _commonMode ? Colors.purpleAccent.withOpacity(0.15) : Colors.transparent,
+                    color: _commonMode ? Colors.purpleAccent.withValues(alpha: 0.15) : Colors.transparent,
                     borderRadius: const BorderRadius.horizontal(left: Radius.circular(8)),
                     border: Border.all(color: _commonMode ? Colors.purpleAccent : Colors.white12),
                   ),
@@ -3697,7 +3628,7 @@ class _WinetricksScreenState extends State<_WinetricksScreen> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   decoration: BoxDecoration(
-                    color: !_commonMode ? Colors.purpleAccent.withOpacity(0.15) : Colors.transparent,
+                    color: !_commonMode ? Colors.purpleAccent.withValues(alpha: 0.15) : Colors.transparent,
                     borderRadius: const BorderRadius.horizontal(right: Radius.circular(8)),
                     border: Border.all(color: !_commonMode ? Colors.purpleAccent : Colors.white12),
                   ),
@@ -3728,7 +3659,7 @@ class _WinetricksScreenState extends State<_WinetricksScreen> {
                         final selected = _selectedTrick == id;
                         return Card(
                           margin: const EdgeInsets.only(bottom: 6),
-                          color: selected ? Colors.purpleAccent.withOpacity(0.12) : null,
+                          color: selected ? Colors.purpleAccent.withValues(alpha: 0.12) : null,
                           child: InkWell(
                             borderRadius: BorderRadius.circular(16),
                             onTap: _installing ? null : () {
@@ -3771,9 +3702,9 @@ class _WinetricksScreenState extends State<_WinetricksScreen> {
                         constraints: const BoxConstraints(maxHeight: 120),
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF0A0C10),
+                          color: AppColors.bgDeep,
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: Colors.white.withOpacity(0.06)),
+                          border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
                         ),
                         child: SingleChildScrollView(
                           controller: _logScroll,
