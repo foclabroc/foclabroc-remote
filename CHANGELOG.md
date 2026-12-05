@@ -7,7 +7,10 @@ Historique complet des versions depuis la création du projet.
 ## v3.22.0+52 — Décembre 2026
 
 ### ✨ Amélioration
-- **Sauvegardes d'état** : chargement depuis l'appli aussi sur Batocera 43/44, par les commandes réseau de RetroArch (`LOAD_STATE_SLOT`). Un bouton « Activer » les allume une fois (`global.retroarch.network_cmd_enable=true`), effectif au prochain lancement d'un jeu. Les slots numérotés se chargent sans redémarrer le jeu ; la sauvegarde auto ne se charge qu'au lancement ; refusé en mode hardcore. Émulateurs non RetroArch : lecture seule
+- **Sauvegardes d'état** : chargement depuis l'appli aussi sur Batocera 43/44 (jeux RetroArch), de deux façons :
+  - **relance sur la sauvegarde**, comme le menu de Batocera : la sauvegarde choisie est copiée en sauvegarde auto (l'ancienne gardée en `.bak`), le chargement auto est activé pour ce jeu le temps du lancement, puis le jeu est relancé dessus ;
+  - **chargement instantané** sans relance, si les commandes réseau de RetroArch sont activées (bouton « Activer », effectif au prochain lancement d'un jeu).
+  Refusé en mode hardcore ; émulateurs non RetroArch : lecture seule
 
 ---
 

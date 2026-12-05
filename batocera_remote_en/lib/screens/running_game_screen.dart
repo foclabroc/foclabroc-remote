@@ -370,6 +370,8 @@ class _RunningGameScreenState extends State<RunningGameScreen> {
       romPath: _gameInfo['path'] ?? '',
       gameName: _gameInfo['name'] ?? '',
       emulator: _gameInfo['emulator'] ?? '',
+      // relance : bloque la finalisation des scraps pendant l'arrêt/relance
+      onRelaunch: () => context.read<AppState>().markLaunchingGame(holdMs: 30000),
     );
   }
 

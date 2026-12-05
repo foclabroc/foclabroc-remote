@@ -544,11 +544,110 @@ class SaveStateItem {
   final String title;
   final String subtitle;
   final String image; // chemin sur Batocera (peut être vide)
-  const SaveStateItem(this.slot, this.title, this.subtitle, this.image);
+  final String file; // fichier de la sauvegarde (vide si fourni par ES)
+  const SaveStateItem(this.slot, this.title, this.subtitle, this.image, [this.file = '']);
 }
 
 /// Comment charger une sauvegarde : API d'ES, commande RetroArch, ou pas possible.
-enum _LoadVia { es, retroarch, none }
+enum _LoadVia { es, retroarch, relaunch, none }
+
+/// Script exécuté sur Batocera pour relancer le jeu sur une sauvegarde, comme
+/// ES le fait pour RetroArch : sauvegarde copiée en .state.auto (l'ancienne
+/// gardée en .bak), chargement auto activé pour ce jeu (<système>["<rom>"].autosave)
+/// le temps du lancement, arrêt du jeu puis relance par l'API d'ES, réglage
+/// remis comme avant 20 s plus tard.
+const _relaunchScript = r'''
+import os, sys, shutil, time, json, urllib.request
+# Relance le jeu en cours directement sur une sauvegarde d'état, comme ES le
+# fait pour RetroArch : sauvegarde copiée en .state.auto + chargement auto
+# activé pour ce jeu le temps du lancement, puis réglage remis comme avant.
+system, gsname, rompath, src, auto = sys.argv[1:6]
+CONF = '/userdata/system/batocera.conf'
+ES = 'http://127.0.0.1:1234'
+key = '%s["%s"].autosave' % (system, gsname)
+
+def es(path, data=None):
+    try:
+        req = urllib.request.Request(ES + path, data=data, method='POST' if data is not None else 'GET')
+        with urllib.request.urlopen(req, timeout=5) as r:
+            return r.read().decode('utf-8', 'replace')
+    except Exception:
+        return ''
+
+def set_key(value):
+    # value None = supprime la ligne ; écriture atomique
+    with open(CONF, encoding='utf-8', errors='surrogateescape') as f:
+        lines = f.read().split('\n')
+    out, done = [], False
+    for l in lines:
+        if l.startswith(key + '='):
+            if value is not None and not done:
+                out.append(key + '=' + value)
+            done = True
+        else:
+            out.append(l)
+    if value is not None and not done:
+        if out and out[-1] == '':
+            out.insert(len(out) - 1, key + '=' + value)
+        else:
+            out.append(key + '=' + value)
+    tmp = CONF + '.foclabroc.tmp'
+    with open(tmp, 'w', encoding='utf-8', errors='surrogateescape') as f:
+        f.write('\n'.join(out))
+    os.replace(tmp, CONF)
+
+def get_key():
+    try:
+        with open(CONF, encoding='utf-8', errors='surrogateescape') as f:
+            for l in f.read().split('\n'):
+                if l.startswith(key + '='):
+                    return l[len(key) + 1:]
+    except Exception:
+        pass
+    return None
+
+if not os.path.isfile(src):
+    print('ERR:nostate'); sys.exit(0)
+
+# 1. sauvegarde choisie -> .state.auto (l'ancienne gardée en .bak)
+if os.path.abspath(src) != os.path.abspath(auto):
+    for ext in ('', '.png'):
+        if os.path.isfile(auto + ext):
+            shutil.copy2(auto + ext, auto + ext + '.bak')
+    shutil.copy2(src, auto)
+    if os.path.isfile(src + '.png'):
+        shutil.copy2(src + '.png', auto + '.png')
+    elif os.path.isfile(auto + '.png'):
+        os.remove(auto + '.png')
+
+# 2. chargement auto activé pour ce jeu seulement
+old = get_key()
+set_key('1')
+
+# 3. arrêt du jeu en cours, puis relance par ES
+es('/emukill')
+for _ in range(40):
+    r = es('/runningGame')
+    if r == '' or '"msg"' in r:
+        break
+    time.sleep(0.5)
+time.sleep(1.5)
+es('/launch', rompath.encode('utf-8'))
+print('OK', flush=True)
+
+# 4. réglage remis comme avant, une fois le jeu démarré (processus détaché)
+if os.fork() == 0:
+    os.setsid()
+    fd = os.open(os.devnull, os.O_RDWR)
+    for n in (0, 1, 2):
+        os.dup2(fd, n)
+    time.sleep(20)
+    try:
+        set_key(old)
+    except Exception:
+        pass
+    os._exit(0)
+''';
 
 /// État des commandes réseau de RetroArch (quand ES ne sait pas charger).
 enum _RaState { ready, needEnable, needRestart, hardcore, unsupported }
@@ -620,6 +719,7 @@ Future<_StatesResult> _loadStates(
       slot < 0 ? 'Auto save' : 'Slot $slot',
       _fmtDate(DateTime.fromMillisecondsSinceEpoch(secs * 1000)),
       parts.sublist(2).join('|'),
+      path,
     )));
   }
   found.sort((a, b) => b.$1.compareTo(a.$1)); // plus récente d'abord
@@ -635,15 +735,16 @@ Future<_StatesResult> _loadStates(
     'global.retroachievements',
     'global.retroachievements.hardcore',
   ]);
+  // en hardcore, RetroArch refuse de charger une sauvegarde
+  if (conf['global.retroachievements'] == '1' && conf['global.retroachievements.hardcore'] == '1') {
+    return _StatesResult(items, _LoadVia.none, ra: _RaState.hardcore);
+  }
   final reply = await _raCommand(ssh, 'GET_STATUS');
   if (reply.startsWith('GET_STATUS')) {
-    // en hardcore, RetroArch refuse de charger une sauvegarde
-    if (conf['global.retroachievements'] == '1' && conf['global.retroachievements.hardcore'] == '1') {
-      return _StatesResult(items, _LoadVia.none, ra: _RaState.hardcore);
-    }
     return _StatesResult(items, _LoadVia.retroarch, ra: _RaState.ready);
   }
-  return _StatesResult(items, _LoadVia.none,
+  // 4. Sinon : relance du jeu directement sur la sauvegarde (méthode d'ES)
+  return _StatesResult(items, _LoadVia.relaunch,
       ra: conf['global.retroarch.network_cmd_enable'] == 'true'
           ? _RaState.needRestart
           : _RaState.needEnable);
@@ -656,6 +757,8 @@ class RunningSaveStatesSheet extends StatefulWidget {
   final String romPath;
   final String gameName;
   final String emulator;
+  /// Appelé juste avant une relance (bloque la finalisation des scraps)
+  final VoidCallback? onRelaunch;
   const RunningSaveStatesSheet({
     super.key,
     required this.ssh,
@@ -663,6 +766,7 @@ class RunningSaveStatesSheet extends StatefulWidget {
     required this.romPath,
     required this.gameName,
     this.emulator = '',
+    this.onRelaunch,
   });
 
   static Future<void> show(BuildContext context,
@@ -670,13 +774,15 @@ class RunningSaveStatesSheet extends StatefulWidget {
       required String systemName,
       required String romPath,
       required String gameName,
-      String emulator = ''}) {
+      String emulator = '',
+      VoidCallback? onRelaunch}) {
     return showModalBottomSheet<void>(
       context: context,
       useRootNavigator: true,
       isScrollControlled: true,
       builder: (_) => RunningSaveStatesSheet(
-          ssh: ssh, systemName: systemName, romPath: romPath, gameName: gameName, emulator: emulator),
+          ssh: ssh, systemName: systemName, romPath: romPath, gameName: gameName,
+          emulator: emulator, onRelaunch: onRelaunch),
     );
   }
 
@@ -739,7 +845,8 @@ class _RunningSaveStatesSheetState extends State<RunningSaveStatesSheet> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Load this save state?'),
-        content: Text('${s.title} · ${s.subtitle}\n\nThe game will resume from this save state. Unsaved progress will be lost.'),
+        content: Text('${s.title} · ${s.subtitle}\n\n'
+            '${via == _LoadVia.relaunch ? 'The game will restart directly on this save state (a few seconds). Unsaved progress will be lost. Your current auto save is kept as a copy (.bak).' : 'The game will resume from this save state. Unsaved progress will be lost.'}'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Load')),
@@ -757,6 +864,18 @@ class _RunningSaveStatesSheetState extends State<RunningSaveStatesSheet> {
       } else if (via == _LoadVia.retroarch) {
         final reply = await _raCommand(widget.ssh, 'LOAD_STATE_SLOT ${s.slot}');
         success = reply.startsWith('LOAD_STATE_SLOT');
+      } else if (via == _LoadVia.relaunch && s.file.isNotEmpty) {
+        widget.onRelaunch?.call();
+        final romFile = widget.romPath.split('/').last;
+        // nom de réglage par jeu, comme ES (FileData::getConfigurationName)
+        final gsName = romFile.replaceAll('=', '').replaceAll('#', '');
+        final auto = '${s.file.substring(0, s.file.lastIndexOf('.state'))}.state.auto';
+        const script = '/tmp/.foclabroc_relaunch.py';
+        final out = await _run(widget.ssh,
+            'echo ${base64.encode(utf8.encode(_relaunchScript))} | base64 -d > $script && '
+            'python3 $script ${_shQ(widget.systemName)} ${_shQ(gsName)} '
+            '${_shQ(widget.romPath)} ${_shQ(s.file)} ${_shQ(auto)} 2>&1; rm -f $script');
+        success = out.contains('OK');
       }
     } catch (_) {}
     if (!mounted) return;
@@ -764,7 +883,9 @@ class _RunningSaveStatesSheetState extends State<RunningSaveStatesSheet> {
     final messenger = ScaffoldMessenger.of(context);
     if (success) Navigator.of(context).pop();
     messenger.showSnackBar(SnackBar(
-      content: Text(success ? 'Save state loaded.' : 'Could not load this save state.'),
+      content: Text(success
+          ? (via == _LoadVia.relaunch ? 'Restarting the game on the save state…' : 'Save state loaded.')
+          : 'Could not load this save state.'),
       backgroundColor: success ? AppColors.surfaceHigh : AppColors.danger,
     ));
   }
@@ -802,6 +923,9 @@ class _RunningSaveStatesSheetState extends State<RunningSaveStatesSheet> {
     if (r.error != null) return _message(Icons.error_outline_rounded, r.error!, AppColors.danger);
     final (String? noticeText, bool showEnable) = switch (r.via) {
       _LoadVia.es || _LoadVia.retroarch => (null, false),
+      _LoadVia.relaunch => r.ra == _RaState.needRestart
+          ? ('Tapping a save state restarts the game directly on it. RetroArch commands are on: after a restart, loading will be instant.', false)
+          : ('Tapping a save state restarts the game directly on it (like the Batocera menu). For instant loading without a restart, turn on RetroArch commands (takes effect the next time a game starts).', true),
       _LoadVia.none => switch (r.ra) {
           _RaState.needEnable => ('To load a save state from the app, RetroArch must accept network commands. Turn it on once: it takes effect the next time a game starts.', true),
           _RaState.needRestart => ('RetroArch commands are on: restart the game to load save states from the app.', false),
