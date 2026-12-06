@@ -4,6 +4,13 @@ Historique complet des versions depuis la création du projet.
 
 ---
 
+## v3.27.0+57 — Décembre 2026
+
+### ✨ Nouveauté
+- **Mes fichiers 1fichier** (Foclabroc Tools) : liste ton dossier partagé 1fichier (recherche, sélection multiple, tailles), puis Batocera télécharge directement les fichiers choisis dans `/userdata/roms/<système>/` (système proposé d'après l'extension). File d'attente avec progression, arrêt possible, fichiers déjà présents ignorés, liste d'ES rafraîchie à la fin. Lien du dossier et clé API (compte Premium) enregistrés uniquement sur le téléphone
+
+---
+
 ## v3.26.0+56 — Décembre 2026
 
 ### ✨ Nouveauté

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/onefichier_downloads.dart';
 
 // ─── Foclabroc Tools ─────────────────────────────────────────────────────────
 
@@ -93,6 +94,16 @@ class FoclabroctoolsScreen extends StatelessWidget {
                     color: Colors.cyanAccent,
                     onTap: () => Navigator.of(context).push(MaterialPageRoute(
                       builder: (_) => const _RgsxInstallScreen(),
+                    )),
+                  ),
+                  const SizedBox(height: 12),
+                  _FoclabrocToolCard(
+                    icon: Icons.cloud_download_rounded,
+                    title: 'My 1fichier files',
+                    subtitle: 'List your 1fichier folder and download\nstraight to Batocera',
+                    color: Colors.orangeAccent,
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => const OneFichierScreen(),
                     )),
                   ),
                 ],
