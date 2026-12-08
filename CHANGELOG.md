@@ -4,6 +4,24 @@ Historique complet des versions depuis la création du projet.
 
 ---
 
+## v3.33.0+63 — Décembre 2026
+
+### ✨ Nouveautés
+- **Historique** : touche « Temps de jeu » → jeux classés par temps de jeu (re-toucher pour revenir au classement par date) ; touche « Top » → systèmes classés par temps de jeu (barre de progression, nombre de jeux), un appui filtre sur ce système. Le « Top » est désormais le système avec le plus de temps de jeu
+- **Succès** : bouton œil pour masquer les succès déjà débloqués (choix mémorisé)
+- **Menu** : « Jeu en cours » grisé tant qu'aucun jeu n'est lancé
+- **Système** : Quitter / Tuer grisés tant qu'aucun jeu n'est lancé
+
+### 🛠️ Améliorations
+- Historique : chiffres en police plus petite, réduits automatiquement au lieu d'être coupés (« 1333 h … »)
+- Message « Quoi de neuf ? » mis à jour
+
+### 🐛 Corrigé
+- **Bibliothèque hors ligne invisible** : le décodage en arrière-plan échouait (v3.32) et la copie n'était jamais enregistrée → corrigé (il faut se connecter une fois pour créer la copie)
+- Liste des jeux d'un système : titre et bouton retour masqués par le bouton menu
+
+---
+
 ## v3.32.0+62 — Décembre 2026
 
 ### ✨ Nouveauté

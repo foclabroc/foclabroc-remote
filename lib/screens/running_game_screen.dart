@@ -203,6 +203,7 @@ class _RunningGameScreenState extends State<RunningGameScreen> {
 
       if (raw.isEmpty) {
         setState(() { _gameInfo = {}; _imageBytes = null; _wheelBytes = null; _playTime = ''; _loading = false; });
+        if (mounted) context.read<AppState>().setGameRunning(false);
         return;
       }
 
@@ -231,6 +232,7 @@ class _RunningGameScreenState extends State<RunningGameScreen> {
           });
         }
         setState(() { _gameInfo = {}; _imageBytes = null; _wheelBytes = null; _playTime = ''; _loading = false; });
+        if (mounted) context.read<AppState>().setGameRunning(false);
         return;
       }
 
@@ -241,6 +243,7 @@ class _RunningGameScreenState extends State<RunningGameScreen> {
       if (_finalizeTimer?.isActive ?? false) _finalizeTimer?.cancel();
       if (!mounted) return;
       context.read<AppState>().clearLaunchingGame();
+      context.read<AppState>().setGameRunning(true);
       _previousRomPath = info['path']; // tracker l'état "running"
       setState(() { _gameInfo = info; _loading = false; });
 

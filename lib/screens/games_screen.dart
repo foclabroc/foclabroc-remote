@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:isolate';
 import 'dart:math';
 import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
@@ -461,7 +461,7 @@ final systems = list
       final out = await _execDirect("echo '$b64' | base64 -d | python3 -");
       if (!out.contains('FOC_LIB_B64')) return null;
       // Décodage hors du fil de l'interface
-      final lib = await Isolate.run(() => _decodeLibraryFull(out));
+      final lib = await compute(_decodeLibraryFull, out);
       if (lib == null) return null;
       _lastPayload = out;
       return (lib['games'] as List).cast<Map<String, dynamic>>();
@@ -544,7 +544,7 @@ final systems = list
       final f = File('${dir.path}/library.json');
       if (!await f.exists()) return;
       final content = await f.readAsString();
-      final data = await Isolate.run(() => _decodeSnapshot(content));
+      final data = await compute(_decodeSnapshot, content);
       if (data == null) return;
       final systems = (data['systems'] as List).cast<Map<String, dynamic>>();
       final games = (data['games'] as List).cast<Map<String, dynamic>>();
@@ -1320,27 +1320,20 @@ class _GamesListScreenState extends State<_GamesListScreen> {
       body: SafeArea(
         child: Column(
           children: [
+            // Décalé à droite du bouton menu (posé par HomeScreen)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              padding: const EdgeInsets.fromLTRB(64, 10, 16, 0),
               child: Row(children: [
-                GestureDetector(
+                HeaderIconButton(
+                  icon: Icons.arrow_back_rounded,
                   onTap: () => Navigator.of(context).pop(),
-                  child: const Icon(Icons.arrow_back_rounded, color: Colors.white54),
                 ),
                 const SizedBox(width: 12),
                 Expanded(child: Text(widget.fullname,
-                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontSize: 20),
+                    style: const TextStyle(color: AppColors.text, fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.3),
                     overflow: TextOverflow.ellipsis)),
-                if (_loading)
-                  SizedBox(width: 18, height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: accent))
-                else
-                  IconButton(
-                    icon: const Icon(Icons.refresh_rounded, color: Colors.white38, size: 20),
-                    onPressed: _loadGames,
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                  ),
+                const SizedBox(width: 8),
+                HeaderIconButton(icon: Icons.refresh_rounded, busy: _loading, onTap: _loadGames),
               ]),
             ),
             if (_games.isNotEmpty)

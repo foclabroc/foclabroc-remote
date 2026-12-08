@@ -64,6 +64,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
   bool _loading = false;
   String? _error;
   String _filter = ''; // système filtré ('' = tous)
+  bool _byTime = false; // list sorted by play time
   final Map<String, Uint8List> _logos = {}; // logos chargés par cet écran
 
   Future<Uint8List?> _fetch(String path) async {
@@ -215,15 +216,18 @@ class _HistoryScreenState extends State<HistoryScreen> {
       final d = _parse(g['lastplayed']?.toString());
       return d != null && d.isAfter(weekAgo);
     }).length;
-    final perSystem = <String, int>{};
+    // Per system: (key, play time, game count) — Top = most time
+    final perSystem = <String, (String, int, int)>{};
     for (final g in shown) {
       final n = (g['_systemFullname'] ?? g['_systemName'] ?? '').toString();
-      perSystem[n] = (perSystem[n] ?? 0) + 1;
+      final t = int.tryParse('${g['gametime'] ?? 0}') ?? 0;
+      final cur = perSystem[n];
+      perSystem[n] = (g['_systemName'].toString(), (cur?.$2 ?? 0) + t, (cur?.$3 ?? 0) + 1);
     }
     var topSystem = '';
-    var topCount = 0;
+    var topTime = 0;
     perSystem.forEach((k, v) {
-      if (v > topCount) { topSystem = k; topCount = v; }
+      if (v.$2 > topTime) { topSystem = k; topTime = v.$2; }
     });
 
     final content = !connected && _games.isEmpty
@@ -251,13 +255,28 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                         child: Row(children: [
                           Expanded(child: MiniStat(label: 'Last 7 days', value: '$weekCount', sub: 'games')),
-                          const SizedBox(width: 10),
-                          Expanded(child: MiniStat(label: 'Play time', value: totalTime > 0 ? _duration(totalTime) : '—', sub: 'in total')),
-                          const SizedBox(width: 10),
-                          Expanded(child: MiniStat(label: 'Top', value: topSystem.isEmpty ? '—' : topSystem, sub: topCount > 0 ? '$topCount games' : null)),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: MiniStat(
+                              label: 'Play time',
+                              value: totalTime > 0 ? _duration(totalTime) : '—',
+                              sub: _byTime ? 'sorted by time' : 'in total · sort',
+                              active: _byTime,
+                              onTap: () => setState(() => _byTime = !_byTime),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: MiniStat(
+                              label: 'Top',
+                              value: topSystem.isEmpty ? '—' : topSystem,
+                              sub: topTime > 0 ? _duration(topTime) : null,
+                              onTap: perSystem.isEmpty ? null : () => _showSystemRanking(perSystem),
+                            ),
+                          ),
                         ]),
                       ),
-                      Expanded(child: _list(shown)),
+                      Expanded(child: _byTime ? _timeList(shown) : _list(shown)),
                     ]);
 
     if (widget.asTab) {
@@ -298,6 +317,112 @@ class _HistoryScreenState extends State<HistoryScreen> {
       padding: const EdgeInsets.only(right: 6),
       child: Center(
         child: InfoChip(label: label, selected: selected, onTap: () => setState(() => _filter = key)),
+      ),
+    );
+  }
+
+  /// Games sorted by play time (most played first).
+  Widget _timeList(List<Map<String, dynamic>> games) {
+    int t(Map<String, dynamic> g) => int.tryParse('${g['gametime'] ?? 0}') ?? 0;
+    final sorted = games.where((g) => t(g) > 0).toList()..sort((a, b) => t(b).compareTo(t(a)));
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+      children: [
+        SectionLabel('Ranked by play time',
+            icon: Icons.timer_rounded,
+            padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
+            trailing: SectionAction('By date', onTap: () => setState(() => _byTime = false))),
+        if (sorted.isEmpty)
+          const Padding(
+            padding: EdgeInsets.all(24),
+            child: Text('No play time recorded.',
+                textAlign: TextAlign.center, style: TextStyle(color: AppColors.textMuted)),
+          )
+        else
+          GroupCard(children: [
+            for (final g in sorted) _tile(g, _parse(g['lastplayed']?.toString())),
+          ]),
+      ],
+    );
+  }
+
+  /// Systems ranked by play time; tap one to filter on it.
+  void _showSystemRanking(Map<String, (String, int, int)> perSystem) {
+    final entries = perSystem.entries.toList()..sort((a, b) => b.value.$2.compareTo(a.value.$2));
+    final maxTime = entries.isEmpty ? 1 : (entries.first.value.$2 == 0 ? 1 : entries.first.value.$2);
+    showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (ctx) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.6,
+        minChildSize: 0.3,
+        maxChildSize: 0.92,
+        builder: (_, scroll) => ListView(
+          controller: scroll,
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          children: [
+            Center(
+              child: Container(width: 36, height: 4,
+                  decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2))),
+            ),
+            const SizedBox(height: 14),
+            const Text('Systems by play time',
+                style: TextStyle(color: AppColors.text, fontSize: 17, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 12),
+            for (var i = 0; i < entries.length; i++)
+              InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  setState(() { _filter = entries[i].value.$1; _byTime = true; });
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Row(children: [
+                      SizedBox(
+                        width: 26,
+                        child: Text('${i + 1}',
+                            style: TextStyle(
+                                color: i == 0 ? AppColors.warning : AppColors.textMuted,
+                                fontSize: 13, fontWeight: FontWeight.w800)),
+                      ),
+                      Expanded(
+                        child: Text(entries[i].key,
+                            maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: AppColors.text, fontSize: 14, fontWeight: FontWeight.w600)),
+                      ),
+                      Text(entries[i].value.$2 > 0 ? _duration(entries[i].value.$2) : '—',
+                          style: const TextStyle(color: AppColors.text, fontSize: 13, fontWeight: FontWeight.w700)),
+                    ]),
+                    Padding(
+                      padding: const EdgeInsets.only(left: 26, top: 5),
+                      child: Row(children: [
+                        Expanded(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(3),
+                            child: LinearProgressIndicator(
+                              value: entries[i].value.$2 / maxTime,
+                              minHeight: 5,
+                              color: i == 0 ? AppColors.warning : UiColors.info,
+                              backgroundColor: Colors.white.withValues(alpha: 0.08),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Text('${entries[i].value.$3} games',
+                            style: const TextStyle(color: AppColors.textMuted, fontSize: 11)),
+                      ]),
+                    ),
+                  ]),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

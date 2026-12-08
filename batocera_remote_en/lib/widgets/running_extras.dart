@@ -299,12 +299,24 @@ class RunningAchievementsSheet extends StatefulWidget {
 class _RunningAchievementsSheetState extends State<RunningAchievementsSheet> {
   _RaResult? _result;
   bool _loading = true;
+  bool _hideEarned = false; // hide already unlocked achievements (remembered)
   final _keyCtrl = TextEditingController();
 
   @override
   void initState() {
     super.initState();
     _load();
+    SharedPreferences.getInstance().then((p) {
+      if (mounted) setState(() => _hideEarned = p.getBool('ra_hide_earned') ?? false);
+    });
+  }
+
+  Future<void> _toggleHideEarned() async {
+    setState(() => _hideEarned = !_hideEarned);
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setBool('ra_hide_earned', _hideEarned);
+    } catch (_) {}
   }
 
   @override
@@ -360,6 +372,12 @@ class _RunningAchievementsSheetState extends State<RunningAchievementsSheet> {
                 onPressed: _forgetKey,
                 icon: const Icon(Icons.key_off_rounded, size: 20, color: AppColors.textMuted),
               ),
+            IconButton(
+              tooltip: _hideEarned ? 'Show unlocked achievements' : 'Hide unlocked achievements',
+              onPressed: _toggleHideEarned,
+              icon: Icon(_hideEarned ? Icons.visibility_off_rounded : Icons.visibility_rounded,
+                  size: 20, color: _hideEarned ? AppColors.warning : AppColors.textMuted),
+            ),
             IconButton(
               tooltip: 'Refresh',
               onPressed: _loading ? null : _load,
@@ -437,7 +455,15 @@ class _RunningAchievementsSheetState extends State<RunningAchievementsSheet> {
           ]),
         ),
         const SizedBox(height: 12),
-        for (final a in p.achievements) _AchievementTile(a, gameId: widget.cheevosId),
+        for (final a in p.achievements)
+          if (!_hideEarned || !a.earned) _AchievementTile(a, gameId: widget.cheevosId),
+        if (_hideEarned && p.achievements.isNotEmpty && p.achievements.every((a) => a.earned))
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 24),
+            child: Text('All achievements unlocked 🎉',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+          ),
       ],
     );
   }

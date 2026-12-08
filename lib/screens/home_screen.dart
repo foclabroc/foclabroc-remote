@@ -24,7 +24,7 @@ import '../models/ui_state.dart';
 import '../widgets/update_installer.dart';
 import '../widgets/whats_new_dialog.dart';
 
-const kAppVersion = '3.32-FR';
+const kAppVersion = '3.33-FR';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -467,6 +467,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     label: _tabs[i].label,
                     selected: _index == i,
                     accent: accent,
+                    // « Jeu en cours » : seulement quand un jeu tourne
+                    enabled: i != 2 || _index == 2 || context.watch<AppState>().gameRunning,
                     onTap: () => _goTo(i),
                   ),
                 ],
@@ -496,12 +498,14 @@ class _DrawerItem extends StatelessWidget {
   final bool selected;
   final Color accent;
   final VoidCallback onTap;
+  final bool enabled;
   const _DrawerItem({
     required this.icon,
     required this.label,
     required this.selected,
     required this.accent,
     required this.onTap,
+    this.enabled = true,
   });
 
   @override
@@ -513,8 +517,10 @@ class _DrawerItem extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.md),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: onTap,
-          child: SizedBox(
+          onTap: enabled ? onTap : null,
+          child: Opacity(
+            opacity: enabled ? 1 : 0.35,
+            child: SizedBox(
             height: 44,
             child: Row(children: [
               AnimatedContainer(
@@ -538,6 +544,7 @@ class _DrawerItem extends StatelessWidget {
                     )),
               ),
             ]),
+          ),
           ),
         ),
       ),

@@ -122,7 +122,7 @@ class SystemScreen extends StatelessWidget {
                         label: 'Quitter',
                         subtitle: 'Arrêt propre',
                         color: UiColors.info,
-                        onTap: () => _confirmAction(context,
+                        onTap: !state.gameRunning ? null : () => _confirmAction(context,
                           title: 'Quitter le jeu ?',
                           body: 'Le jeu va être quitté proprement.',
                           dangerous: false,
@@ -135,7 +135,7 @@ class SystemScreen extends StatelessWidget {
                         label: 'Tuer',
                         subtitle: 'Force kill',
                         color: AppColors.danger,
-                        onTap: () => _confirmAction(context,
+                        onTap: !state.gameRunning ? null : () => _confirmAction(context,
                           title: 'Forcer l\'arrêt ?',
                           body: "L'émulateur va être tué.",
                           dangerous: true,
@@ -445,12 +445,14 @@ class _MiniAction extends StatelessWidget {
   final String label;
   final String subtitle;
   final Color color;
-  final VoidCallback onTap;
-  const _MiniAction({required this.icon, required this.label, required this.subtitle, required this.color, required this.onTap});
+  final VoidCallback? onTap;
+  const _MiniAction({required this.icon, required this.label, required this.subtitle, required this.color, this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    return UiCard(
+    return Opacity(
+      opacity: onTap == null ? 0.4 : 1,
+      child: UiCard(
       radius: 14,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       onTap: onTap,
@@ -465,6 +467,7 @@ class _MiniAction extends StatelessWidget {
           ]),
         ),
       ]),
+      ),
     );
   }
 }

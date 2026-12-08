@@ -486,17 +486,30 @@ class MiniStat extends StatelessWidget {
   final String value;
   final String? sub;
   final bool dark;
-  const MiniStat({super.key, required this.label, required this.value, this.sub, this.dark = false});
+  final VoidCallback? onTap;
+  final bool active;
+  const MiniStat({super.key, required this.label, required this.value, this.sub, this.dark = false, this.onTap, this.active = false});
 
   @override
   Widget build(BuildContext context) {
     final child = Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-      Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.textMuted, fontSize: 11)),
+      Row(children: [
+        Expanded(
+          child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: active ? AppColors.accent : AppColors.textMuted, fontSize: 11)),
+        ),
+        if (onTap != null)
+          Icon(Icons.unfold_more_rounded, size: 13, color: active ? AppColors.accent : AppColors.textMuted),
+      ]),
       const SizedBox(height: 2),
-      Text(value,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(color: AppColors.text, fontSize: dark ? 13 : 19, fontWeight: FontWeight.w800)),
+      // Réduit le texte s'il est trop long au lieu de le couper
+      FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Text(value,
+            maxLines: 1,
+            style: TextStyle(color: AppColors.text, fontSize: dark ? 13 : 16, fontWeight: FontWeight.w800)),
+      ),
       if (sub != null) Text(sub!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.textMuted, fontSize: 11)),
     ]);
     if (dark) {
@@ -506,7 +519,12 @@ class MiniStat extends StatelessWidget {
         child: child,
       );
     }
-    return UiCard(padding: const EdgeInsets.all(12), child: child);
+    return UiCard(
+      padding: const EdgeInsets.all(12),
+      onTap: onTap,
+      borderColor: active ? AppColors.accent.withValues(alpha: 0.6) : null,
+      child: child,
+    );
   }
 }
 

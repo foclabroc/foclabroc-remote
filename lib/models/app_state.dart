@@ -57,6 +57,15 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
+  // Un jeu tourne sur Batocera (mis à jour par l'onglet Jeu en cours, toutes les 5 s)
+  bool _gameRunning = false;
+  bool get gameRunning => _gameRunning && isConnected;
+  void setGameRunning(bool v) {
+    if (v == _gameRunning) return;
+    _gameRunning = v;
+    notifyListeners();
+  }
+
   ConnectionStatus get status => _status;
   String get errorMessage => _errorMessage;
   bool get isConnected => _status == ConnectionStatus.connected;

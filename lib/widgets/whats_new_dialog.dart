@@ -10,7 +10,7 @@ class WhatsNewDialog extends StatefulWidget {
   const WhatsNewDialog({super.key});
 
   /// Change à chaque nouvelle liste de nouveautés.
-  static const version = '3.32';
+  static const version = '3.33';
   static const _prefKey = 'whats_new_hidden_version';
 
   /// Affiche le message si l'utilisateur ne l'a pas masqué pour cette version.
@@ -37,6 +37,10 @@ class _WhatsNewDialogState extends State<WhatsNewDialog> {
   bool _hide = false;
 
   static const _items = <(IconData, Color, String, String)>[
+    (Icons.insights_rounded, UiColors.purple, 'Historique : classements',
+        'Touche « Temps de jeu » pour classer tes jeux, « Top » pour classer les systèmes par temps de jeu.'),
+    (Icons.emoji_events_rounded, AppColors.warning, 'Succès',
+        'Masque ceux déjà débloqués (icône œil), touche un succès pour ouvrir sa page RetroAchievements.'),
     (Icons.apps_rounded, AppColors.accent, 'Tuile « Tous les jeux »',
         'En haut de la Bibliothèque : le total réel (sans collections ni doublons) et la liste complète en un geste.'),
     (Icons.auto_awesome_rounded, AppColors.accent, 'Nouveau look',
@@ -47,12 +51,8 @@ class _WhatsNewDialogState extends State<WhatsNewDialog> {
         'Onglet Capture : aperçu, plein écran, partage, suppression, et accès au dossier des vidéos.'),
     (Icons.filter_list_rounded, AppColors.success, 'Bibliothèque plus pratique',
         'Filtres Favoris / Succès / Collections, recherche sans doublons, nombre de jeux plus lisible.'),
-    (Icons.insights_rounded, UiColors.purple, 'Historique en chiffres',
-        'Jeux des 7 derniers jours, temps de jeu et système le plus joué.'),
     (Icons.push_pin_rounded, UiColors.cyan, 'Jeux épinglés',
         'Le jeu déjà lancé est marqué « En cours » et n\'est plus relancé.'),
-    (Icons.emoji_events_rounded, AppColors.warning, 'Succès cliquables',
-        'Toucher un succès ouvre sa page sur RetroAchievements.'),
   ];
 
   @override

@@ -10,7 +10,7 @@ class WhatsNewDialog extends StatefulWidget {
   const WhatsNewDialog({super.key});
 
   /// Change it with every new list of changes.
-  static const version = '3.32';
+  static const version = '3.33';
   static const _prefKey = 'whats_new_hidden_version';
 
   /// Shows the message unless the user hid it for this version.
@@ -37,6 +37,10 @@ class _WhatsNewDialogState extends State<WhatsNewDialog> {
   bool _hide = false;
 
   static const _items = <(IconData, Color, String, String)>[
+    (Icons.insights_rounded, UiColors.purple, 'History: rankings',
+        'Tap "Play time" to rank your games, "Top" to rank systems by play time.'),
+    (Icons.emoji_events_rounded, AppColors.warning, 'Achievements',
+        'Hide the unlocked ones (eye icon), tap one to open its RetroAchievements page.'),
     (Icons.apps_rounded, AppColors.accent, '"All games" tile',
         'At the top of the Library: the real total (no collections or duplicates) and the full list in one tap.'),
     (Icons.auto_awesome_rounded, AppColors.accent, 'New look',
@@ -47,12 +51,8 @@ class _WhatsNewDialogState extends State<WhatsNewDialog> {
         'Capture tab: preview, full screen, share, delete, and access to the video folder.'),
     (Icons.filter_list_rounded, AppColors.success, 'Handier library',
         'Favorites / Achievements / Collections filters, search without duplicates, clearer game counts.'),
-    (Icons.insights_rounded, UiColors.purple, 'History in numbers',
-        'Games of the last 7 days, play time and most played system.'),
     (Icons.push_pin_rounded, UiColors.cyan, 'Pinned games',
         'The game already running is marked "Running" and is no longer relaunched.'),
-    (Icons.emoji_events_rounded, AppColors.warning, 'Clickable achievements',
-        'Tap an achievement to open its RetroAchievements page.'),
   ];
 
   @override
