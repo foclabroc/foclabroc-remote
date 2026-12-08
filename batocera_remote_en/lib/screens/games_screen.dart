@@ -27,6 +27,10 @@ class _GamesScreenState extends State<GamesScreen> {
   String _globalSearch = '';
   List<Map<String, dynamic>> _allGames = [];
   final Map<String, int> _gameCounts = {};
+  // Systems that are collections (mario, 2players…): their games duplicate
+  // those of the real systems → excluded from global search, the total and
+  // the random game (still shown in the grid).
+  final Set<String> _collectionSystems = {};
   bool _loadingAllGames = false;
   bool _loadingRandom = false;
 
@@ -231,7 +235,17 @@ final systems = list
           .toList();
       systems.sort((a, b) => (a['fullname'] ?? '').toString()
           .compareTo((b['fullname'] ?? '').toString()));
-      setState(() { _systems = systems; _loadingSystems = false; });
+      final collections = systems
+          .where((s) => s['collection'] == 'true' || s['collection'] == true)
+          .map((s) => s['name'].toString())
+          .toSet();
+      setState(() {
+        _systems = systems;
+        _collectionSystems
+          ..clear()
+          ..addAll(collections);
+        _loadingSystems = false;
+      });
       await _loadLogos(systems);
       _loadGameCounts(systems);
     } catch (_) {
@@ -274,6 +288,32 @@ final systems = list
     });
     }
   }
+
+  /// Games from real systems only, one copy per file
+  /// (collections reuse the same ROMs).
+  List<Map<String, dynamic>> get _uniqueGames {
+    final byPath = <String, int>{};
+    final out = <Map<String, dynamic>>[];
+    for (final g in _allGames) {
+      final sys = g['_systemName']?.toString() ?? '';
+      if (_collectionSystems.contains(sys)) continue;
+      final path = (g['path'] ?? '').toString();
+      if (path.isEmpty) { out.add(g); continue; }
+      final idx = byPath[path];
+      if (idx == null) {
+        byPath[path] = out.length;
+        out.add(g);
+      } else if (path.startsWith('/userdata/roms/$sys/')) {
+        // Duplicate: keep the entry of the system that really holds the ROM
+        out[idx] = g;
+      }
+    }
+    return out;
+  }
+
+  int get _totalGames => _gameCounts.entries
+      .where((e) => !_collectionSystems.contains(e.key))
+      .fold(0, (a, e) => a + e.value);
 
   Future<File> _getCacheFile() async {
     final dir = await getTemporaryDirectory();
@@ -340,7 +380,9 @@ final systems = list
       return;
     }
 
-    final game = _allGames[Random().nextInt(_allGames.length)];
+    final unique = _uniqueGames;
+    final pool = unique.isNotEmpty ? unique : _allGames;
+    final game = pool[Random().nextInt(pool.length)];
     setState(() => _loadingRandom = false);
 
     Navigator.of(context).push(MaterialPageRoute(
@@ -518,8 +560,8 @@ final systems = list
                                 Padding(
                                   padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
                                   child: Text(
-                                    'Total : ${_gameCounts.values.fold(0, (a, b) => a + b)} games',
-                                    style: TextStyle(color: accent, fontSize: 12, fontWeight: FontWeight.w700),
+                                    'Total : $_totalGames games',
+                                    style: const TextStyle(color: Color(0xFF9CC9F0), fontSize: 13, fontWeight: FontWeight.w700),
                                     textAlign: TextAlign.center,
                                   ),
                                 ),
@@ -573,7 +615,7 @@ final systems = list
       ]));
     }
     final q = _globalSearch.toLowerCase();
-    final results = _allGames.where((g) =>
+    final results = _uniqueGames.where((g) =>
         (g['name'] ?? '').toString().toLowerCase().contains(q)).toList();
     if (results.isEmpty) {
       return Center(child: Text('No results for "$_globalSearch"',
@@ -712,16 +754,16 @@ class _SystemCard extends StatelessWidget {
               right: 0,
               child: Center(
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   decoration: BoxDecoration(
                     color: Colors.lightBlue,
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(9),
                   ),
                   child: Text(
                     '$countStr games',
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 9,
+                      fontSize: 11.5,
                       fontWeight: FontWeight.w700,
                     ),
                   ),

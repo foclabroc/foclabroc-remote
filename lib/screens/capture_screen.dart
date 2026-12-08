@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/app_state.dart';
 import '../theme/app_theme.dart';
+import 'screenshot_gallery_screen.dart';
 
 class CaptureScreen extends StatefulWidget {
   const CaptureScreen({super.key});
@@ -95,7 +96,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
     setState(() => _loadingScreenshot = true);
     try {
       await state.ssh.screenshot();
-      if (mounted) _showSuccess('Screenshot enregistré dans : /userdata/screenshots');
+      if (mounted) _showSuccess('Screenshot enregistré dans : /userdata/screenshots', onView: _openGallery);
     } catch (e) {
       if (mounted) _showError('Erreur : $e');
     } finally {
@@ -135,8 +136,17 @@ class _CaptureScreenState extends State<CaptureScreen> {
     }
   }
 
-  void _showSuccess(String msg) {
+  void _openGallery() {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => const ScreenshotGalleryScreen(),
+    ));
+  }
+
+  void _showSuccess(String msg, {VoidCallback? onView}) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      action: onView == null
+          ? null
+          : SnackBarAction(label: 'Voir', textColor: AppColors.accent, onPressed: onView),
       content: Row(children: [
         const Icon(Icons.check_circle_rounded, color: AppColors.success, size: 18),
         const SizedBox(width: 10),
@@ -210,6 +220,15 @@ class _CaptureScreenState extends State<CaptureScreen> {
                                   child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black))
                               : const Icon(Icons.camera_alt_rounded),
                           label: Text(_loadingScreenshot ? 'Capture en cours...' : 'Prendre un screenshot'),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: state.isConnected ? _openGallery : null,
+                          icon: const Icon(Icons.photo_library_rounded),
+                          label: const Text('Voir les screenshots'),
                         ),
                       ),
                     ],

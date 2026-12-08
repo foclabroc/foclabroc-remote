@@ -4,6 +4,21 @@ Historique complet des versions depuis la création du projet.
 
 ---
 
+## v3.28.0+58 — Décembre 2026
+
+### ✨ Nouveauté
+- **Galerie des screenshots** (onglet Capture, bouton « Voir les screenshots », ou « Voir » juste après une capture) : les captures de `/userdata/screenshots` en grille, de la plus récente à la plus ancienne (miniatures générées sur Batocera pour aller vite). Plein écran avec balayage et zoom au doigt, partage (enregistrer dans la galerie du téléphone, envoyer…) et suppression sur Batocera
+
+### 🛠️ Améliorations (Bibliothèque)
+- Nombre de jeux par système plus gros et plus lisible
+- Total des jeux dans une couleur plus douce (bleu clair au lieu du rouge)
+- Recherche globale : les collections sont exclues, chaque jeu n'apparaît plus qu'une fois. Le total et le jeu au hasard ne comptent plus les collections non plus
+
+### 🗑️ Retiré
+- **Mes fichiers 1fichier** (Foclabroc Tools), ajouté en v3.27.0
+
+---
+
 ## v3.27.0+57 — Décembre 2026
 
 ### ✨ Nouveauté
