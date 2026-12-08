@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/app_state.dart';
 import '../services/ssh_service.dart';
 import '../theme/app_theme.dart';
+import 'ui_kit.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Jeux épinglés (écran Connexion) et thème d'EmulationStation (onglet Système)
@@ -212,108 +213,129 @@ class _PinnedGamesSectionState extends State<PinnedGamesSection> {
     return ValueListenableBuilder<List<Map<String, String>>>(
       valueListenable: PinnedGames.items,
       builder: (context, games, _) {
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 16),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Row(children: [
-              Icon(Icons.push_pin_rounded, color: AppColors.textMuted, size: 14),
-              SizedBox(width: 6),
-              Text('JEUX ÉPINGLÉS',
-                  style: TextStyle(color: AppColors.textMuted, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1)),
-            ]),
-            const SizedBox(height: 10),
-            if (games.isEmpty)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: const Text('Épingle jusqu\'à 4 jeux depuis leur fiche (icône punaise) pour les lancer d\'ici en un geste.',
-                    style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5, height: 1.4)),
-              )
-            else
-              GridView.count(
-                crossAxisCount: 2,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 8,
-                crossAxisSpacing: 8,
-                childAspectRatio: 2.6,
-                children: [for (final g in games) _tile(g)],
-              ),
-          ]),
-        );
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          SectionLabel('Jeux épinglés',
+              icon: Icons.push_pin_rounded,
+              trailing: Text('${games.length} / ${PinnedGames.max}',
+                  style: const TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600))),
+          if (games.isEmpty)
+            const UiCard(
+              padding: EdgeInsets.all(14),
+              child: Text('Épingle jusqu\'à 4 jeux depuis leur fiche (icône punaise) pour les lancer d\'ici en un geste.',
+                  style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5, height: 1.4)),
+            )
+          else
+            GridView.count(
+              crossAxisCount: 2,
+              shrinkWrap: true,
+              padding: EdgeInsets.zero,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              childAspectRatio: 1.75,
+              children: [for (final g in games) _tile(g)],
+            ),
+        ]);
       },
     );
   }
 
   Widget _tile(Map<String, String> g) {
-    final accent = Theme.of(context).colorScheme.primary;
     final isRunning = (_runningPath ?? '').isNotEmpty && _runningPath == g['path'];
+    final m = RegExp(r'^/userdata/roms/([^/]+)/').firstMatch(g['path'] ?? '');
+    final tint = systemTint(m?.group(1) ?? (g['system'] ?? ''));
     return Material(
-      color: AppColors.surface,
+      color: Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        side: const BorderSide(color: AppColors.border),
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: isRunning ? AppColors.success.withValues(alpha: 0.5) : AppColors.border),
       ),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: isRunning
-            ? null
-            : () async {
-                await launchGameByPath(context, g['path']!, g['name'] ?? '');
-                // Le jeu met quelques secondes à démarrer
-                Future.delayed(const Duration(seconds: 6), _refreshRunning);
-              },
-        onLongPress: () async {
-          final ok = await showDialog<bool>(
-            context: context,
-            builder: (ctx) => AlertDialog(
-              title: const Text('Désépingler ce jeu ?'),
-              content: Text(g['name'] ?? ''),
-              actions: [
-                TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
-                ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Désépingler')),
-              ],
-            ),
-          );
-          if (ok == true) PinnedGames.remove(g['path']!);
-        },
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
-          child: Row(children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(g['name'] ?? '',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: AppColors.text, fontSize: 13, fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 2),
-                  Text(g['system'] ?? '',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: AppColors.textMuted, fontSize: 11)),
+      child: Ink(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [tint, Color.alphaBlend(Colors.black.withValues(alpha: 0.55), tint)],
+          ),
+        ),
+        child: InkWell(
+          onTap: isRunning
+              ? null
+              : () async {
+                  await launchGameByPath(context, g['path']!, g['name'] ?? '');
+                  // Le jeu met quelques secondes à démarrer
+                  Future.delayed(const Duration(seconds: 6), _refreshRunning);
+                },
+          onLongPress: () async {
+            final ok = await showDialog<bool>(
+              context: context,
+              builder: (ctx) => AlertDialog(
+                title: const Text('Désépingler ce jeu ?'),
+                content: Text(g['name'] ?? ''),
+                actions: [
+                  TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
+                  ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Désépingler')),
                 ],
+              ),
+            );
+            if (ok == true) PinnedGames.remove(g['path']!);
+          },
+          child: Stack(children: [
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Colors.transparent, Colors.black.withValues(alpha: 0.7)],
+                    stops: const [0.2, 1.0],
+                  ),
+                ),
               ),
             ),
             if (isRunning)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                decoration: BoxDecoration(
-                  color: AppColors.success.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(8),
+              Positioned(
+                top: 8,
+                left: 8,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: AppColors.success.withValues(alpha: 0.9),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Text('EN COURS',
+                      style: TextStyle(color: Color(0xFF062B10), fontSize: 10, fontWeight: FontWeight.w800)),
                 ),
-                child: const Text('En cours',
-                    style: TextStyle(color: AppColors.success, fontSize: 10.5, fontWeight: FontWeight.w700)),
-              )
-            else
-              Icon(Icons.play_circle_fill_rounded, color: accent, size: 26),
+              ),
+            Positioned(
+              left: 10,
+              right: 46,
+              bottom: 9,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                Text(g['name'] ?? '',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700)),
+                Text(g['system'] ?? '',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 11)),
+              ]),
+            ),
+            Positioned(
+              right: 8,
+              bottom: 8,
+              child: Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: isRunning ? Colors.white.withValues(alpha: 0.15) : AppColors.accent,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 20),
+              ),
+            ),
           ]),
         ),
       ),
@@ -401,37 +423,19 @@ class EsThemeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+    return UiCard(
+      padding: const EdgeInsets.all(4),
+      child: RowTile(
+        icon: Icons.palette_rounded,
+        color: UiColors.purple,
+        iconSize: 36,
+        title: 'Thème EmulationStation',
+        subtitle: 'Changer le thème de l\'interface',
         onTap: () => showModalBottomSheet<void>(
           context: context,
           useRootNavigator: true,
           isScrollControlled: true,
           builder: (_) => _ThemeSheet(ssh: ssh),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(children: [
-            Container(
-              width: 36, height: 36,
-              decoration: BoxDecoration(
-                color: Colors.purpleAccent.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(9),
-              ),
-              child: const Icon(Icons.palette_rounded, color: Colors.purpleAccent, size: 20),
-            ),
-            const SizedBox(width: 12),
-            const Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Thème EmulationStation',
-                    style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600)),
-                SizedBox(height: 2),
-                Text('Changer le thème de l\'interface', style: TextStyle(color: Colors.white38, fontSize: 11)),
-              ]),
-            ),
-            const Icon(Icons.chevron_right_rounded, color: Colors.white38),
-          ]),
         ),
       ),
     );

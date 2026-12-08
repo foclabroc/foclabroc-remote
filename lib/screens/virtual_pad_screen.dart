@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 
 import '../models/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/ui_kit.dart';
 import '../widgets/screen_mirror.dart';
 
 // ─────────────────────────────────────────────
@@ -395,33 +396,78 @@ class _VirtualPadScreenState extends State<VirtualPadScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final padColor = _pad.starting
+        ? AppColors.warning
+        : _pad.ready
+            ? AppColors.success
+            : (_pad.error != null ? AppColors.danger : AppColors.textMuted);
     return Scaffold(
       backgroundColor: AppColors.bg,
       body: SafeArea(
         child: Column(
           children: [
+            TabHeader(
+              title: 'Pad virtuel',
+              subtitle: 'Manette Xbox émulée',
+              actions: [
+                StatusPill(
+                  label: _pad.ready
+                      ? 'Actif'
+                      : _pad.starting
+                          ? 'Démarrage…'
+                          : 'Inactif',
+                  color: padColor,
+                ),
+                HeaderIconButton(
+                  icon: Icons.power_settings_new_rounded,
+                  color: _pad.ready ? AppColors.danger : AppColors.success,
+                  busy: _pad.starting,
+                  tooltip: _pad.ready ? 'Déconnecter la manette' : 'Connecter la manette',
+                  onTap: () => _pad.ready ? _pad.stop(context) : _pad.start(context),
+                ),
+              ],
+            ),
             // Haut : clavier virtuel ou miroir de l'écran de Batocera
             Padding(
-              padding: const EdgeInsets.fromLTRB(64, 6, 12, 0),
-              child: SegmentedButton<bool>(
-                segments: const [
-                  ButtonSegment(value: false, icon: Icon(Icons.keyboard_rounded, size: 16), label: Text('Clavier')),
-                  ButtonSegment(value: true, icon: Icon(Icons.connected_tv_rounded, size: 16), label: Text('Écran')),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: SegmentedPills<bool>(
+                options: const [
+                  (false, 'Clavier', Icons.keyboard_rounded),
+                  (true, 'Écran', Icons.connected_tv_rounded),
                 ],
-                selected: {_showScreen},
-                showSelectedIcon: false,
-                style: const ButtonStyle(visualDensity: VisualDensity.compact),
-                onSelectionChanged: (sel) => setState(() => _showScreen = sel.first),
+                selected: _showScreen,
+                onChanged: (v) => setState(() => _showScreen = v),
               ),
             ),
             Expanded(
               flex: 5,
-              child: _showScreen
-                  ? const ScreenMirror(tabIndex: 1)
-                  : _KeyboardSection(session: _kb),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: _showScreen
+                    ? const ScreenMirror(tabIndex: 1)
+                    : _KeyboardSection(session: _kb),
+              ),
             ),
-            Container(height: 1, margin: const EdgeInsets.symmetric(horizontal: 16), color: Colors.white10),
-            Expanded(flex: 6, child: _PadSection(session: _pad)),
+            const SizedBox(height: 6),
+            Expanded(
+              flex: 6,
+              child: Container(
+                margin: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Color.alphaBlend(AppColors.accent.withValues(alpha: 0.07), AppColors.surface),
+                      AppColors.surface,
+                    ],
+                  ),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: _PadSection(session: _pad),
+              ),
+            ),
           ],
         ),
       ),
@@ -589,13 +635,13 @@ class _KbKeyState extends State<_KbKey> {
       onTapCancel: () => setState(() => _pressed = false),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 60),
-        height: 34,
+        height: 36,
         margin: const EdgeInsets.all(2),
         decoration: BoxDecoration(
-          color: _pressed || widget.active ? accent.withValues(alpha: 0.22) : AppColors.surface,
-          borderRadius: BorderRadius.circular(6),
+          color: _pressed || widget.active ? accent.withValues(alpha: 0.22) : AppColors.surfaceHigh,
+          borderRadius: BorderRadius.circular(9),
           border: Border.all(
-            color: _pressed || widget.active ? accent : Colors.white10,
+            color: _pressed || widget.active ? accent : AppColors.border,
             width: _pressed || widget.active ? 1.5 : 1,
           ),
         ),
@@ -603,8 +649,8 @@ class _KbKeyState extends State<_KbKey> {
           child: Text(
             widget.label,
             style: TextStyle(
-              color: _pressed || widget.active ? accent : Colors.white38,
-              fontSize: 11,
+              color: _pressed || widget.active ? accent : (widget.color ?? AppColors.text),
+              fontSize: 12,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.5,
             ),
@@ -633,15 +679,6 @@ class _PadSection extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        _DeviceStatusBar(
-          label: 'FoclabrocVpad',
-          ready: session.ready,
-          starting: session.starting,
-          error: session.error,
-          onConnect: () => session.start(context),
-          onDisconnect: () => session.stop(context),
-          accentColor: AppColors.success,
-        ),
         if (session.starting)
           const Expanded(child: Center(child: CircularProgressIndicator(color: AppColors.success, strokeWidth: 2)))
         else if (session.error != null)
@@ -652,7 +689,7 @@ class _PadSection extends StatelessWidget {
               children: [
                     // L1 / R1
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
@@ -693,13 +730,13 @@ class _PadSection extends StatelessWidget {
                             child: Stack(
                               children: [
                                 Positioned(left: 45, top: 6,
-                                  child: _ActionButtonFilled(label: 'Y', color: Colors.green, onDown: () => session.send('press y'), onUp: () => session.send('release y'))),
+                                  child: _ActionButtonFilled(label: 'Y', color: const Color(0xFFF59F00), onDown: () => session.send('press y'), onUp: () => session.send('release y'))),
                                 Positioned(left: 45, top: 96,
-                                  child: _ActionButtonFilled(label: 'A', color: Colors.red, onDown: () => session.send('press a'), onUp: () => session.send('release a'))),
+                                  child: _ActionButtonFilled(label: 'A', color: const Color(0xFF2FB344), onDown: () => session.send('press a'), onUp: () => session.send('release a'))),
                                 Positioned(left: 0, top: 51,
-                                  child: _ActionButtonFilled(label: 'X', color: Colors.blue, onDown: () => session.send('press x'), onUp: () => session.send('release x'))),
+                                  child: _ActionButtonFilled(label: 'X', color: const Color(0xFF228BE6), onDown: () => session.send('press x'), onUp: () => session.send('release x'))),
                                 Positioned(left: 90, top: 51,
-                                  child: _ActionButtonFilled(label: 'B', color: Colors.orange, onDown: () => session.send('press b'), onUp: () => session.send('release b'))),
+                                  child: _ActionButtonFilled(label: 'B', color: const Color(0xFFE5383B), onDown: () => session.send('press b'), onUp: () => session.send('release b'))),
                               ],
                             ),
                           ),
@@ -755,10 +792,9 @@ class _DeviceStatusBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.fromLTRB(6, 2, 4, 6),
       child: Row(
         children: [
-          const SizedBox(width: 44),
           Container(
             width: 7, height: 7,
             decoration: BoxDecoration(
@@ -767,11 +803,14 @@ class _DeviceStatusBar extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 6),
-          Text(
-            ready ? '$label connecté' : '$label déconnecté',
-            style: const TextStyle(color: Colors.white38, fontSize: 11, fontWeight: FontWeight.w600),
+          Expanded(
+            child: Text(
+              ready ? '$label connecté' : '$label déconnecté',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: AppColors.textSecondary, fontSize: 11.5, fontWeight: FontWeight.w600),
+            ),
           ),
-          const Spacer(),
           if (!starting)
             GestureDetector(
               onTap: ready ? onDisconnect : onConnect,
@@ -875,8 +914,9 @@ class _DpadButtonState extends State<_DpadButton> {
         width: 60, height: 60,
         margin: const EdgeInsets.all(4),
         decoration: BoxDecoration(
-          color: _pressed ? Colors.grey.shade700 : Colors.grey.shade900,
+          color: _pressed ? const Color(0xFF2C3346) : AppColors.surfaceHigh,
           borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.borderStrong),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.45),
@@ -885,7 +925,7 @@ class _DpadButtonState extends State<_DpadButton> {
             ),
           ],
         ),
-        child: Icon(widget.icon, color: Colors.white, size: 30),
+        child: Icon(widget.icon, color: AppColors.textSecondary, size: 30),
       ),
     );
   }
@@ -918,23 +958,24 @@ class _ActionButtonFilledState extends State<_ActionButtonFilled> {
         width: 58,
         height: 58,
         decoration: BoxDecoration(
-          color: widget.color,
+          color: _pressed ? Color.alphaBlend(Colors.white.withValues(alpha: 0.15), widget.color) : widget.color,
           shape: BoxShape.circle,
+          border: Border(bottom: BorderSide(color: Colors.black.withValues(alpha: 0.25), width: 3)),
           boxShadow: [
             BoxShadow(
-              color: widget.color.withValues(alpha: _pressed ? 0.9 : 0.45),
-              blurRadius: _pressed ? 24 : 12,
-              spreadRadius: _pressed ? 4 : 1,
+              color: widget.color.withValues(alpha: _pressed ? 0.8 : 0.3),
+              blurRadius: _pressed ? 22 : 10,
+              spreadRadius: _pressed ? 3 : 0,
             ),
           ],
         ),
         child: Center(
           child: Text(
             widget.label,
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              color: Color.alphaBlend(Colors.black.withValues(alpha: 0.7), widget.color),
               fontSize: 20,
-              fontWeight: FontWeight.bold,
+              fontWeight: FontWeight.w900,
             ),
           ),
         ),
@@ -968,22 +1009,16 @@ class _HotkeyButtonState extends State<_HotkeyButton> {
         height: 56,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          gradient: LinearGradient(
-            colors: _pressed
-                ? [Colors.grey.shade600, Colors.grey.shade800]
-                : [Colors.grey.shade700, Colors.grey.shade900],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
+          color: _pressed ? AppColors.accent.withValues(alpha: 0.25) : AppColors.surfaceHigh,
           boxShadow: [
             BoxShadow(
-              color: Colors.white.withValues(alpha: _pressed ? 0.15 : 0.06),
-              blurRadius: 12,
+              color: AppColors.accent.withValues(alpha: _pressed ? 0.4 : 0.12),
+              blurRadius: 14,
             ),
           ],
-          border: Border.all(color: Colors.white24, width: 2),
+          border: Border.all(color: AppColors.accent.withValues(alpha: 0.5), width: 2),
         ),
-        child: const Icon(Icons.home_rounded, color: Colors.white, size: 26),
+        child: const Icon(Icons.home_rounded, color: AppColors.accent, size: 26),
       ),
     );
   }
@@ -1011,10 +1046,11 @@ class _ShoulderButtonState extends State<_ShoulderButton> {
       onTapCancel: () { setState(() => _pressed = false); widget.onUp(); },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 70),
-        width: 76, height: 38,
+        width: 96, height: 38,
         decoration: BoxDecoration(
-          color: _pressed ? Colors.grey.shade700 : Colors.grey.shade900,
-          borderRadius: BorderRadius.circular(12),
+          color: _pressed ? const Color(0xFF2C3346) : AppColors.surfaceHigh,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(16), bottom: Radius.circular(8)),
+          border: Border.all(color: AppColors.borderStrong),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.5),
@@ -1026,7 +1062,7 @@ class _ShoulderButtonState extends State<_ShoulderButton> {
         child: Center(
           child: Text(
             widget.label,
-            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+            style: const TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.bold, fontSize: 13),
           ),
         ),
       ),
@@ -1058,8 +1094,9 @@ class _PillButtonState extends State<_PillButton> {
         duration: const Duration(milliseconds: 70),
         width: 86, height: 34,
         decoration: BoxDecoration(
-          color: _pressed ? Colors.grey.shade700 : Colors.grey.shade900,
-          borderRadius: BorderRadius.circular(12),
+          color: _pressed ? const Color(0xFF2C3346) : AppColors.surfaceHigh,
+          borderRadius: BorderRadius.circular(17),
+          border: Border.all(color: AppColors.borderStrong),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.5),
@@ -1071,7 +1108,7 @@ class _PillButtonState extends State<_PillButton> {
         child: Center(
           child: Text(
             widget.label,
-            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 10, letterSpacing: 1.2),
+            style: const TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.bold, fontSize: 10, letterSpacing: 1.2),
           ),
         ),
       ),

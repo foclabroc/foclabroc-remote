@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/ui_kit.dart';
 
 class SshTerminalScreen extends StatefulWidget {
   const SshTerminalScreen({super.key});
@@ -268,23 +269,34 @@ class _SshTerminalScreenState extends State<SshTerminalScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // Header
-            Padding(
-              padding: const EdgeInsets.fromLTRB(64, 4, 24, 8),
-              child: Row(
+            TabHeader(
+              title: 'Terminal',
+              subtitle: state.isConnected ? '${state.username}@${state.host}' : 'Not connected',
+              actions: [
+                HeaderIconButton(icon: Icons.copy_rounded, onTap: _copyLastOutput, tooltip: 'Copy last output'),
+                HeaderIconButton(icon: Icons.delete_sweep_rounded, onTap: _clearTerminal, tooltip: 'Clear'),
+              ],
+            ),
+            // Quick commands: one tap runs them
+            SizedBox(
+              height: 38,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
                 children: [
-                  Text('Terminal', style: Theme.of(context).textTheme.headlineMedium),
-                  const Spacer(),
-                  IconButton(
-                    icon: const Icon(Icons.copy_rounded, color: Colors.white38, size: 20),
-                    onPressed: _copyLastOutput,
-                    tooltip: 'Copy last output',
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.delete_sweep_rounded, color: Colors.white38, size: 20),
-                    onPressed: _clearTerminal,
-                    tooltip: 'Clear',
-                  ),
+                  for (final q in _quickCmds)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6, bottom: 10),
+                      child: Opacity(
+                        opacity: _running ? 0.4 : 1,
+                        child: InfoChip(
+                          icon: q.icon,
+                          label: q.label,
+                          color: q.warn != null ? AppColors.warning : null,
+                          onTap: _running ? null : () => _runQuick(state, q.cmd),
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -292,10 +304,10 @@ class _SshTerminalScreenState extends State<SshTerminalScreen> {
             // Terminal output
             Expanded(
               child: Container(
-                margin: const EdgeInsets.symmetric(horizontal: 12),
+                margin: const EdgeInsets.symmetric(horizontal: 16),
                 decoration: BoxDecoration(
-                  color: AppColors.bgDeep,
-                  borderRadius: BorderRadius.circular(12),
+                  color: const Color(0xFF05070A),
+                  borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
                 ),
                 child: _lines.isEmpty
@@ -324,9 +336,9 @@ class _SshTerminalScreenState extends State<SshTerminalScreen> {
                                 fontSize: 12,
                                 height: 1.5,
                                 color: switch (line.type) {
-                                  _LineType.input => accent,
+                                  _LineType.input => AppColors.success,
                                   _LineType.error => AppColors.danger,
-                                  _LineType.output => Colors.white70,
+                                  _LineType.output => AppColors.textSecondary,
                                 },
                               ),
                             ),
@@ -336,47 +348,52 @@ class _SshTerminalScreenState extends State<SshTerminalScreen> {
               ),
             ),
 
-            // Raccourcis historique
-            // Toolbar: Commands on the left, History on the right
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+            // Input
+            AnimatedPadding(
+              duration: const Duration(milliseconds: 150),
+              curve: Curves.easeOut,
+              padding: EdgeInsets.fromLTRB(16, 10, 16, 12 + bottomInset),
               child: Row(
                 children: [
-                  PopupMenuButton<String>(
-                    enabled: !_running,
-                    color: AppColors.surface,
-                    position: PopupMenuPosition.over,
-                    onSelected: (cmd) => _runQuick(state, cmd),
-                    itemBuilder: (_) => [
-                      for (final q in _quickCmds)
-                        PopupMenuItem<String>(
-                          value: q.cmd,
-                          height: 42,
-                          child: Row(children: [
-                            Icon(q.icon, size: 18, color: q.warn != null ? Colors.orangeAccent : accent),
-                            const SizedBox(width: 10),
-                            Text(q.label, style: const TextStyle(fontSize: 13)),
-                          ]),
+                  Expanded(
+                    child: TextField(
+                      controller: _cmdCtrl,
+                      focusNode: _focusNode,
+                      style: const TextStyle(fontFamily: 'monospace', fontSize: 13, color: AppColors.text),
+                      decoration: InputDecoration(
+                        hintText: 'Type a command…',
+                        hintStyle: const TextStyle(color: AppColors.textMuted, fontFamily: 'monospace', fontSize: 13),
+                        prefixIcon: const Icon(Icons.chevron_right_rounded, color: AppColors.success),
+                        isDense: true,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+                        filled: true,
+                        fillColor: AppColors.surface,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: const BorderSide(color: AppColors.border),
                         ),
-                    ],
-                    child: _MenuBtn(
-                      icon: Icons.terminal_rounded,
-                      label: 'Commands',
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: const BorderSide(color: AppColors.border),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(color: accent, width: 1.5),
+                        ),
+                      ),
+                      onSubmitted: _running ? null : (_) => _runCommand(state),
                       enabled: !_running,
+                      autocorrect: false,
+                      enableSuggestions: false,
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  if (_running)
-                    SizedBox(
-                      width: 14,
-                      height: 14,
-                      child: CircularProgressIndicator(strokeWidth: 1.5, color: accent),
-                    ),
-                  const Spacer(),
+                  const SizedBox(width: 8),
+                  // Command history
                   PopupMenuButton<String>(
                     enabled: !_running && _history.isNotEmpty,
                     color: AppColors.surface,
                     position: PopupMenuPosition.over,
+                    tooltip: 'History',
                     constraints: const BoxConstraints(minWidth: 180, maxWidth: 300),
                     onSelected: (v) => v == _clearHistoryValue ? _clearHistory() : _recallHistory(v),
                     itemBuilder: (_) => [
@@ -402,94 +419,21 @@ class _SshTerminalScreenState extends State<SshTerminalScreen> {
                         ]),
                       ),
                     ],
-                    child: _MenuBtn(
-                      icon: Icons.history_rounded,
-                      label: 'History',
-                      enabled: !_running && _history.isNotEmpty,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            // Input
-            AnimatedPadding(
-              duration: const Duration(milliseconds: 150),
-              curve: Curves.easeOut,
-              padding: EdgeInsets.fromLTRB(12, 8, 12, 12 + bottomInset),
-              child: Row(
-                children: [
-                  Text(
-                    _prompt,
-                    style: TextStyle(
-                      fontFamily: 'monospace',
-                      fontSize: 13,
-                      color: accent,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  Expanded(
-                    child: TextField(
-                      controller: _cmdCtrl,
-                      focusNode: _focusNode,
-                      style: const TextStyle(
-                        fontFamily: 'monospace',
-                        fontSize: 13,
-                        color: Colors.white,
-                      ),
-                      decoration: InputDecoration(
-                        hintText: 'command...',
-                        hintStyle: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.2),
-                          fontFamily: 'monospace',
-                          fontSize: 13,
-                        ),
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 10),
-                        filled: true,
-                        fillColor: AppColors.bgDeep,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          borderSide: BorderSide(
-                              color: Colors.white.withValues(alpha: 0.1)),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          borderSide: BorderSide(
-                              color: Colors.white.withValues(alpha: 0.1)),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          borderSide:
-                              BorderSide(color: accent, width: 1.5),
-                        ),
-                      ),
-                      onSubmitted: _running
-                          ? null
-                          : (_) => _runCommand(state),
-                      enabled: !_running,
-                      autocorrect: false,
-                      enableSuggestions: false,
-                    ),
+                    child: _SquareBtn(icon: Icons.history_rounded, enabled: !_running && _history.isNotEmpty),
                   ),
                   const SizedBox(width: 8),
                   GestureDetector(
                     onTap: _running ? null : () => _runCommand(state),
                     child: Container(
-                      width: 40,
-                      height: 40,
+                      width: 48,
+                      height: 48,
                       decoration: BoxDecoration(
-                        color: _running
-                            ? Colors.white.withValues(alpha: 0.05)
-                            : accent,
-                        borderRadius: BorderRadius.circular(8),
+                        color: _running ? Colors.white.withValues(alpha: 0.05) : accent,
+                        borderRadius: BorderRadius.circular(14),
                       ),
-                      child: Icon(
-                        Icons.send_rounded,
-                        color: _running ? Colors.white24 : Colors.white,
-                        size: 18,
-                      ),
+                      child: _running
+                          ? Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: accent)))
+                          : const Icon(Icons.send_rounded, color: Colors.white, size: 20),
                     ),
                   ),
                 ],
@@ -502,31 +446,24 @@ class _SshTerminalScreenState extends State<SshTerminalScreen> {
   }
 }
 
-class _MenuBtn extends StatelessWidget {
+class _SquareBtn extends StatelessWidget {
   final IconData icon;
-  final String label;
   final bool enabled;
-
-  const _MenuBtn({required this.icon, required this.label, required this.enabled});
+  const _SquareBtn({required this.icon, required this.enabled});
 
   @override
   Widget build(BuildContext context) {
-    final accent = Theme.of(context).colorScheme.primary;
     return Opacity(
       opacity: enabled ? 1.0 : 0.4,
       child: Container(
-        padding: const EdgeInsets.fromLTRB(10, 6, 6, 6),
+        width: 48,
+        height: 48,
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.05),
-          borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.border),
         ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: 15, color: accent),
-          const SizedBox(width: 6),
-          Text(label, style: const TextStyle(color: Colors.white70, fontSize: 12)),
-          const Icon(Icons.arrow_drop_down_rounded, size: 18, color: Colors.white38),
-        ]),
+        child: Icon(icon, color: AppColors.textSecondary, size: 20),
       ),
     );
   }

@@ -105,6 +105,150 @@ class _Shot {
   }
 }
 
+/// Preview of the 3 latest screenshots (Capture tab).
+class RecentScreenshotsStrip extends StatefulWidget {
+  final VoidCallback onOpenGallery;
+  final int refreshToken; // change → reload
+  const RecentScreenshotsStrip({super.key, required this.onOpenGallery, this.refreshToken = 0});
+
+  @override
+  State<RecentScreenshotsStrip> createState() => _RecentScreenshotsStripState();
+}
+
+class _RecentScreenshotsStripState extends State<RecentScreenshotsStrip> {
+  List<_Shot> _shots = [];
+  int _total = 0;
+  bool _loading = true;
+  final Map<String, Uint8List> _thumbs = {};
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  @override
+  void didUpdateWidget(covariant RecentScreenshotsStrip old) {
+    super.didUpdateWidget(old);
+    if (old.refreshToken != widget.refreshToken) _load();
+  }
+
+  Future<String> _exec(String cmd) async {
+    try {
+      final session = await context.read<AppState>().ssh.client!.execute('$cmd 2>/dev/null');
+      final bytes = await session.stdout.fold<List<int>>([], (a, b) => a..addAll(b));
+      await session.done;
+      return utf8.decode(bytes, allowMalformed: true).trim();
+    } catch (_) {
+      return '';
+    }
+  }
+
+  Future<String> _py(String script, [List<String> args = const []]) {
+    final b64 = base64Encode(utf8.encode(script));
+    return _exec("echo '$b64' | base64 -d | python3 - ${args.map(_shellQuote).join(' ')}");
+  }
+
+  Future<void> _load() async {
+    if (!mounted || !context.read<AppState>().isConnected) {
+      if (mounted) setState(() => _loading = false);
+      return;
+    }
+    setState(() => _loading = true);
+    final out = await _py(_listScript);
+    if (!mounted) return;
+    final i = out.indexOf('FOC_SHOTS_JSON');
+    var shots = <_Shot>[];
+    try {
+      if (i >= 0) {
+        final list = jsonDecode(out.substring(i + 'FOC_SHOTS_JSON'.length).trim()) as List;
+        shots = list.map((e) {
+          final m = e as Map<String, dynamic>;
+          return _Shot(path: m['path'].toString(), name: m['name'].toString(),
+              size: (m['size'] as num).toInt(), mtime: (m['mtime'] as num).toInt());
+        }).toList();
+      }
+    } catch (_) {}
+    setState(() {
+      _total = shots.length;
+      _shots = shots.take(3).toList();
+      _loading = false;
+    });
+    for (final s in _shots) {
+      if (_thumbs.containsKey(s.key)) continue;
+      final b = await _thumb(s);
+      if (!mounted) return;
+      if (b != null) setState(() => _thumbs[s.key] = b);
+    }
+  }
+
+  Future<Uint8List?> _thumb(_Shot shot) async {
+    try {
+      final tmp = await getTemporaryDirectory();
+      final dir = Directory('${tmp.path}/foc_screenshots');
+      if (!await dir.exists()) await dir.create(recursive: true);
+      final local = File('${dir.path}/thumb_${shot.key}.jpg');
+      if (await local.exists() && await local.length() > 0) return await local.readAsBytes();
+      if (!mounted) return null;
+      final ssh = context.read<AppState>().ssh;
+      final remote = '$_remoteThumbDir/${shot.key}.jpg';
+      final res = await _py(_thumbScript, [shot.path, remote]);
+      final bytes = await ssh.downloadFile(res.contains('FOC_THUMB_OK') ? remote : shot.path);
+      if (bytes.isNotEmpty) await local.writeAsBytes(bytes);
+      return bytes;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Widget _cell(int i, {int flex = 1}) {
+    final shot = i < _shots.length ? _shots[i] : null;
+    final bytes = shot == null ? null : _thumbs[shot.key];
+    final more = i == 2 && _total > 3;
+    return Expanded(
+      flex: flex,
+      child: Padding(
+        padding: EdgeInsets.only(left: i == 0 ? 0 : 6),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(10),
+          child: Stack(fit: StackFit.expand, children: [
+            Container(color: AppColors.surfaceHigh),
+            if (bytes != null) Image.memory(bytes, fit: BoxFit.cover, cacheWidth: 480, gaplessPlayback: true),
+            if (more)
+              Container(
+                color: Colors.black.withValues(alpha: 0.55),
+                alignment: Alignment.center,
+                child: Text('+ ${_total - 2}',
+                    style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800)),
+              ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_loading && _total == 0) {
+      return const SizedBox(
+        height: 40,
+        child: Center(
+          child: Text('No screenshots yet',
+              style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
+        ),
+      );
+    }
+    return GestureDetector(
+      onTap: widget.onOpenGallery,
+      behavior: HitTestBehavior.opaque,
+      child: SizedBox(
+        height: 74,
+        child: Row(children: [_cell(0, flex: 2), _cell(1), _cell(2)]),
+      ),
+    );
+  }
+}
+
 class ScreenshotGalleryScreen extends StatefulWidget {
   const ScreenshotGalleryScreen({super.key});
 

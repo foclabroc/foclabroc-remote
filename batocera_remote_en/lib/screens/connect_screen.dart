@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/app_state.dart';
-import '../widgets/status_badge.dart';
+import '../widgets/ui_kit.dart';
+import 'home_screen.dart' show kAppVersion;
 import '../theme/app_theme.dart';
 import '../widgets/quick_access.dart';
 
@@ -112,10 +113,8 @@ class _ConnectScreenState extends State<ConnectScreen> {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
-    final accent = Theme.of(context).colorScheme.primary;
     final isConnected = state.isConnected;
     final isConnecting = state.status == ConnectionStatus.connecting;
-
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     return Scaffold(
       resizeToAvoidBottomInset: false,
@@ -123,308 +122,270 @@ class _ConnectScreenState extends State<ConnectScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
-              child: Row(children: [
-                const SizedBox(width: 40),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child: Image.asset('assets/icon.png', width: 60, height: 60),
-                ),
-                const SizedBox(width: 16),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Batocera Remote',
-                        style: Theme.of(context).textTheme.headlineMedium),
-                    Text('by foclabroc',
-                        style: Theme.of(context).textTheme.bodyMedium),
-                  ],
-                ),
-              ]),
+            TabHeader(
+              title: 'Batocera Remote',
+              subtitle: 'by foclabroc · v${kAppVersion.split('-').first}',
+              leading: ClipRRect(
+                borderRadius: BorderRadius.circular(13),
+                child: Image.asset('assets/icon.png', width: 44, height: 44),
+              ),
             ),
             Expanded(
               child: SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(24, 8, 24, 24 + bottomInset),
+                padding: EdgeInsets.fromLTRB(16, 4, 16, 24 + bottomInset),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-
-              // Badge statut
-              StatusBadge(status: state.status),
-
-              if (state.errorMessage.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(state.errorMessage,
-                      style: const TextStyle(color: AppColors.danger, fontSize: 12)),
-                ),
-
-              const SizedBox(height: 24),
-
-              // Récents
-              if (state.recentHosts.isNotEmpty) ...[
-                Row(
-                  children: [
-                    Text('Recent',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            fontSize: 13, fontWeight: FontWeight.w600)),
-                    const Spacer(),
-                    GestureDetector(
-                      onTap: () => state.clearRecentHosts(),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.06),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: Colors.white12),
-                        ),
-                        child: const Text('Clear',
-                            style: TextStyle(color: Colors.white38, fontSize: 11)),
+                    _statusCard(state, isConnected, isConnecting),
+                    if (state.errorMessage.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8, left: 4),
+                        child: Text(state.errorMessage,
+                            style: const TextStyle(color: AppColors.danger, fontSize: 12)),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: state.recentHosts.map((entry) {
-                    final ip = state.recentHostIp(entry);
-                    final name = state.recentHostName(entry);
-                    return GestureDetector(
-                      onTap: () {
-                        _ipCtrl.text = ip;
-                        _connect(state);
-                      },
-                      onLongPress: () => _showEntryOptions(context, state, entry),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: accent.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: accent.withValues(alpha: 0.4)),
+
+                    // Pinned games (one-tap launch)
+                    if (isConnected) const PinnedGamesSection(),
+
+                    // Recent
+                    if (state.recentHosts.isNotEmpty) ...[
+                      SectionLabel('Recent',
+                          icon: Icons.history_rounded,
+                          trailing: SectionAction('Clear', onTap: () => state.clearRecentHosts())),
+                      SizedBox(
+                        height: 60,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: state.recentHosts.length,
+                          separatorBuilder: (_, __) => const SizedBox(width: 8),
+                          itemBuilder: (_, i) => _recentCard(state, state.recentHosts[i]),
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
+                      ),
+                    ],
+
+                    // SSH form — hidden when connected
+                    if (!isConnected) ...[
+                      const SectionLabel('SSH settings', icon: Icons.key_rounded),
+                      UiCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Icon(Icons.history_rounded, color: accent, size: 14),
-                            const SizedBox(width: 6),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (name.isNotEmpty)
-                                  Text(name,
-                                      style: TextStyle(
-                                          color: accent,
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w700)),
-                                Text(ip,
-                                    style: TextStyle(
-                                        color: name.isNotEmpty ? accent.withValues(alpha: 0.7) : accent,
-                                        fontSize: name.isNotEmpty ? 11 : 13,
-                                        fontWeight: name.isNotEmpty ? FontWeight.w400 : FontWeight.w600)),
-                              ],
+                            _FieldBox(
+                              controller: _nameCtrl,
+                              label: 'Name (optional)',
+                              icon: Icons.label_outline_rounded,
+                              onSubmitted: (_) => FocusScope.of(context).nextFocus(),
+                            ),
+                            const SizedBox(height: 10),
+                            Row(children: [
+                              Expanded(
+                                child: _FieldBox(
+                                  controller: _ipCtrl,
+                                  label: 'IP address',
+                                  icon: Icons.lan_outlined,
+                                  keyboardType: TextInputType.number,
+                                  onSubmitted: (_) => _connect(state),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              SizedBox(
+                                width: 84,
+                                child: _FieldBox(
+                                  controller: _portCtrl,
+                                  label: 'Port',
+                                  keyboardType: TextInputType.number,
+                                  onSubmitted: (_) => _connect(state),
+                                ),
+                              ),
+                            ]),
+                            const SizedBox(height: 10),
+                            Row(children: [
+                              Expanded(
+                                child: _FieldBox(
+                                  controller: _userCtrl,
+                                  label: 'User',
+                                  icon: Icons.person_outline_rounded,
+                                  onSubmitted: (_) => _connect(state),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: _FieldBox(
+                                  controller: _passCtrl,
+                                  label: 'Password',
+                                  icon: Icons.lock_outline_rounded,
+                                  obscureText: _obscurePass,
+                                  onSubmitted: (_) => _connect(state),
+                                  suffix: IconButton(
+                                    icon: Icon(
+                                      _obscurePass ? Icons.visibility_rounded : Icons.visibility_off_rounded,
+                                      color: Colors.white38, size: 18,
+                                    ),
+                                    onPressed: () => setState(() => _obscurePass = !_obscurePass),
+                                  ),
+                                ),
+                              ),
+                            ]),
+                            const SizedBox(height: 14),
+                            SizedBox(
+                              height: 50,
+                              child: ElevatedButton.icon(
+                                onPressed: isConnecting ? null : () => _connect(state),
+                                icon: isConnecting
+                                    ? const SizedBox(
+                                        width: 18, height: 18,
+                                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                      )
+                                    : const Icon(Icons.link_rounded),
+                                label: Text(isConnecting ? 'Connecting...' : 'Connect'),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            const Text(
+                              'Batocera: SSH enabled by default · User root / linux',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: AppColors.textMuted, fontSize: 11),
                             ),
                           ],
                         ),
                       ),
-                    );
-                  }).toList(),
-                ),
-                const SizedBox(height: 24),
-              ],
-
-              // Formulaire SSH — masqué si connecté
-              if (!isConnected) Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('SSH settings',
-                        style: Theme.of(context).textTheme.titleMedium),
-                    const SizedBox(height: 20),
-
-                    // IP + Port
-                    _FieldBox(
-                      controller: _nameCtrl,
-                      label: 'Name (optional)',
-                      icon: Icons.label_outline_rounded,
-                      onSubmitted: (_) => FocusScope.of(context).nextFocus(),
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _FieldBox(
-                            controller: _ipCtrl,
-                            label: 'IP address',
-                            icon: Icons.computer_rounded,
-                            keyboardType: TextInputType.number,
-                            onSubmitted: (_) => _connect(state),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        SizedBox(
-                          width: 80,
-                          child: _FieldBox(
-                            controller: _portCtrl,
-                            label: 'Port',
-                            keyboardType: TextInputType.number,
-                            onSubmitted: (_) => _connect(state),
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 12),
-
-                    // Username
-                    _FieldBox(
-                      controller: _userCtrl,
-                      label: 'Username',
-                      icon: Icons.person_rounded,
-                      onSubmitted: (_) => _connect(state),
-                    ),
-
-                    const SizedBox(height: 12),
-
-                    // Mot de passe
-                    _FieldBox(
-                      controller: _passCtrl,
-                      label: 'Password',
-                      icon: Icons.lock_rounded,
-                      obscureText: _obscurePass,
-                      onSubmitted: (_) => _connect(state),
-                      suffix: IconButton(
-                        icon: Icon(
-                          _obscurePass ? Icons.visibility_rounded : Icons.visibility_off_rounded,
-                          color: Colors.white38, size: 20,
-                        ),
-                        onPressed: () => setState(() => _obscurePass = !_obscurePass),
-                      ),
-                    ),
-
-                    const SizedBox(height: 20),
-
-                    // Bouton connexion
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton.icon(
-                        onPressed: isConnecting
-                            ? null
-                            : isConnected
-                                ? () => state.disconnect()
-                                : () => _connect(state),
-                        icon: isConnecting
-                            ? const SizedBox(
-                                width: 18, height: 18,
-                                child: CircularProgressIndicator(
-                                    strokeWidth: 2, color: Colors.white),
-                              )
-                            : Icon(isConnected
-                                ? Icons.link_off_rounded
-                                : Icons.link_rounded),
-                        label: Text(isConnecting
-                            ? 'Connecting...'
-                            : isConnected
-                                ? 'Disconnect'
-                                : 'Connect'),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: isConnected ? Colors.white12 : Colors.green.shade600,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14)),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 16),
-
-              // Bouton déconnecter (visible uniquement si connecté)
-              if (isConnected)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton.icon(
-                      onPressed: () => state.disconnect(),
-                      icon: const Icon(Icons.link_off_rounded),
-                      label: const Text('Disconnect'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.redAccent.shade700,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14)),
-                      ),
-                    ),
-                  ),
-                ),
-
-              // Infos système
-              // Jeux épinglés (lancement en un geste)
-              if (isConnected) const PinnedGamesSection(),
-
-              if (isConnected && state.systemInfo.isNotEmpty)
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.border),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Row(children: [
-                        const Icon(Icons.info_outline_rounded, color: Colors.white38, size: 14),
-                        SizedBox(width: 6),
-                        const Text('System info',
-                            style: const TextStyle(
-                                color: Colors.white38,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 1)),
-                      ]),
-                      const SizedBox(height: 10),
-                      Text(state.systemInfo,
-                          style: const TextStyle(
-                              fontFamily: 'monospace',
-                              fontSize: 12,
-                              color: Colors.white70,
-                              height: 1.6)),
                     ],
-                  ),
-                ),
-
-              const SizedBox(height: 16),
-
-              // Hint
-              Center(
-                child: Text(
-                  'Batocera: SSH enabled by default · User root / linux',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontSize: 11),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            ],
+                  ],
                 ),
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  /// "Key: value" info returned by getSystemInfo().
+  Map<String, String> _parseInfo(String raw) {
+    final out = <String, String>{};
+    for (final line in raw.split('\n')) {
+      final i = line.indexOf(':');
+      if (i > 0) out[line.substring(0, i).trim()] = line.substring(i + 1).trim();
+    }
+    return out;
+  }
+
+  String _currentName(AppState state) {
+    for (final e in state.recentHosts) {
+      if (state.recentHostIp(e) == state.host) return state.recentHostName(e);
+    }
+    return '';
+  }
+
+  Widget _statusCard(AppState state, bool connected, bool connecting) {
+    final error = state.status == ConnectionStatus.error;
+    final color = connected
+        ? AppColors.success
+        : connecting
+            ? AppColors.warning
+            : error
+                ? AppColors.danger
+                : AppColors.textMuted;
+    final label = connected
+        ? 'CONNECTED'
+        : connecting
+            ? 'CONNECTING…'
+            : error
+                ? 'ERROR'
+                : 'DISCONNECTED';
+    final name = _currentName(state);
+    final info = _parseInfo(state.systemInfo);
+    final version = (info['Batocera'] ?? '').split(' ').first;
+    final temp = info['Temp'] ?? '';
+    final disk = info['Disk'] ?? '';
+    return UiCard(
+      tint: connected ? AppColors.success : null,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Stack(clipBehavior: Clip.none, children: [
+            IconTile(connected ? Icons.router_rounded : Icons.wifi_off_rounded, color, size: 48, radius: 15, iconSize: 24),
+            Positioned(
+              right: -2,
+              top: -2,
+              child: Container(
+                width: 11,
+                height: 11,
+                decoration: BoxDecoration(
+                  color: color,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.surface, width: 2),
+                  boxShadow: connected ? [BoxShadow(color: color.withValues(alpha: 0.7), blurRadius: 8)] : null,
+                ),
+              ),
+            ),
+          ]),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(label, style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8)),
+              Text(name.isNotEmpty ? name : (state.host.isNotEmpty ? state.host : 'Batocera'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: AppColors.text, fontSize: 17, fontWeight: FontWeight.w700)),
+              if (state.host.isNotEmpty)
+                Text('${state.host} · ${state.username}',
+                    style: const TextStyle(color: AppColors.textSecondary, fontSize: 11.5, fontFamily: 'monospace')),
+            ]),
+          ),
+          if (connected)
+            HeaderIconButton(
+              icon: Icons.link_off_rounded,
+              color: AppColors.danger,
+              tooltip: 'Disconnect',
+              onTap: () => state.disconnect(),
+            ),
+        ]),
+        if (connected && (version.isNotEmpty || temp.isNotEmpty || disk.isNotEmpty)) ...[
+          const SizedBox(height: 14),
+          Row(children: [
+            Expanded(child: MiniStat(dark: true, label: 'Version', value: version.isEmpty ? '—' : 'v$version')),
+            const SizedBox(width: 8),
+            Expanded(child: MiniStat(dark: true, label: 'CPU', value: temp.isEmpty ? '—' : temp)),
+            const SizedBox(width: 8),
+            Expanded(child: MiniStat(dark: true, label: 'Disk', value: disk.isEmpty ? '—' : disk)),
+          ]),
+        ],
+      ]),
+    );
+  }
+
+  Widget _recentCard(AppState state, String entry) {
+    final ip = state.recentHostIp(entry);
+    final name = state.recentHostName(entry);
+    final current = state.isConnected && ip == state.host;
+    return GestureDetector(
+      onTap: () {
+        _ipCtrl.text = ip;
+        _connect(state);
+      },
+      onLongPress: () => _showEntryOptions(context, state, entry),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: current ? AppColors.accent.withValues(alpha: 0.45) : AppColors.border),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(current ? Icons.tv_rounded : Icons.history_rounded,
+              color: current ? AppColors.accent : AppColors.textSecondary, size: 18),
+          const SizedBox(width: 8),
+          Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+            if (name.isNotEmpty)
+              Text(name, style: const TextStyle(color: AppColors.text, fontSize: 13, fontWeight: FontWeight.w700)),
+            Text(ip,
+                style: TextStyle(
+                    color: name.isNotEmpty ? AppColors.textMuted : AppColors.text,
+                    fontSize: name.isNotEmpty ? 11 : 13,
+                    fontWeight: name.isNotEmpty ? FontWeight.w400 : FontWeight.w600,
+                    fontFamily: 'monospace')),
+          ]),
+        ]),
       ),
     );
   }

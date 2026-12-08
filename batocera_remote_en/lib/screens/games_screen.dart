@@ -11,6 +11,7 @@ import '../models/app_state.dart';
 import 'game_detail_screen.dart';
 import '../theme/app_theme.dart';
 import '../utils/cheevos.dart';
+import '../widgets/ui_kit.dart';
 
 const _libraryScript = r'''
 import json, gzip, base64, time, urllib.request, urllib.parse
@@ -52,6 +53,7 @@ class _GamesScreenState extends State<GamesScreen> {
   final Set<String> _collectionSystems = {};
   bool _loadingAllGames = false;
   bool _loadingRandom = false;
+  int _filter = 0; // 0 all, 1 favorites, 2 achievements, 3 collections
   // Offline library: copy (systems, games, logos) kept on the phone,
   // refreshed on every (re)connection to Batocera and shown read-only when
   // the app is not connected.
@@ -337,6 +339,11 @@ final systems = list
     return out;
   }
 
+  /// Systems shown in the grid for the current filter.
+  List<Map<String, dynamic>> get _visibleSystems => _filter == 3
+      ? _systems.where((s) => _collectionSystems.contains(s['name'])).toList()
+      : _systems;
+
   int get _totalGames => _gameCounts.entries
       .where((e) => !_collectionSystems.contains(e.key))
       .fold(0, (a, e) => a + e.value);
@@ -618,70 +625,43 @@ final systems = list
       body: SafeArea(
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(64, 8, 24, 0),
-              child: Row(
-                children: [
-                  // Titre réduit si besoin pour laisser la place aux 3 boutons
-                  Expanded(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text('Library', style: Theme.of(context).textTheme.headlineMedium),
-                    ),
+            TabHeader(
+              title: 'Library',
+              subtitle: _gameCounts.isEmpty
+                  ? null
+                  : '$_totalGames games · ${_systems.where((s) => !_collectionSystems.contains(s['name'])).length} systems',
+              actions: [
+                if (state.isConnected || _systems.isNotEmpty)
+                  HeaderIconButton(
+                    icon: Icons.casino_rounded,
+                    tooltip: 'Random game',
+                    busy: _loadingRandom,
+                    onTap: _pickRandom,
                   ),
-                  if (state.isConnected || _systems.isNotEmpty)
-                    _loadingRandom
-                        ? const SizedBox(
-                            width: 18, height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white38))
-                        : GestureDetector(
-                            onTap: _pickRandom,
-                            child: const Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.casino_rounded, color: Colors.white54, size: 20),
-                                SizedBox(height: 2),
-                                Text('Random',
-                                    style: TextStyle(color: Colors.white38, fontSize: 9)),
-                              ],
-                            ),
-                          ),
-                  const SizedBox(width: 12),
-                  if (_loadingSystems)
-                    SizedBox(width: 18, height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: accent))
-                  else
-                    GestureDetector(
-                      onTap: state.isConnected ? () async {
-                        try { final f = await _getCacheFile(); if (await f.exists()) await f.delete(); } catch (_) {}
-                        try {
-                          final cacheDir = await getTemporaryDirectory();
-                          final logoFolder = Directory('${cacheDir.path}/batocera_img_cache');
-                          if (await logoFolder.exists()) await logoFolder.delete(recursive: true);
-                        } catch (_) {}
-                        setState(() { _allGames = []; _logoCache.clear(); _systems = []; _gameCounts.clear(); });
-                        _loadSystems();
-                      } : null,
-                      child: const Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.refresh_rounded, color: Colors.white38, size: 20),
-                          SizedBox(height: 2),
-                          Text('Refresh',
-                              style: TextStyle(color: Colors.white24, fontSize: 9)),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
+                HeaderIconButton(
+                  icon: Icons.refresh_rounded,
+                  tooltip: 'Refresh',
+                  busy: _loadingSystems,
+                  onTap: state.isConnected ? () async {
+                    try { final f = await _getCacheFile(); if (await f.exists()) await f.delete(); } catch (_) {}
+                    try {
+                      final cacheDir = await getTemporaryDirectory();
+                      final logoFolder = Directory('${cacheDir.path}/batocera_img_cache');
+                      if (await logoFolder.exists()) await logoFolder.delete(recursive: true);
+                    } catch (_) {}
+                    setState(() { _allGames = []; _logoCache.clear(); _systems = []; _gameCounts.clear(); });
+                    _loadSystems();
+                  } : null,
+                ),
+              ],
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Container(
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.06),
-                  borderRadius: BorderRadius.circular(12),
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppColors.border),
                 ),
                 child: TextField(
                   controller: _globalSearchCtrl,
@@ -689,22 +669,54 @@ final systems = list
                     setState(() => _globalSearch = v);
                     if (v.isNotEmpty && _allGames.isEmpty) _loadAllGames();
                   },
-                  style: const TextStyle(color: Colors.white, fontSize: 13),
+                  style: const TextStyle(color: AppColors.text, fontSize: 13.5),
                   decoration: InputDecoration(
                     hintText: 'Search all games...',
-                    hintStyle: const TextStyle(color: Colors.white38, fontSize: 13),
-                    prefixIcon: const Icon(Icons.search_rounded, color: Colors.white38, size: 18),
+                    hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 13.5),
+                    prefixIcon: const Icon(Icons.search_rounded, color: AppColors.textMuted, size: 20),
                     suffixIcon: _globalSearch.isNotEmpty
                         ? IconButton(
-                            icon: const Icon(Icons.clear_rounded, color: Colors.white38, size: 18),
+                            icon: const Icon(Icons.clear_rounded, color: AppColors.textMuted, size: 18),
                             onPressed: () { _globalSearchCtrl.clear(); setState(() => _globalSearch = ''); })
                         : null,
+                    filled: false,
                     border: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
                   ),
                 ),
               ),
             ),
+            // Quick filters
+            if (_systems.isNotEmpty)
+              SizedBox(
+                height: 40,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                  children: [
+                    for (final f in <(int, String, IconData?)>[
+                      (0, 'All', null),
+                      (1, 'Favorites', Icons.star_rounded),
+                      (2, 'Achievements', Icons.emoji_events_rounded),
+                      if (_collectionSystems.isNotEmpty) (3, 'Collections', Icons.collections_bookmark_rounded),
+                    ])
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: InfoChip(
+                          icon: f.$3,
+                          label: f.$2,
+                          selected: _filter == f.$1,
+                          onTap: () {
+                            setState(() => _filter = f.$1);
+                            if ((f.$1 == 1 || f.$1 == 2) && _allGames.isEmpty) _loadAllGames();
+                          },
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             const SizedBox(height: 8),
             if (!state.isConnected && _systems.isNotEmpty) _offlineBanner(),
             Expanded(
@@ -721,7 +733,7 @@ final systems = list
                             style: TextStyle(color: Colors.white38, fontSize: 12)),
                       ),
                     ]))
-                  : _globalSearch.isNotEmpty
+                  : (_globalSearch.isNotEmpty || _filter == 1 || _filter == 2)
                       ? _buildGlobalResults(accent)
                   : _loadingSystems && _systems.isEmpty
                       ? Center(child: CircularProgressIndicator(color: accent))
@@ -732,27 +744,18 @@ final systems = list
                               label: const Text('Load systems'),
                             ))
                           : Column(children: [
-                              if (_gameCounts.isNotEmpty)
-                                Padding(
-                                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-                                  child: Text(
-                                    'Total : $_totalGames games',
-                                    style: const TextStyle(color: Color(0xFF9CC9F0), fontSize: 13, fontWeight: FontWeight.w700),
-                                    textAlign: TextAlign.center,
-                                  ),
-                                ),
                               Expanded(
                                 child: GridView.builder(
-                                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
+                                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                                     crossAxisCount: 3,
-                                    childAspectRatio: 1.2,
-                                    crossAxisSpacing: 8,
-                                    mainAxisSpacing: 16,
+                                    childAspectRatio: 1.05,
+                                    crossAxisSpacing: 10,
+                                    mainAxisSpacing: 10,
                                   ),
-                                  itemCount: _systems.length,
+                                  itemCount: _visibleSystems.length,
                                   itemBuilder: (_, i) {
-                                    final sys = _systems[i];
+                                    final sys = _visibleSystems[i];
                                     final sysName = sys['name'].toString();
                                     return _SystemCard(
                                       key: ValueKey(sysName),
@@ -793,9 +796,11 @@ final systems = list
     final q = _globalSearch.toLowerCase();
     final online = context.read<AppState>().isConnected;
     final results = _uniqueGames.where((g) =>
-        (g['name'] ?? '').toString().toLowerCase().contains(q)).toList();
+        (g['name'] ?? '').toString().toLowerCase().contains(q) &&
+        (_filter != 1 || g['favorite'] == 'true') &&
+        (_filter != 2 || hasCheevos(g))).toList();
     if (results.isEmpty) {
-      return Center(child: Text('No results for "$_globalSearch"',
+      return Center(child: Text(_globalSearch.isEmpty ? 'No games' : 'No results for "$_globalSearch"',
         style: Theme.of(context).textTheme.bodyMedium));
     }
     return ListView.builder(
@@ -893,61 +898,61 @@ class _SystemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final name = system['fullname'] ?? system['name'] ?? '';
-    final countStr = gameCount != null ? '$gameCount' : null;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          SizedBox.expand(
-            child: Card(
-              margin: EdgeInsets.zero,
-              color: const Color(0xFF3D4F6B),
-              child: InkWell(
-                onTap: onTap,
-                borderRadius: BorderRadius.circular(16),
-                child: Padding(
-                  padding: const EdgeInsets.all(10),
-                  child: Center(
-                    child: logo != null
-                        ? (_isSvgBytes(logo!) ? SizedBox(width: 100, height: 36, child: ClipRect(child: SvgPicture.memory(logo!, fit: BoxFit.contain, allowDrawingOutsideViewBox: false))) : Image.memory(logo!, fit: BoxFit.contain))
-                        : Text(
-                            name.toString().toUpperCase(),
-                            style: TextStyle(color: accent, fontSize: 10,
-                                fontWeight: FontWeight.w700, letterSpacing: 0.5),
-                            textAlign: TextAlign.center,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                  ),
-                ),
-              ),
-            ),
+    final tint = systemTint((system['name'] ?? '').toString());
+    return Material(
+      color: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: AppColors.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Ink(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color.alphaBlend(tint.withValues(alpha: 0.38), AppColors.surface), AppColors.surface],
+            stops: const [0.0, 0.8],
           ),
-          if (countStr != null)
-            Positioned(
-              bottom: -8,
-              left: 0,
-              right: 0,
-              child: Center(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: Colors.lightBlue,
-                    borderRadius: BorderRadius.circular(9),
-                  ),
-                  child: Text(
-                    '$countStr games',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          child: Column(children: [
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(10, 10, 10, 6),
+                child: Center(
+                  child: logo != null
+                      ? (_isSvgBytes(logo!) ? SizedBox(width: 100, height: 36, child: ClipRect(child: SvgPicture.memory(logo!, fit: BoxFit.contain, allowDrawingOutsideViewBox: false))) : Image.memory(logo!, fit: BoxFit.contain))
+                      : Text(
+                          name.toString().toUpperCase(),
+                          style: const TextStyle(color: AppColors.text, fontSize: 11,
+                              fontWeight: FontWeight.w800, letterSpacing: 0.5),
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                 ),
               ),
             ),
-        ],
+            Container(
+              height: 26,
+              width: double.infinity,
+              color: Colors.black.withValues(alpha: 0.35),
+              alignment: Alignment.center,
+              child: gameCount == null
+                  ? const SizedBox(width: 10, height: 10, child: CircularProgressIndicator(strokeWidth: 1.5, color: AppColors.textMuted))
+                  : Text.rich(
+                      TextSpan(children: [
+                        TextSpan(text: '$gameCount ',
+                            style: const TextStyle(color: UiColors.countText, fontSize: 13, fontWeight: FontWeight.w800)),
+                        const TextSpan(text: 'games',
+                            style: TextStyle(color: AppColors.textSecondary, fontSize: 11, fontWeight: FontWeight.w500)),
+                      ]),
+                    ),
+            ),
+          ]),
+        ),
       ),
     );
   }

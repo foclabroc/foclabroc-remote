@@ -12,6 +12,7 @@ import '../models/app_state.dart';
 import '../widgets/back_handler.dart';
 import '../widgets/in_app_file_picker.dart';
 import '../theme/app_theme.dart';
+import '../widgets/ui_kit.dart';
 
 /// Thrown from a transfer's (download or upload) `onProgress` callback to
 /// interrupt it immediately (as soon as the next packet arrives) when the
@@ -64,6 +65,18 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
   // ne pouvait pas coller ailleurs.
   static List<_FileItem> _clipboard = [];
   static bool _clipboardIsCut = false;
+
+  // Shortcuts (chips at the top of the screen)
+  static const _shortcuts = <(String, IconData, String)>[
+    ('roms', Icons.sports_esports_rounded, '/userdata/roms'),
+    ('bios', Icons.memory_rounded, '/userdata/bios'),
+    ('saves', Icons.save_rounded, '/userdata/saves'),
+    ('screenshots', Icons.photo_camera_rounded, '/userdata/screenshots'),
+    ('recordings', Icons.videocam_rounded, '/userdata/recordings'),
+    ('music', Icons.music_note_rounded, '/userdata/music'),
+    ('themes', Icons.palette_rounded, '/userdata/themes'),
+    ('system', Icons.settings_rounded, '/userdata/system'),
+  ];
 
   static const _imageExts = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp'];
   static const _videoExts = ['mp4', 'mkv', 'avi', 'mov', 'webm', 'flv', 'm4v'];
@@ -1597,13 +1610,13 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
   Color _colorForFile(String name) {
     final ext = _ext(name);
     return switch (ext) {
-      'png' || 'jpg' || 'jpeg' || 'gif' || 'webp' || 'bmp' => Colors.pinkAccent,
-      'mp4' || 'mkv' || 'avi' || 'mov' || 'webm' => Colors.purpleAccent,
+      'png' || 'jpg' || 'jpeg' || 'gif' || 'webp' || 'bmp' => UiColors.info,
+      'mp4' || 'mkv' || 'avi' || 'mov' || 'webm' => Colors.pinkAccent,
       'mp3' || 'ogg' || 'wav' || 'flac' => AppColors.success,
-      'zip' || '7z' || 'tar' || 'gz' => Colors.orangeAccent,
-      'cfg' || 'conf' || 'ini' || 'txt' || 'log' => Colors.blueAccent,
+      'zip' || '7z' || 'tar' || 'gz' => UiColors.purple,
+      'cfg' || 'conf' || 'ini' || 'txt' || 'log' => AppColors.textSecondary,
       'sh' => Colors.tealAccent,
-      _ => Colors.white38,
+      _ => AppColors.textMuted,
     };
   }
 
@@ -1620,7 +1633,7 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
           children: [
             // Header
             Padding(
-              padding: const EdgeInsets.fromLTRB(64, 8, 12, 8),
+              padding: const EdgeInsets.fromLTRB(64, 10, 16, 10),
               child: Row(
                 children: [
                   if (_selectionMode) ...[
@@ -1638,7 +1651,7 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
                       tooltip: 'Select all',
                     ),
                   ] else ...[
-                    Text('Files', style: Theme.of(context).textTheme.headlineMedium),
+                    const Text('Files', style: TextStyle(color: AppColors.text, fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
                     const Spacer(),
                     if (_loading || _downloading != null || _uploading)
                       _uploading
@@ -1720,19 +1733,21 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
                               const SizedBox(width: 8),
                             ])
                     else ...[
-                      IconButton(
-                        icon: const Icon(Icons.upload_rounded, color: Colors.white38, size: 20),
-                        onPressed: state.isConnected ? _uploadFile : null,
-                        tooltip: 'Upload file',
+                      HeaderIconButton(
+                        icon: Icons.upload_rounded,
+                        onTap: state.isConnected ? _uploadFile : null,
+                        tooltip: 'Upload a file',
                       ),
-                      IconButton(
-                        icon: const Icon(Icons.drive_folder_upload_rounded, color: Colors.white38, size: 20),
-                        onPressed: state.isConnected ? _uploadFolder : null,
-                        tooltip: 'Upload folder',
+                      const SizedBox(width: 8),
+                      HeaderIconButton(
+                        icon: Icons.drive_folder_upload_rounded,
+                        onTap: state.isConnected ? _uploadFolder : null,
+                        tooltip: 'Upload a folder',
                       ),
-                      IconButton(
-                        icon: const Icon(Icons.refresh_rounded, color: Colors.white38, size: 20),
-                        onPressed: state.isConnected ? () => _loadDir(_currentPath) : null,
+                      const SizedBox(width: 8),
+                      HeaderIconButton(
+                        icon: Icons.refresh_rounded,
+                        onTap: state.isConnected ? () => _loadDir(_currentPath) : null,
                       ),
                     ],
                   ],
@@ -1740,44 +1755,77 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
               ),
             ),
 
-            // Breadcrumb
-            SizedBox(
-              height: 36,
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                itemCount: _breadcrumbs.length,
-                itemBuilder: (_, i) {
-                  final crumb = _breadcrumbs[i];
-                  final label = i == 0 ? 'userdata' : crumb.split('/').last;
-                  final isLast = i == _breadcrumbs.length - 1;
-                  return Row(
-                    children: [
-                      GestureDetector(
-                        onTap: isLast ? null : () => _navigate(crumb),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                          decoration: BoxDecoration(
-                            color: isLast ? accent.withValues(alpha: 0.15) : Colors.white.withValues(alpha: 0.05),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: isLast ? accent.withValues(alpha: 0.4) : Colors.transparent),
-                          ),
-                          child: Text(label, style: TextStyle(
-                            color: isLast ? accent : Colors.white54,
-                            fontSize: 12,
-                            fontWeight: isLast ? FontWeight.w700 : FontWeight.w400,
-                          )),
+            // Shortcuts to common folders
+            if (state.isConnected && !_selectionMode)
+              SizedBox(
+                height: 38,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  children: [
+                    for (final s in _shortcuts)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6, bottom: 10),
+                        child: InfoChip(
+                          icon: s.$2,
+                          label: s.$1,
+                          selected: _currentPath == s.$3,
+                          onTap: _currentPath == s.$3 ? null : () => _navigate(s.$3),
                         ),
                       ),
-                      if (!isLast)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 4),
-                          child: Icon(Icons.chevron_right_rounded, color: Colors.white24, size: 16),
-                        ),
-                    ],
-                  );
-                },
+                  ],
+                ),
               ),
+
+            // Breadcrumb
+            Container(
+              height: 40,
+              margin: const EdgeInsets.symmetric(horizontal: 16),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Row(children: [
+                GestureDetector(
+                  onTap: _currentPath == '/userdata' ? null : () => _navigate('/userdata'),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 0, 4, 0),
+                    child: Icon(Icons.home_rounded, color: accent, size: 18),
+                  ),
+                ),
+                Expanded(
+                  child: ListView.builder(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.only(right: 12),
+                    itemCount: _breadcrumbs.length,
+                    itemBuilder: (_, i) {
+                      final crumb = _breadcrumbs[i];
+                      final label = i == 0 ? 'userdata' : crumb.split('/').last;
+                      final isLast = i == _breadcrumbs.length - 1;
+                      return Row(children: [
+                        if (i > 0)
+                          const Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 2),
+                            child: Icon(Icons.chevron_right_rounded, color: AppColors.textMuted, size: 16),
+                          ),
+                        GestureDetector(
+                          onTap: isLast ? null : () => _navigate(crumb),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+                            child: Text(label,
+                                style: TextStyle(
+                                  color: isLast ? AppColors.text : AppColors.textSecondary,
+                                  fontSize: 13,
+                                  fontWeight: isLast ? FontWeight.w700 : FontWeight.w400,
+                                )),
+                          ),
+                        ),
+                      ]);
+                    },
+                  ),
+                ),
+              ]),
             ),
 
             const SizedBox(height: 8),
@@ -1789,10 +1837,11 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
                   onTap: _goUp,
                   borderRadius: BorderRadius.circular(10),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.04),
-                      borderRadius: BorderRadius.circular(10),
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: AppColors.border),
                     ),
                     child: const Row(children: [
                       const Icon(Icons.arrow_upward_rounded, color: Colors.white38, size: 18),
@@ -1856,11 +1905,16 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
       // Barre d'actions sélection
       bottomSheet: _selectionMode
           ? Container(
+              color: AppColors.bg,
+              padding: EdgeInsets.fromLTRB(12, 6, 12, 10 + MediaQuery.of(context).padding.bottom),
+              child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
               decoration: BoxDecoration(
-                color: AppColors.surface,
-                border: Border(top: BorderSide(color: Colors.white.withValues(alpha: 0.08))),
+                color: AppColors.surfaceHigh,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: AppColors.borderStrong),
+                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.5), blurRadius: 24, offset: const Offset(0, -6))],
               ),
-              padding: EdgeInsets.fromLTRB(8, 8, 8, 8 + MediaQuery.of(context).padding.bottom),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
@@ -1904,6 +1958,7 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
                     ),
                   ],
                 ),
+              ),
             )
           : _clipboard.isNotEmpty
               ? Container(
@@ -2188,7 +2243,7 @@ class _FileListTile extends StatelessWidget {
             : AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isSelected ? accent.withValues(alpha: 0.5) : Colors.transparent,
+          color: isSelected ? accent.withValues(alpha: 0.5) : AppColors.border,
           width: 1.5,
         ),
       ),
@@ -2220,12 +2275,12 @@ class _FileListTile extends StatelessWidget {
                       )
                     : Container(
                         key: const ValueKey('icon'),
-                        width: 36, height: 36,
+                        width: 38, height: 38,
                         decoration: BoxDecoration(
                           color: item.isDir
-                              ? accent.withValues(alpha: 0.1)
-                              : colorForFile(item.name).withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(9),
+                              ? AppColors.warning.withValues(alpha: 0.16)
+                              : colorForFile(item.name).withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(11),
                         ),
                         child: isDownloading
                             ? Padding(
@@ -2234,7 +2289,7 @@ class _FileListTile extends StatelessWidget {
                               )
                             : Icon(
                                 item.isDir ? Icons.folder_rounded : iconForFile(item.name),
-                                color: item.isDir ? accent : colorForFile(item.name),
+                                color: item.isDir ? AppColors.warning : colorForFile(item.name),
                                 size: 20,
                               ),
                       ),
@@ -2245,12 +2300,12 @@ class _FileListTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(item.name,
-                        style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w500),
+                        style: const TextStyle(color: AppColors.text, fontSize: 14, fontWeight: FontWeight.w600),
                         overflow: TextOverflow.ellipsis),
                     const SizedBox(height: 2),
                     Text(
                       item.isDir ? 'Folder • ${item.date}' : '${item.size} • ${item.date}',
-                      style: const TextStyle(color: Colors.white38, fontSize: 11),
+                      style: const TextStyle(color: AppColors.textMuted, fontSize: 11),
                     ),
                   ],
                 ),

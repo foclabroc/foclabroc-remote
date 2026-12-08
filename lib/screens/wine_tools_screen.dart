@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/ui_kit.dart';
 
 // ─── Menu Wine Tools ──────────────────────────────────────────────────────────
 
@@ -13,18 +14,15 @@ class WineToolsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
-    final accent = Theme.of(context).colorScheme.primary;
+
+    void open(Widget screen) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
 
     return Scaffold(
       body: SafeArea(
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(64, 8, 24, 0),
-              child: Text('Wine Tools', style: Theme.of(context).textTheme.headlineMedium),
-            ),
-            const SizedBox(height: 12),
+            const TabHeader(title: 'Wine Tools', subtitle: 'Jeux Windows sur Batocera'),
             Expanded(
               child: !state.isConnected
                   ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -35,65 +33,65 @@ class WineToolsScreen extends StatelessWidget {
                   : ListView(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                       children: [
-                        _ToolCard(
-                          icon: Icons.transform_rounded,
-                          title: '.PC Converter',
-                          subtitle: 'Convertit un dossier .pc en .wine\navec compression optionnelle',
-                          color: accent,
-                          onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                            builder: (_) => const _PcConverterScreen(),
-                          )),
+                        const UiCard(
+                          tint: UiColors.purple,
+                          child: Row(children: [
+                            IconTile(Icons.wine_bar_rounded, UiColors.purple, size: 48, radius: 15, iconSize: 26),
+                            SizedBox(width: 12),
+                            Expanded(
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                Text('Boîte à outils Wine',
+                                    style: TextStyle(color: AppColors.text, fontSize: 16, fontWeight: FontWeight.w700)),
+                                SizedBox(height: 2),
+                                Text('Convertir, compresser, gérer runners et bouteilles',
+                                    style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                              ]),
+                            ),
+                          ]),
                         ),
-
-                        const SizedBox(height: 12),
+                        const SectionLabel('Conversion', icon: Icons.swap_horiz_rounded),
+                        _ToolCard(
+                          icon: Icons.drive_file_move_rounded,
+                          title: '.PC Converter',
+                          subtitle: 'Dossier .pc → .wine, compression en option',
+                          color: UiColors.purple,
+                          onTap: () => open(const _PcConverterScreen()),
+                        ),
                         _ToolCard(
                           icon: Icons.unarchive_rounded,
                           title: 'Decompressor',
-                          subtitle: 'Décompresse un fichier .wtgz ou .wsquashfs\nen dossier .wine',
-                          color: Colors.purpleAccent,
-                          onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                            builder: (_) => const _DecompressorScreen(),
-                          )),
+                          subtitle: 'Décompresse un .wtgz / .wsquashfs en .wine',
+                          color: UiColors.info,
+                          onTap: () => open(const _DecompressorScreen()),
                         ),
-                        const SizedBox(height: 12),
                         _ToolCard(
                           icon: Icons.archive_rounded,
                           title: 'Compressor',
-                          subtitle: 'Compresse un dossier .wine\nen .wtgz ou .wsquashfs',
-                          color: Colors.orangeAccent,
-                          onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                            builder: (_) => const _CompressorScreen(),
-                          )),
+                          subtitle: 'Compresse un dossier .wine (.wtgz / .wsquashfs)',
+                          color: AppColors.success,
+                          onTap: () => open(const _CompressorScreen()),
                         ),
-                        const SizedBox(height: 12),
+                        const SectionLabel('Gestion', icon: Icons.tune_rounded),
                         _ToolCard(
                           icon: Icons.download_rounded,
-                          title: 'Téléchargement Runner',
-                          subtitle: 'Télécharge et installe des runners Wine\n(GE-Custom, Proton...)',
-                          color: Colors.tealAccent,
-                          onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                            builder: (_) => const _DownloadRunnerScreen(),
-                          )),
+                          title: 'Runners',
+                          subtitle: 'Télécharge des runners Wine (GE-Custom, Proton…)',
+                          color: AppColors.warning,
+                          onTap: () => open(const _DownloadRunnerScreen()),
                         ),
-                        const SizedBox(height: 12),
                         _ToolCard(
-                          icon: Icons.delete_sweep_rounded,
+                          icon: Icons.inventory_2_rounded,
                           title: 'Wine Bottle Manager',
-                          subtitle: 'Liste et supprime les bouteilles Wine\nde /system/wine-bottles/windows',
-                          color: AppColors.danger,
-                          onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                            builder: (_) => const _WineBottleManagerScreen(),
-                          )),
+                          subtitle: 'Liste et supprime les bouteilles Wine',
+                          color: UiColors.cyan,
+                          onTap: () => open(const _WineBottleManagerScreen()),
                         ),
-                        const SizedBox(height: 12),
                         _ToolCard(
                           icon: Icons.extension_rounded,
                           title: 'Winetricks',
-                          subtitle: 'Installe des dépendances Windows\n(VC++, DirectX, etc.) dans une bouteille',
-                          color: Colors.purpleAccent,
-                          onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                            builder: (_) => const _WinetricksScreen(),
-                          )),
+                          subtitle: 'VC++, DirectX… dans une bouteille',
+                          color: AppColors.accent,
+                          onTap: () => open(const _WinetricksScreen()),
                         ),
                       ],
                     ),
@@ -114,32 +112,10 @@ class _ToolCard extends StatelessWidget {
     required this.color, required this.onTap});
 
   @override
-  Widget build(BuildContext context) => Card(
-    child: InkWell(
-      borderRadius: BorderRadius.circular(16),
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(children: [
-          Container(
-            width: 44, height: 44,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, color: color, size: 22),
-          ),
-          const SizedBox(width: 14),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: const TextStyle(color: Colors.white, fontSize: 15,
-                fontWeight: FontWeight.w700)),
-            const SizedBox(height: 3),
-            Text(subtitle, style: const TextStyle(color: Colors.white38, fontSize: 11)),
-          ])),
-          const Icon(Icons.chevron_right_rounded, color: Colors.white24),
-        ]),
-      ),
-    ),
+  Widget build(BuildContext context) => UiCard(
+    margin: const EdgeInsets.only(bottom: 10),
+    padding: const EdgeInsets.all(2),
+    child: RowTile(icon: icon, color: color, iconSize: 46, title: title, subtitle: subtitle, onTap: onTap),
   );
 }
 

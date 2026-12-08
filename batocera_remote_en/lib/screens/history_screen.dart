@@ -5,6 +5,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 import '../models/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/ui_kit.dart';
 import '../utils/cheevos.dart';
 import 'game_detail_screen.dart';
 
@@ -209,6 +210,21 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
     // Totaux de la sélection
     final totalTime = shown.fold<int>(0, (s, g) => s + (int.tryParse('${g['gametime'] ?? 0}') ?? 0));
+    final weekAgo = DateTime.now().subtract(const Duration(days: 7));
+    final weekCount = shown.where((g) {
+      final d = _parse(g['lastplayed']?.toString());
+      return d != null && d.isAfter(weekAgo);
+    }).length;
+    final perSystem = <String, int>{};
+    for (final g in shown) {
+      final n = (g['_systemFullname'] ?? g['_systemName'] ?? '').toString();
+      perSystem[n] = (perSystem[n] ?? 0) + 1;
+    }
+    var topSystem = '';
+    var topCount = 0;
+    perSystem.forEach((k, v) {
+      if (v > topCount) { topSystem = k; topCount = v; }
+    });
 
     final content = !connected && _games.isEmpty
         ? _empty(Icons.link_off_rounded, 'Not connected')
@@ -224,7 +240,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         height: 48,
                         child: ListView(
                           scrollDirection: Axis.horizontal,
-                          padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
                           children: [
                             _filterChip('', 'All'),
                             for (final e in systems.entries) _filterChip(e.key, e.value),
@@ -232,17 +248,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         ),
                       ),
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                         child: Row(children: [
-                          Text('${shown.length} games',
-                              style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
-                          if (totalTime > 0) ...[
-                            const Text('  ·  ', style: TextStyle(color: AppColors.textMuted)),
-                            const Icon(Icons.timer_outlined, size: 14, color: AppColors.textMuted),
-                            const SizedBox(width: 4),
-                            Text(_duration(totalTime),
-                                style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
-                          ],
+                          Expanded(child: MiniStat(label: 'Last 7 days', value: '$weekCount', sub: 'games')),
+                          const SizedBox(width: 10),
+                          Expanded(child: MiniStat(label: 'Play time', value: totalTime > 0 ? _duration(totalTime) : '—', sub: 'in total')),
+                          const SizedBox(width: 10),
+                          Expanded(child: MiniStat(label: 'Top', value: topSystem.isEmpty ? '—' : topSystem, sub: topCount > 0 ? '$topCount games' : null)),
                         ]),
                       ),
                       Expanded(child: _list(shown)),
@@ -253,22 +265,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
       return Scaffold(
         body: SafeArea(
           child: Column(children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(64, 8, 12, 0),
-              child: Row(children: [
-                Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text('History', style: Theme.of(context).textTheme.headlineMedium),
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Refresh',
-                  onPressed: _loading ? null : _load,
-                  icon: const Icon(Icons.refresh_rounded, color: Colors.white54),
-                ),
-              ]),
+            TabHeader(
+              title: 'History',
+              subtitle: 'Recent games',
+              actions: [
+                HeaderIconButton(icon: Icons.refresh_rounded, busy: _loading, onTap: _load, tooltip: 'Refresh'),
+              ],
             ),
             Expanded(child: content),
           ]),
@@ -294,38 +296,36 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final selected = _filter == key;
     return Padding(
       padding: const EdgeInsets.only(right: 6),
-      child: ChoiceChip(
-        label: Text(label, style: const TextStyle(fontSize: 12)),
-        selected: selected,
-        showCheckmark: false,
-        onSelected: (_) => setState(() => _filter = key),
-        visualDensity: VisualDensity.compact,
+      child: Center(
+        child: InfoChip(label: label, selected: selected, onTap: () => setState(() => _filter = key)),
       ),
     );
   }
 
   Widget _list(List<Map<String, dynamic>> games) {
-    // Construit la liste avec un en-tête à chaque changement de période
+    // Group games by period, each period in a card
     final rows = <Widget>[];
     String? lastLabel;
+    var group = <Widget>[];
+    void flush() {
+      if (group.isNotEmpty) rows.add(GroupCard(children: group));
+      group = <Widget>[];
+    }
     for (final g in games) {
       final d = _parse(g['lastplayed']?.toString());
       final label = d == null ? '' : _dayLabel(d);
       if (label != lastLabel) {
-        rows.add(Padding(
-          padding: const EdgeInsets.fromLTRB(4, 14, 4, 6),
-          child: Text(label.toUpperCase(),
-              style: const TextStyle(
-                  color: AppColors.textMuted, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
-        ));
+        flush();
+        rows.add(SectionLabel(label, padding: const EdgeInsets.fromLTRB(4, 16, 4, 8)));
         lastLabel = label;
       }
-      rows.add(_tile(g, d));
+      group.add(_tile(g, d));
     }
+    flush();
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         children: rows,
       ),
     );
@@ -338,83 +338,84 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final time = _duration(int.tryParse('${game['gametime'] ?? 0}') ?? 0);
     final details = [
       if (played != null) _ago(played),
-      if (count > 0) '$count plays',
       if (time.isNotEmpty) time,
     ].join(' · ');
+    final tint = systemTint(sys);
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Material(
-        color: AppColors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          side: const BorderSide(color: AppColors.border),
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: () => Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => GameDetailScreen(
+          game: game,
+          fetchImage: _fetch,
+          systemLogo: logo,
+          allGames: widget.allGames,
         ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => Navigator.of(context).push(MaterialPageRoute(
-            builder: (_) => GameDetailScreen(
-              game: game,
-              fetchImage: _fetch,
-              systemLogo: logo,
-              allGames: widget.allGames,
+      )),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+        child: Row(children: [
+          // System logo on its colour
+          Container(
+            width: 52, height: 44,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color.alphaBlend(tint.withValues(alpha: 0.45), AppColors.surfaceHigh), AppColors.surfaceHigh],
+              ),
+              borderRadius: BorderRadius.circular(12),
             ),
-          )),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
-            child: Row(children: [
-              // Logo du système (déjà en cache dans la Bibliothèque)
-              Container(
-                width: 56, height: 36,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.04),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                padding: const EdgeInsets.all(4),
-                child: logo == null
-                    ? Text(game['_systemFullname']?.toString() ?? sys,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(color: AppColors.textMuted, fontSize: 9))
-                    : (logo.isNotEmpty && logo[0] == 0x3C
-                        ? SvgPicture.memory(logo, fit: BoxFit.contain)
-                        : Image.memory(logo, fit: BoxFit.contain)),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Row(children: [
-                    Flexible(
-                      child: Text(game['name']?.toString() ?? '',
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: AppColors.text, fontSize: 14, fontWeight: FontWeight.w600)),
-                    ),
-                    if (game['favorite'] == 'true') ...[
-                      const SizedBox(width: 5),
-                      const Icon(Icons.star_rounded, size: 13, color: AppColors.warning),
-                    ],
-                    if (hasCheevos(game)) ...[
-                      const SizedBox(width: 3),
-                      const Icon(Icons.emoji_events_rounded, size: 13, color: AppColors.warning),
-                    ],
-                  ]),
-                  const SizedBox(height: 3),
-                  Text(details,
+            padding: const EdgeInsets.all(5),
+            child: logo == null
+                ? Text(game['_systemFullname']?.toString() ?? sys,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: AppColors.textSecondary, fontSize: 9, fontWeight: FontWeight.w700))
+                : (logo.isNotEmpty && logo[0] == 0x3C
+                    ? SvgPicture.memory(logo, fit: BoxFit.contain)
+                    : Image.memory(logo, fit: BoxFit.contain)),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Flexible(
+                  child: Text(game['name']?.toString() ?? '',
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5)),
-                ]),
-              ),
-              IconButton(
-                tooltip: 'Play',
-                onPressed: () => _launch(game),
-                icon: Icon(Icons.play_circle_fill_rounded,
-                    color: Theme.of(context).colorScheme.primary, size: 30),
-              ),
+                      style: const TextStyle(color: AppColors.text, fontSize: 14, fontWeight: FontWeight.w700)),
+                ),
+                if (game['favorite'] == 'true') ...[
+                  const SizedBox(width: 5),
+                  const Icon(Icons.star_rounded, size: 13, color: AppColors.warning),
+                ],
+                if (hasCheevos(game)) ...[
+                  const SizedBox(width: 3),
+                  const Icon(Icons.emoji_events_rounded, size: 13, color: AppColors.warning),
+                ],
+              ]),
+              const SizedBox(height: 3),
+              Text(
+                  [game['_systemFullname']?.toString() ?? sys, if (details.isNotEmpty) details].join(' · '),
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5)),
             ]),
           ),
-        ),
+          const SizedBox(width: 8),
+          Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
+            if (count > 0)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Text('×$count', style: const TextStyle(color: AppColors.textMuted, fontSize: 11, fontWeight: FontWeight.w600)),
+              ),
+            Tooltip(
+              message: 'Play',
+              child: PlayButton(onTap: () => _launch(game)),
+            ),
+          ]),
+        ]),
       ),
     );
   }

@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import '../models/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/ui_kit.dart';
 import '../utils/cheevos.dart';
 import '../utils/media_check.dart';
 import '../widgets/running_extras.dart';
@@ -1029,481 +1030,269 @@ print("\n")
     // Même règle qu'ES : identifiant > 0 (avant : présent = allumé, même « 0 »)
     final hasCheevos = cheevosIdOf(_gameInfo['cheevosId']) > 0;
 
+    final isLibretro = (_gameInfo['emulator'] ?? 'libretro') == 'libretro';
+    final sysName = _gameInfo['systemName'] ?? '';
+    final tint = systemTint(sysName);
+    final rating = double.tryParse(_gameInfo['rating'] ?? '');
+    final subtitleParts = <String>[
+      if (sysName.isNotEmpty) sysName,
+      if ((_gameInfo['developer'] ?? '').isNotEmpty) _gameInfo['developer']!,
+    ];
+
     return Scaffold(
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(64, 8, 24, 0),
-              child: Row(
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Jeu en cours', style: Theme.of(context).textTheme.headlineMedium),
-                      Text('Auto 5s', style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontSize: 10)),
-                    ],
-                  ),
-                  const Spacer(),
-                  if (_loading)
-                    SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: accent))
-                  else
-                    IconButton(
-                      icon: const Icon(Icons.refresh_rounded, color: Colors.white38, size: 20),
-                      onPressed: _fetchGameInfo,
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(),
-                    ),
-                ],
-              ),
+            TabHeader(
+              title: 'Jeu en cours',
+              subtitle: 'Actualisation auto · 5 s',
+              actions: [
+                HeaderIconButton(icon: Icons.refresh_rounded, busy: _loading, onTap: _fetchGameInfo),
+              ],
             ),
-
-            const SizedBox(height: 10),
-
             Expanded(
               child: !state.isConnected
                   ? const _EmptyState(icon: Icons.wifi_off_rounded, message: 'Non connecté')
                   : !hasGame
                       ? const _EmptyState(icon: Icons.sports_esports_outlined, message: 'Aucun jeu en cours')
                       : SingleChildScrollView(
-                          child: Padding(
-                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
                           child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-
-                              // ── Wheel (logo) ──────────────────────────────
-                              if (_wheelBytes != null)
-                                Container(
-                                  width: double.infinity, height: 56,
-                                  margin: const EdgeInsets.only(bottom: 8),
-                                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), color: Colors.black),
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(10),
-                                    child: Image.memory(_wheelBytes!, fit: BoxFit.contain),
-                                  ),
-                                )
-                              else if (_gameInfo.containsKey('wheel') && !_wheelTried)
-                                Container(
-                                  width: double.infinity, height: 56,
-                                  margin: const EdgeInsets.only(bottom: 8),
-                                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), color: AppColors.surface, border: const Border.fromBorderSide(BorderSide(color: AppColors.border))),
-                                  child: Center(child: CircularProgressIndicator(strokeWidth: 2, color: accent)),
-                                )
-                              else
-                                // Cas : balise <wheel> absente du gamelist OU chargement raté
-                                Container(
-                                  width: double.infinity, height: 56,
-                                  margin: const EdgeInsets.only(bottom: 8),
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(10),
-                                    color: AppColors.surface,
-                                    border: Border.all(color: Colors.white12),
-                                  ),
-                                  child: const Center(
-                                    child: Row(
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      children: [
-                                        Icon(Icons.image_not_supported_rounded, size: 16, color: Colors.white38),
-                                        SizedBox(width: 8),
-                                        Text('Logo indisponible',
-                                            style: TextStyle(color: Colors.white38, fontSize: 12)),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-
-                              // ── Image 16/9 ────────────────────────────────
-                              if (_imageBytes != null)
-                                Container(
-                                  width: double.infinity,
-                                  margin: const EdgeInsets.only(bottom: 8),
-                                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), color: Colors.black),
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(10),
-                                    child: AspectRatio(
-                                      aspectRatio: 16 / 9,
-                                      child: Image.memory(_imageBytes!, fit: BoxFit.contain),
-                                    ),
-                                  ),
-                                )
-                              else if (_gameInfo.containsKey('image') && !_imageTried)
-                                AspectRatio(
-                                  aspectRatio: 16 / 9,
-                                  child: Container(
-                                    margin: const EdgeInsets.only(bottom: 8),
-                                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), color: AppColors.surface, border: const Border.fromBorderSide(BorderSide(color: AppColors.border))),
-                                    child: Center(child: CircularProgressIndicator(strokeWidth: 2, color: accent)),
-                                  ),
-                                )
-                              else
-                                // Cas : balise <image> absente du gamelist OU chargement raté
-                                AspectRatio(
-                                  aspectRatio: 16 / 9,
-                                  child: Container(
-                                    margin: const EdgeInsets.only(bottom: 8),
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(10),
-                                      color: AppColors.surface,
-                                      border: Border.all(color: Colors.white12),
-                                    ),
-                                    child: const Center(
-                                      child: Column(
-                                        mainAxisAlignment: MainAxisAlignment.center,
-                                        children: [
-                                          Icon(Icons.image_not_supported_rounded, size: 32, color: Colors.white38),
-                                          SizedBox(height: 6),
-                                          Text('Image indisponible',
-                                              style: TextStyle(color: Colors.white38, fontSize: 12)),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-
-                              // ── Infos jeu ─────────────────────────────────
+                              // ── Vitrine : image + logo + infos ──
                               Container(
-                                width: double.infinity,
-                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                                decoration: BoxDecoration(color: AppColors.surface, border: const Border.fromBorderSide(BorderSide(color: AppColors.border)), borderRadius: BorderRadius.circular(10)),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Row(children: [
-                                            const _PulsingDot(color: AppColors.success),
-                                            const SizedBox(width: 6),
-                                            Expanded(
-                                              child: Text(
-                                                _gameInfo['name'] ?? 'Jeu inconnu',
-                                                style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700),
-                                                overflow: TextOverflow.ellipsis,
-                                              ),
-                                            ),
-                                          ]),
-                                          if (_gameInfo['systemName'] != null)
-                                            Text(_gameInfo['systemName']!.toUpperCase(),
-                                                style: TextStyle(color: accent, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1)),
-                                          if (_gameInfo['developer'] != null)
-                                            Padding(
-                                              padding: const EdgeInsets.only(top: 4),
-                                              child: Row(children: [
-                                                const Icon(Icons.code_rounded, size: 11, color: Colors.white38),
-                                                const SizedBox(width: 4),
-                                                Expanded(
-                                                  child: Text(_gameInfo['developer']!,
-                                                      style: const TextStyle(color: Colors.white38, fontSize: 11),
-                                                      overflow: TextOverflow.ellipsis,
-                                                      maxLines: 1),
-                                                ),
-                                              ]),
-                                            ),
-                                          if (_gameInfo['genre'] != null)
-                                            Padding(
-                                              padding: const EdgeInsets.only(top: 2),
-                                              child: Row(children: [
-                                                const Icon(Icons.category_rounded, size: 11, color: Colors.white38),
-                                                const SizedBox(width: 4),
-                                                Expanded(
-                                                  child: Text(_gameInfo['genre']!,
-                                                      style: const TextStyle(color: Colors.white38, fontSize: 11),
-                                                      overflow: TextOverflow.ellipsis,
-                                                      maxLines: 2),
-                                                ),
-                                              ]),
-                                            ),
-                                        ],
-                                      ),
-                                    ),
-                                    Column(
-                                      crossAxisAlignment: CrossAxisAlignment.end,
-                                      children: [
-                                        if (_playTime.isNotEmpty)
-                                          Row(children: [
-                                            const Icon(Icons.timer_rounded, size: 12, color: AppColors.success),
-                                            const SizedBox(width: 4),
-                                            Text(_playTime, style: const TextStyle(color: AppColors.success, fontSize: 12, fontWeight: FontWeight.w600)),
-                                          ]),
-                                        if (_gameInfo['rating'] != null)
-                                          Row(children: [
-                                            const Icon(Icons.star_rounded, size: 12, color: AppColors.warning),
-                                            const SizedBox(width: 4),
-                                            Text(
-                                              '${((double.tryParse(_gameInfo['rating']!) ?? 0) * 100).toStringAsFixed(0)}%',
-                                              style: const TextStyle(color: AppColors.warning, fontSize: 11, fontWeight: FontWeight.w600),
-                                            ),
-                                          ]),
-                                        if (_gameInfo['players'] != null)
-                                          Row(children: [
-                                            const Icon(Icons.people_rounded, size: 12, color: Colors.white38),
-                                            const SizedBox(width: 4),
-                                            Text('${_gameInfo['players']} joueur(s)',
-                                                style: const TextStyle(color: Colors.white38, fontSize: 11)),
-                                          ]),
-                                        if (_gameInfo['emulator'] != null)
-                                          Text(_gameInfo['emulator']!, style: const TextStyle(color: Colors.white38, fontSize: 11)),
-                                        if (_gameInfo['core'] != null)
-                                          Text(_gameInfo['core']!, style: const TextStyle(color: Colors.white24, fontSize: 10)),
-                                      ],
-                                    ),
-                                  ],
+                                decoration: BoxDecoration(
+                                  color: AppColors.surface,
+                                  borderRadius: BorderRadius.circular(18),
+                                  border: Border.all(color: AppColors.border),
                                 ),
-                              ),
-
-                              const SizedBox(height: 8),
-
-                              // ── Boutons ───────────────────────────────────
-                              Row(
-                                children: [
-                                  if (hasManual)
-                                    Expanded(
-                                      child: Padding(
-                                        padding: const EdgeInsets.only(right: 6),
-                                        child: OutlinedButton(
-                                          onPressed: _showManual,
-                                          style: OutlinedButton.styleFrom(
-                                            foregroundColor: Colors.blueAccent,
-                                            side: const BorderSide(color: Colors.blueAccent),
-                                            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                          ),
-                                          child: const Row(
-                                            mainAxisAlignment: MainAxisAlignment.center,
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              Icon(Icons.picture_as_pdf_rounded, size: 14),
-                                              SizedBox(width: 6),
-                                              Flexible(child: Text('Manuel',
-                                                  style: TextStyle(fontSize: 12),
-                                                  overflow: TextOverflow.ellipsis,
-                                                  maxLines: 1)),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  if (hasCheevos)
-                                    Expanded(
-                                      child: Padding(
-                                        padding: const EdgeInsets.only(right: 6),
-                                        child: OutlinedButton(
-                                          onPressed: _openRetroAchievements,
-                                          style: OutlinedButton.styleFrom(
-                                            foregroundColor: AppColors.warning,
-                                            side: const BorderSide(color: AppColors.warning),
-                                            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                          ),
-                                          child: const Row(
-                                            mainAxisAlignment: MainAxisAlignment.center,
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              Icon(Icons.emoji_events_rounded, size: 14),
-                                              SizedBox(width: 6),
-                                              Flexible(child: Text('Achievements',
-                                                  style: TextStyle(fontSize: 12),
-                                                  overflow: TextOverflow.ellipsis,
-                                                  maxLines: 1)),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  Expanded(
-                                    child: Padding(
-                                      padding: EdgeInsets.only(left: (hasManual || hasCheevos) ? 6 : 0),
-                                      child: OutlinedButton(
-                                        onPressed: () => _stopGame(state),
-                                        style: OutlinedButton.styleFrom(
-                                          foregroundColor: AppColors.danger,
-                                          side: const BorderSide(color: AppColors.danger),
-                                          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                        ),
-                                        child: const Row(
-                                          mainAxisAlignment: MainAxisAlignment.center,
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Icon(Icons.stop_circle_rounded, size: 14),
-                                            SizedBox(width: 6),
-                                            Flexible(child: Text('Arrêter',
-                                                style: TextStyle(fontSize: 12),
-                                                overflow: TextOverflow.ellipsis,
-                                                maxLines: 1)),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-
-                              // ── Sauvegardes d'état du jeu en cours ────────────
-                              const SizedBox(height: 8),
-                              SizedBox(
-                                width: double.infinity,
-                                child: OutlinedButton.icon(
-                                  onPressed: _openSaveStates,
-                                  icon: const Icon(Icons.save_rounded, size: 15),
-                                  label: const Text('Sauvegardes d\'état', style: TextStyle(fontSize: 12)),
-                                  style: OutlinedButton.styleFrom(
-                                    foregroundColor: Colors.lightBlueAccent,
-                                    side: BorderSide(color: Colors.lightBlueAccent.withValues(alpha: 0.7)),
-                                    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                  ),
-                                ),
-                              ),
-
-                              // ── Codes de triche / shaders (RetroArch uniquement) ──
-                              if ((_gameInfo['emulator'] ?? 'libretro') == 'libretro') ...[
-                                const SizedBox(height: 8),
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: OutlinedButton.icon(
-                                        onPressed: _openCheats,
-                                        icon: const Icon(Icons.auto_fix_high_rounded, size: 15),
-                                        label: const Text('Codes de triche', style: TextStyle(fontSize: 12), overflow: TextOverflow.ellipsis),
-                                        style: OutlinedButton.styleFrom(
-                                          foregroundColor: Colors.greenAccent,
-                                          side: BorderSide(color: Colors.greenAccent.withValues(alpha: 0.7)),
-                                          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: OutlinedButton.icon(
-                                        onPressed: _openShaders,
-                                        icon: const Icon(Icons.tv_rounded, size: 15),
-                                        label: const Text('Shaders', style: TextStyle(fontSize: 12), overflow: TextOverflow.ellipsis),
-                                        style: OutlinedButton.styleFrom(
-                                          foregroundColor: Colors.purpleAccent,
-                                          side: BorderSide(color: Colors.purpleAccent.withValues(alpha: 0.7)),
-                                          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-
-                              // ── Stats CPU / RAM ───────────────────────────
-                              if (_cpuTemp > 0 || _cpuUsage > 0 || _ramTotal > 0) ...[
-                                const SizedBox(height: 12),
-                                Row(children: [
-                                  if (_cpuTemp > 0)
-                                    Expanded(child: _StatChip(
-                                      icon: Icons.thermostat_rounded,
-                                      label: '${_cpuTemp.toStringAsFixed(1)}°C',
-                                      color: _cpuTemp < 60 ? AppColors.success
-                                           : _cpuTemp < 80 ? Colors.orangeAccent
-                                           : AppColors.danger,
-                                    )),
-                                  if (_cpuTemp > 0 && _cpuUsage > 0) const SizedBox(width: 8),
-                                  if (_cpuUsage > 0)
-                                    Expanded(child: _StatChip(
-                                      icon: Icons.developer_board_rounded,
-                                      label: 'CPU ${_cpuUsage.toStringAsFixed(0)}%',
-                                      color: _cpuUsage < 60 ? AppColors.success
-                                           : _cpuUsage < 85 ? Colors.orangeAccent
-                                           : AppColors.danger,
-                                    )),
-                                ]),
-                                if (_ramTotal > 0) ...[
-                                  const SizedBox(height: 8),
-                                  _StatChip(
-                                    icon: Icons.storage_rounded,
-                                    label: '$_ramUsed Mo / $_ramTotal Mo',
-                                    color: Colors.cyanAccent,
-                                    fullWidth: true,
-                                  ),
-                                ],
-                              ],
-
-                              // ── Bouton scrap (vidéo / screenshot) ────────
-                              const SizedBox(height: 12),
-                              SizedBox(
-                                width: double.infinity,
-                                child: _capturing
-                                    ? OutlinedButton.icon(
-                                        onPressed: () => _cancelCapture(state),
-                                        icon: const Icon(Icons.cancel_rounded, size: 14),
-                                        label: Text(
-                                          'Annuler capture (${_captureRemaining}s)',
-                                          style: const TextStyle(fontSize: 12),
-                                        ),
-                                        style: OutlinedButton.styleFrom(
-                                          foregroundColor: Colors.orangeAccent,
-                                          side: const BorderSide(color: Colors.orangeAccent),
-                                          padding: const EdgeInsets.symmetric(vertical: 8),
-                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                        ),
-                                      )
-                                    : PopupMenuButton<String>(
-                                        tooltip: '',
-                                        color: AppColors.surface,
-                                        position: PopupMenuPosition.over,
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(10),
-                                          side: const BorderSide(color: AppColors.accent),
-                                        ),
-                                        onSelected: (v) {
-                                          if (v == 'video') _captureVideo30s(state);
-                                          if (v == 'screenshot') _scrapScreenshot(state);
-                                        },
-                                        itemBuilder: (_) => const [
-                                          PopupMenuItem(
-                                            value: 'video',
-                                            child: Row(children: [
-                                              Icon(Icons.videocam_rounded, size: 16, color: AppColors.accent),
-                                              SizedBox(width: 10),
-                                              Text('Scrap vidéo auto 30s', style: TextStyle(color: Colors.white)),
-                                            ]),
-                                          ),
-                                          PopupMenuItem(
-                                            value: 'screenshot',
-                                            child: Row(children: [
-                                              Icon(Icons.photo_camera_rounded, size: 16, color: AppColors.accent),
-                                              SizedBox(width: 10),
-                                              Text('Scrap screenshot auto', style: TextStyle(color: Colors.white)),
-                                            ]),
-                                          ),
-                                        ],
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(vertical: 8),
+                                clipBehavior: Clip.antiAlias,
+                                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                                  AspectRatio(
+                                    aspectRatio: 16 / 9,
+                                    child: Stack(fit: StackFit.expand, children: [
+                                      if (_imageBytes != null)
+                                        Image.memory(_imageBytes!, fit: BoxFit.cover, gaplessPlayback: true)
+                                      else
+                                        DecoratedBox(
                                           decoration: BoxDecoration(
-                                            border: Border.all(color: AppColors.accent),
-                                            borderRadius: BorderRadius.circular(10),
+                                            gradient: LinearGradient(
+                                              begin: Alignment.topLeft,
+                                              end: Alignment.bottomRight,
+                                              colors: [tint, Color.alphaBlend(Colors.black.withValues(alpha: 0.7), tint)],
+                                            ),
                                           ),
-                                          child: const Row(
-                                            mainAxisAlignment: MainAxisAlignment.center,
-                                            children: [
-                                              Icon(Icons.auto_awesome_rounded, size: 14, color: AppColors.accent),
-                                              SizedBox(width: 8),
-                                              Text(
-                                                'Scrap auto…',
-                                                style: TextStyle(fontSize: 12, color: AppColors.accent, fontWeight: FontWeight.w600),
-                                              ),
-                                              SizedBox(width: 4),
-                                              Icon(Icons.arrow_drop_up_rounded, size: 18, color: AppColors.accent),
-                                            ],
+                                          child: ((_gameInfo.containsKey('image') && !_imageTried) || (_gameInfo.containsKey('wheel') && !_wheelTried))
+                                              ? Center(child: CircularProgressIndicator(strokeWidth: 2, color: accent))
+                                              : null,
+                                        ),
+                                      const DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          gradient: LinearGradient(
+                                            begin: Alignment.topCenter,
+                                            end: Alignment.bottomCenter,
+                                            colors: [Colors.transparent, AppColors.surface],
+                                            stops: [0.45, 1.0],
                                           ),
                                         ),
                                       ),
+                                      Positioned(
+                                        top: 10,
+                                        left: 10,
+                                        child: Container(
+                                          height: 26,
+                                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                                          decoration: BoxDecoration(
+                                            color: Colors.black.withValues(alpha: 0.5),
+                                            borderRadius: BorderRadius.circular(13),
+                                          ),
+                                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                            const _PulsingDot(color: AppColors.danger),
+                                            const SizedBox(width: 6),
+                                            Text(
+                                              _playTime.isNotEmpty ? 'EN COURS · $_playTime' : 'EN COURS',
+                                              style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700),
+                                            ),
+                                          ]),
+                                        ),
+                                      ),
+                                      if (_wheelBytes != null)
+                                        Positioned(
+                                          left: 14,
+                                          bottom: 8,
+                                          height: 58,
+                                          width: 220,
+                                          child: Align(
+                                            alignment: Alignment.bottomLeft,
+                                            child: Image.memory(_wheelBytes!, fit: BoxFit.contain, alignment: Alignment.bottomLeft),
+                                          ),
+                                        ),
+                                    ]),
+                                  ),
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
+                                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                      Text(_gameInfo['name'] ?? 'Jeu inconnu',
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(color: AppColors.text, fontSize: 18, fontWeight: FontWeight.w700)),
+                                      if (subtitleParts.isNotEmpty)
+                                        Padding(
+                                          padding: const EdgeInsets.only(top: 2),
+                                          child: Text(subtitleParts.join(' · '),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
+                                        ),
+                                      const SizedBox(height: 10),
+                                      Wrap(spacing: 6, runSpacing: 6, children: [
+                                        if ((_gameInfo['genre'] ?? '').isNotEmpty)
+                                          InfoChip(icon: Icons.category_rounded, label: _gameInfo['genre']!),
+                                        if ((_gameInfo['players'] ?? '').isNotEmpty)
+                                          InfoChip(icon: Icons.group_rounded, label: '${_gameInfo['players']} joueur(s)'),
+                                        if (rating != null)
+                                          InfoChip(icon: Icons.star_rounded, label: '${(rating * 100).toStringAsFixed(0)} %', color: AppColors.warning),
+                                        if ((_gameInfo['emulator'] ?? '').isNotEmpty)
+                                          InfoChip(
+                                              icon: Icons.memory_rounded,
+                                              label: (_gameInfo['core'] ?? '').isNotEmpty
+                                                  ? '${_gameInfo['emulator']} · ${_gameInfo['core']}'
+                                                  : _gameInfo['emulator']!),
+                                      ]),
+                                    ]),
+                                  ),
+                                ]),
                               ),
+
+                              // ── Actions ──
+                              const SizedBox(height: 10),
+                              GridView.count(
+                                crossAxisCount: 3,
+                                shrinkWrap: true,
+                                padding: EdgeInsets.zero,
+                                physics: const NeverScrollableScrollPhysics(),
+                                mainAxisSpacing: 10,
+                                crossAxisSpacing: 10,
+                                childAspectRatio: 1.15,
+                                children: [
+                                  ActionTile(icon: Icons.emoji_events_rounded, label: 'Succès', color: AppColors.warning,
+                                      onTap: hasCheevos ? _openRetroAchievements : null),
+                                  ActionTile(icon: Icons.menu_book_rounded, label: 'Manuel', color: UiColors.info,
+                                      onTap: hasManual ? _showManual : null),
+                                  ActionTile(icon: Icons.save_rounded, label: 'Sauvegardes', color: AppColors.success,
+                                      onTap: _openSaveStates),
+                                  ActionTile(icon: Icons.auto_fix_high_rounded, label: 'Triche', color: UiColors.purple,
+                                      onTap: isLibretro ? _openCheats : null),
+                                  ActionTile(icon: Icons.tv_rounded, label: 'Shaders', color: UiColors.cyan,
+                                      onTap: isLibretro ? _openShaders : null),
+                                  ActionTile(icon: Icons.stop_circle_rounded, label: 'Arrêter', color: AppColors.danger,
+                                      onTap: () => _stopGame(state)),
+                                ],
+                              ),
+
+                              // ── Stats CPU / RAM ──
+                              if (_cpuTemp > 0 || _cpuUsage > 0 || _ramTotal > 0) ...[
+                                const SectionLabel('Batocera en direct', icon: Icons.monitor_heart_rounded),
+                                UiCard(
+                                  child: Column(children: [
+                                    if (_cpuTemp > 0)
+                                      StatBar(
+                                        icon: Icons.thermostat_rounded,
+                                        label: 'Température CPU',
+                                        value: '${_cpuTemp.toStringAsFixed(1)} °C',
+                                        ratio: _cpuTemp / 100,
+                                        color: _cpuTemp < 60 ? AppColors.success : _cpuTemp < 80 ? AppColors.warning : AppColors.danger,
+                                      ),
+                                    if (_cpuTemp > 0 && (_cpuUsage > 0 || _ramTotal > 0)) const SizedBox(height: 12),
+                                    if (_cpuUsage > 0)
+                                      StatBar(
+                                        icon: Icons.developer_board_rounded,
+                                        label: 'Processeur',
+                                        value: '${_cpuUsage.toStringAsFixed(0)} %',
+                                        ratio: _cpuUsage / 100,
+                                        color: _cpuUsage < 60 ? UiColors.info : _cpuUsage < 85 ? AppColors.warning : AppColors.danger,
+                                      ),
+                                    if (_cpuUsage > 0 && _ramTotal > 0) const SizedBox(height: 12),
+                                    if (_ramTotal > 0)
+                                      StatBar(
+                                        icon: Icons.storage_rounded,
+                                        label: 'Mémoire',
+                                        value: '$_ramUsed / $_ramTotal Mo',
+                                        ratio: _ramUsed / _ramTotal,
+                                        color: AppColors.success,
+                                      ),
+                                  ]),
+                                ),
+                              ],
+
+                              // ── Scrap automatique (vidéo / screenshot) ──
+                              const SectionLabel('Scrap automatique', icon: Icons.auto_awesome_rounded),
+                              if (_capturing)
+                                SizedBox(
+                                  height: 44,
+                                  child: OutlinedButton.icon(
+                                    onPressed: () => _cancelCapture(state),
+                                    icon: const Icon(Icons.cancel_rounded, size: 16),
+                                    label: Text('Annuler capture (${_captureRemaining}s)'),
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: AppColors.warning,
+                                      side: const BorderSide(color: AppColors.warning),
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                    ),
+                                  ),
+                                )
+                              else
+                                Row(children: [
+                                  Expanded(
+                                    child: _ScrapButton(
+                                      icon: Icons.videocam_rounded,
+                                      label: 'Vidéo 30 s',
+                                      onTap: () => _captureVideo30s(state),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: _ScrapButton(
+                                      icon: Icons.photo_camera_rounded,
+                                      label: 'Screenshot',
+                                      onTap: () => _scrapScreenshot(state),
+                                    ),
+                                  ),
+                                ]),
                             ],
                           ),
                         ),
-                        ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ScrapButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  const _ScrapButton({required this.icon, required this.label, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white.withValues(alpha: 0.05),
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: SizedBox(
+          height: 44,
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(icon, size: 18, color: AppColors.accent),
+            const SizedBox(width: 8),
+            Text(label, style: const TextStyle(color: AppColors.text, fontSize: 13, fontWeight: FontWeight.w700)),
+          ]),
         ),
       ),
     );
@@ -1583,32 +1372,6 @@ class _PdfViewerScreenState extends State<_PdfViewerScreen> {
       ),
     );
   }
-}
-
-class _StatChip extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final Color color;
-  final bool fullWidth;
-  const _StatChip({required this.icon, required this.label, required this.color, this.fullWidth = false});
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    width: fullWidth ? double.infinity : null,
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withValues(alpha: 0.2)),
-      ),
-      child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-        Icon(icon, size: 12, color: color),
-        const SizedBox(width: 5),
-        Text(label, style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w600)),
-      ]),
-    ),
-  );
 }
 
 class _EmptyState extends StatelessWidget {

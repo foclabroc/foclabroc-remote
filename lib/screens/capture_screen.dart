@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../models/app_state.dart';
 import '../theme/app_theme.dart';
 import 'screenshot_gallery_screen.dart';
+import 'file_manager_screen.dart';
+import '../widgets/ui_kit.dart';
 
 class CaptureScreen extends StatefulWidget {
   const CaptureScreen({super.key});
@@ -19,6 +21,8 @@ class _CaptureScreenState extends State<CaptureScreen> {
   bool _loadingScreenshot = false;
   bool _loadingRecord = false;
   bool _auto30 = false;
+  int _shotToken = 0; // recharge l'aperçu des screenshots
+  int? _recCount; // nombre de vidéos dans /userdata/recordings
 
   // Options vidéo
   String _quality = 'high';
@@ -32,9 +36,9 @@ class _CaptureScreenState extends State<CaptureScreen> {
   ];
 
   static const _audios = [
-    ('auto', 'Système (défaut)'),
-    ('mic', 'Microphone'),
-    ('none', 'Sans audio'),
+    ('auto', 'Système'),
+    ('mic', 'Micro'),
+    ('none', 'Aucun'),
   ];
 
   @override
@@ -42,6 +46,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadCurrentSettings();
+      _loadRecCount();
     });
   }
 
@@ -96,6 +101,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
     setState(() => _loadingScreenshot = true);
     try {
       await state.ssh.screenshot();
+      if (mounted) setState(() => _shotToken++);
       if (mounted) _showSuccess('Screenshot enregistré dans : /userdata/screenshots', onView: _openGallery);
     } catch (e) {
       if (mounted) _showError('Erreur : $e');
@@ -128,12 +134,30 @@ class _CaptureScreenState extends State<CaptureScreen> {
     setState(() { _recording = false; _seconds = 0; _loadingRecord = true; });
     try {
       await state.ssh.stopRecord();
+      _loadRecCount();
       if (mounted) _showSuccess('Capture enregistrée dans : /userdata/recordings - Durée : $duration');
     } catch (e) {
       if (mounted) _showError('Erreur : $e');
     } finally {
       if (mounted) setState(() => _loadingRecord = false);
     }
+  }
+
+  Future<void> _loadRecCount() async {
+    try {
+      final state = context.read<AppState>();
+      if (!state.isConnected) return;
+      final r = await state.ssh.execute('ls -1 /userdata/recordings 2>/dev/null | wc -l');
+      final n = int.tryParse(r.trim());
+      if (mounted && n != null) setState(() => _recCount = n);
+    } catch (_) {}
+  }
+
+  Future<void> _openRecordings() async {
+    await Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => const FileManagerScreen(initialPath: '/userdata/recordings'),
+    ));
+    _loadRecCount();
   }
 
   void _openGallery() {
@@ -176,258 +200,177 @@ class _CaptureScreenState extends State<CaptureScreen> {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
-    final accent = Theme.of(context).colorScheme.primary;
+    final connected = state.isConnected;
+    final remaining = 30 - _seconds;
+    const label = TextStyle(color: AppColors.textMuted, fontSize: 11.5);
 
     return Scaffold(
       body: SafeArea(
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-              child: Row(children: [
-                const SizedBox(width: 40),
-                Text('Capture', style: Theme.of(context).textTheme.headlineMedium),
-              ]),
-            ),
+            const TabHeader(title: 'Capture', subtitle: 'Screenshots et vidéos de Batocera'),
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-
-              // ── Screenshot ────────────────────────────────────────────────
-              const _SectionLabel(label: 'Screenshot', icon: Icons.camera_alt_rounded),
-              const SizedBox(height: 12),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Prend une capture d\'écran de Batocera et la sauvegarde dans /userdata/screenshots.',
-                        style: Theme.of(context).textTheme.bodyMedium,
-                      ),
-                      const SizedBox(height: 20),
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton.icon(
-                          onPressed: _loadingScreenshot ? null : () => _takeScreenshot(state),
-                          icon: _loadingScreenshot
-                              ? const SizedBox(width: 18, height: 18,
-                                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black))
-                              : const Icon(Icons.camera_alt_rounded),
-                          label: Text(_loadingScreenshot ? 'Capture en cours...' : 'Prendre un screenshot'),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      SizedBox(
-                        width: double.infinity,
-                        child: OutlinedButton.icon(
-                          onPressed: state.isConnected ? _openGallery : null,
-                          icon: const Icon(Icons.photo_library_rounded),
-                          label: const Text('Voir les screenshots'),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 28),
-
-              // ── Capture vidéo ─────────────────────────────────────────────
-              const _SectionLabel(label: 'Capture vidéo', icon: Icons.videocam_rounded),
-              const SizedBox(height: 12),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Enregistre une vidéo de Batocera via batocera-record.',
-                          style: Theme.of(context).textTheme.bodyMedium),
-                      const SizedBox(height: 20),
-
-                      // ── Qualité + Audio côte à côte ──────────────────
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _DropdownOption(
-                              label: 'Qualité',
-                              icon: Icons.high_quality_rounded,
-                              options: _qualities.map((q) => q.$1).toList(),
-                              labels: _qualities.map((q) => q.$2).toList(),
-                              selected: _quality,
-                              enabled: !_recording,
-                              onChanged: (v) => _setQuality(state, v),
-                              accent: accent,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: _DropdownOption(
-                              label: 'Audio',
-                              icon: Icons.mic_rounded,
-                              options: _audios.map((a) => a.$1).toList(),
-                              labels: _audios.map((a) => a.$2).toList(),
-                              selected: _audio,
-                              enabled: !_recording,
-                              onChanged: (v) => _setAudio(state, v),
-                              accent: accent,
-                            ),
-                          ),
+                    // ── Screenshot ────────────────────────────────────────
+                    SectionLabel('Screenshot',
+                        icon: Icons.photo_camera_rounded,
+                        padding: const EdgeInsets.fromLTRB(2, 4, 2, 10),
+                        trailing: SectionAction('Galerie', onTap: connected ? _openGallery : null)),
+                    UiCard(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        if (connected) ...[
+                          RecentScreenshotsStrip(onOpenGallery: _openGallery, refreshToken: _shotToken),
+                          const SizedBox(height: 12),
                         ],
-                      ),
-
-                      const SizedBox(height: 20),
-
-                      // ── Chrono ───────────────────────────────────────────
-                      AnimatedContainer(
-                        duration: const Duration(milliseconds: 300),
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        decoration: BoxDecoration(
-                          color: _recording
-                              ? AppColors.danger.withValues(alpha: 0.08)
-                              : Colors.white.withValues(alpha: 0.03),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: _recording
-                                ? AppColors.danger.withValues(alpha: 0.3)
-                                : Colors.white.withValues(alpha: 0.06),
+                        Row(children: [
+                          Expanded(
+                            child: SizedBox(
+                              height: 48,
+                              child: ElevatedButton.icon(
+                                onPressed: _loadingScreenshot || !connected ? null : () => _takeScreenshot(state),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: UiColors.info,
+                                  foregroundColor: const Color(0xFF02172E),
+                                ),
+                                icon: _loadingScreenshot
+                                    ? const SizedBox(width: 18, height: 18,
+                                        child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF02172E)))
+                                    : const Icon(Icons.photo_camera_rounded),
+                                label: Text(_loadingScreenshot ? 'Capture en cours...' : 'Prendre un screenshot'),
+                              ),
+                            ),
                           ),
+                          const SizedBox(width: 8),
+                          SizedBox(
+                            width: 48,
+                            height: 48,
+                            child: OutlinedButton(
+                              onPressed: connected ? _openGallery : null,
+                              style: OutlinedButton.styleFrom(
+                                padding: EdgeInsets.zero,
+                                side: const BorderSide(color: AppColors.borderStrong),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                              ),
+                              child: const Icon(Icons.photo_library_rounded, color: AppColors.textSecondary),
+                            ),
+                          ),
+                        ]),
+                      ]),
+                    ),
+
+                    // ── Capture vidéo ─────────────────
+                    const SectionLabel('Vidéo', icon: Icons.videocam_rounded),
+                    UiCard(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        const Text('Qualité', style: label),
+                        const SizedBox(height: 6),
+                        SegmentedPills<String>(
+                          deep: true,
+                          options: [
+                            for (final q in _qualities) (q.$1, q.$1[0].toUpperCase() + q.$1.substring(1), null),
+                          ],
+                          selected: _quality,
+                          onChanged: _recording || !connected ? null : (v) => _setQuality(state, v),
                         ),
-                        child: Column(
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                if (_recording) ...[
-                                  _PulsingDot(),
-                                  const SizedBox(width: 10),
-                                ],
+                        const SizedBox(height: 12),
+                        const Text('Audio', style: label),
+                        const SizedBox(height: 6),
+                        SegmentedPills<String>(
+                          deep: true,
+                          options: [
+                            for (final a in _audios)
+                              (a.$1, a.$2, a.$1 == 'mic' ? Icons.mic_rounded : a.$1 == 'none' ? Icons.volume_off_rounded : Icons.volume_up_rounded),
+                          ],
+                          selected: _audio,
+                          onChanged: _recording || !connected ? null : (v) => _setAudio(state, v),
+                        ),
+                        const SizedBox(height: 6),
+                        UiSwitchRow(
+                          label: 'Arrêt automatique après 30 s',
+                          value: _auto30,
+                          onChanged: _recording ? null : (v) => setState(() => _auto30 = v),
+                        ),
+                        const Divider(height: 24, color: AppColors.border),
+                        Row(children: [
+                          _RecordButton(
+                            recording: _recording,
+                            busy: _loadingRecord,
+                            onTap: !connected || _loadingRecord
+                                ? null
+                                : () => _recording ? _stopRecording(state) : _startRecording(state),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Row(children: [
+                                if (_recording) ...[_PulsingDot(), const SizedBox(width: 8)],
                                 Text(
                                   _recording ? _timerLabel : '00:00',
                                   style: TextStyle(
-                                    fontSize: 36,
-                                    fontWeight: FontWeight.w800,
-                                    color: _recording
-                                        ? AppColors.danger
-                                        : Colors.white.withValues(alpha: 0.2),
+                                    fontFamily: 'monospace',
+                                    fontSize: 34,
+                                    height: 1.1,
+                                    fontWeight: FontWeight.w700,
+                                    color: _recording ? AppColors.danger : Colors.white.withValues(alpha: 0.25),
                                     fontFeatures: const [FontFeature.tabularFigures()],
                                   ),
                                 ),
-                                if (_auto30 && _recording) ...[
-                                  const SizedBox(width: 12),
-                                  Column(
-                                    children: [
-                                      Text('${30 - _seconds}s',
-                                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700,
-                                              color: AppColors.danger.withValues(alpha: 0.7))),
-                                      Text('restantes',
-                                          style: TextStyle(fontSize: 10,
-                                              color: AppColors.danger.withValues(alpha: 0.5))),
-                                    ],
-                                  ),
-                                ],
-                              ],
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              _recording
-                                  ? _auto30
-                                      ? 'Auto-stop dans ${30 - _seconds} seconde${(30 - _seconds) > 1 ? 's' : ''}...'
-                                      : 'Enregistrement en cours...'
-                                  : 'Prêt',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: _recording
-                                    ? AppColors.danger.withValues(alpha: 0.7)
-                                    : Colors.white.withValues(alpha: 0.25),
+                              ]),
+                              const SizedBox(height: 4),
+                              Text(
+                                _recording
+                                    ? _auto30
+                                        ? 'Arrêt auto dans $remaining s'
+                                        : 'Enregistrement… appuie pour arrêter'
+                                    : 'Appuie pour enregistrer · /userdata/recordings',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: _recording ? AppColors.danger.withValues(alpha: 0.8) : AppColors.textMuted,
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      const SizedBox(height: 16),
-
-                      // Toggle auto 30s
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: _auto30 ? accent.withValues(alpha: 0.08) : Colors.white.withValues(alpha: 0.03),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: _auto30 ? accent.withValues(alpha: 0.3) : Colors.white.withValues(alpha: 0.06),
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Row(children: [
-                              Icon(Icons.timer_rounded, size: 18,
-                                  color: _auto30 ? accent : Colors.white38),
-                              const SizedBox(width: 10),
-                              Text('Auto 30 secondes',
-                                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                                      color: _auto30 ? accent : Colors.white70)),
                             ]),
-                            Switch(
-                              value: _auto30,
-                              onChanged: _recording ? null : (v) => setState(() => _auto30 = v),
-                              activeThumbColor: accent,
+                          ),
+                        ]),
+                        const SizedBox(height: 14),
+                        SizedBox(
+                          height: 42,
+                          child: OutlinedButton(
+                            onPressed: connected ? _openRecordings : null,
+                            style: OutlinedButton.styleFrom(
+                              side: const BorderSide(color: AppColors.borderStrong),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                             ),
-                          ],
+                            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                              const Icon(Icons.video_library_rounded, size: 18, color: AppColors.text),
+                              const SizedBox(width: 8),
+                              const Flexible(
+                                child: Text('Voir le dossier des captures',
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(color: AppColors.text, fontSize: 13, fontWeight: FontWeight.w700)),
+                              ),
+                              if (_recCount != null) ...[
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.07),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text('$_recCount',
+                                      style: const TextStyle(color: AppColors.textSecondary, fontSize: 11, fontWeight: FontWeight.w700)),
+                                ),
+                              ],
+                            ]),
+                          ),
                         ),
-                      ),
-
-                      const SizedBox(height: 16),
-
-                      // Start / Stop
-                      Row(
-                        children: [
-                          Expanded(
-                            child: ElevatedButton.icon(
-                              onPressed: (_recording || _loadingRecord) ? null : () => _startRecording(state),
-                              icon: _loadingRecord && !_recording
-                                  ? const SizedBox(width: 16, height: 16,
-                                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                                  : const Icon(Icons.fiber_manual_record_rounded),
-                              label: const Text('Start'),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: _recording ? Colors.white12 : AppColors.danger,
-                                foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(vertical: 14),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: ElevatedButton.icon(
-                              onPressed: (!_recording || _loadingRecord) ? null : () => _stopRecording(state),
-                              icon: _loadingRecord && _recording
-                                  ? const SizedBox(width: 16, height: 16,
-                                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black))
-                                  : const Icon(Icons.stop_rounded),
-                              label: const Text('Stop'),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: _recording ? accent : Colors.white12,
-                                foregroundColor: _recording ? Colors.black : Colors.white38,
-                                padding: const EdgeInsets.symmetric(vertical: 14),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
+                      ]),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -438,87 +381,42 @@ class _CaptureScreenState extends State<CaptureScreen> {
   }
 }
 
-// ─── Dropdown option ─────────────────────────────────────────────────────────
-
-class _DropdownOption extends StatelessWidget {
-  final String label;
-  final IconData icon;
-  final List<String> options;
-  final List<String> labels;
-  final String selected;
-  final bool enabled;
-  final void Function(String) onChanged;
-  final Color accent;
-
-  const _DropdownOption({
-    required this.label,
-    required this.icon,
-    required this.options,
-    required this.labels,
-    required this.selected,
-    required this.enabled,
-    required this.onChanged,
-    required this.accent,
-  });
+/// Gros bouton rond d'enregistrement (rond = démarrer, carré = arrêter).
+class _RecordButton extends StatelessWidget {
+  final bool recording;
+  final bool busy;
+  final VoidCallback? onTap;
+  const _RecordButton({required this.recording, required this.busy, this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(children: [
-          Icon(icon, size: 13, color: Colors.white38),
-          const SizedBox(width: 5),
-          Text(label, style: const TextStyle(color: Colors.white38, fontSize: 11, fontWeight: FontWeight.w600)),
-        ]),
-        const SizedBox(height: 6),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Opacity(
+        opacity: onTap == null && !busy ? 0.5 : 1,
+        child: Container(
+          width: 64,
+          height: 64,
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.06),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: accent.withValues(alpha: 0.25)),
+            shape: BoxShape.circle,
+            border: Border.all(color: AppColors.accent.withValues(alpha: 0.5), width: 3),
           ),
-          child: DropdownButton<String>(
-            value: selected,
-            isExpanded: true,
-            underline: const SizedBox(),
-            dropdownColor: AppColors.surface,
-            icon: Icon(Icons.keyboard_arrow_down_rounded, color: accent, size: 18),
-            style: TextStyle(color: enabled ? Colors.white : Colors.white38, fontSize: 12),
-            onChanged: enabled ? (v) { if (v != null) onChanged(v); } : null,
-            items: List.generate(options.length, (i) => DropdownMenuItem(
-              value: options[i],
-              child: Text(labels[i], style: TextStyle(
-                color: options[i] == selected ? accent : Colors.white70,
-                fontWeight: options[i] == selected ? FontWeight.w700 : FontWeight.w400,
-                fontSize: 12,
-              )),
-            )),
-          ),
+          alignment: Alignment.center,
+          child: busy
+              ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.accent))
+              : AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  width: recording ? 24 : 46,
+                  height: recording ? 24 : 46,
+                  decoration: BoxDecoration(
+                    color: AppColors.accent,
+                    borderRadius: BorderRadius.circular(recording ? 6 : 23),
+                    boxShadow: [BoxShadow(color: AppColors.accent.withValues(alpha: 0.5), blurRadius: 18)],
+                  ),
+                ),
         ),
-      ],
-    );
-  }
-}
-
-class _SectionLabel extends StatelessWidget {
-  final String label;
-  final IconData icon;
-  const _SectionLabel({required this.label, required this.icon});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Icon(icon, size: 16, color: Colors.white.withValues(alpha: 0.4)),
-        const SizedBox(width: 8),
-        Text(label.toUpperCase(), style: TextStyle(
-          color: Colors.white.withValues(alpha: 0.4),
-          fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.2,
-        )),
-      ],
+      ),
     );
   }
 }

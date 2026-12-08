@@ -4,6 +4,25 @@ Historique complet des versions depuis la création du projet.
 
 ---
 
+## v3.30.0+60 — Décembre 2026
+
+### 🎨 Refonte visuelle de tous les onglets (cosmétique)
+- **Commun** : même en-tête partout (titre, sous-titre, actions en boutons carrés), titres de section en petites majuscules, cartes à bordure fine, tuiles colorées par fonction, sélecteurs à boutons à la place des menus déroulants
+- **Connexion** : carte d'état (machine, IP, version, température CPU, disque), jeux épinglés en vignettes colorées avec pastille « EN COURS », récents en cartes horizontales, formulaire SSH compacté
+- **Pad virtuel** : pastille Actif / Inactif et bouton de connexion dans l'en-tête, sélecteur Clavier / Écran, manette toujours visible en bas (ABXY aux couleurs Xbox, gâchettes, Hotkey rouge), touches du clavier arrondies
+- **Jeu en cours** : vitrine avec image et logo du jeu, infos en pastilles, grille de 6 actions (Succès, Manuel, Sauvegardes, Triche, Shaders, Arrêter), CPU / RAM en barres, scrap vidéo et screenshot en 2 boutons
+- **Bibliothèque** : total dans l'en-tête, tuiles teintées par système avec le nombre de jeux dans un bandeau, filtres rapides (Tous, Favoris, Succès, Collections)
+- **Historique** : 3 chiffres en haut (jeux des 7 derniers jours, temps de jeu, système le plus joué), parties groupées par période dans des cartes
+- **Capture** : aperçu des derniers screenshots, gros bouton rond d'enregistrement sous ses réglages, qualité et audio en sélecteurs, bouton « Voir le dossier des captures » (ouvre /userdata/recordings)
+- **Terminal** : commandes rapides en pastilles, invite verte, barre de saisie avec historique et envoi
+- **Fichiers** : raccourcis vers les dossiers courants, fil d'Ariane dans une barre, icônes colorées par type, barre de sélection flottante
+- **Système** : volume en grande carte, petites tuiles Alimentation et Jeu en cours, mode Performance en sélecteur (affiche le mode réel), logs en liste
+- **Wine Tools / Foclabroc Tools** : outils rangés par groupes / grille 2 colonnes avec bouton Installer
+- **Liens utiles** : carte de version en tête, liens groupés (Batocera, Communauté FR, Foclabroc avec YouTube et GitHub)
+- **Mini jeux** : grandes affiches colorées avec le record de chaque jeu
+
+---
+
 ## v3.29.0+59 — Décembre 2026
 
 ### ✨ Nouveauté

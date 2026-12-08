@@ -197,7 +197,9 @@ class SshService {
       // Pas d'apostrophe ici : execute() enveloppe déjà la commande dans '…'
       'echo "IP: \$(hostname -I | cut -d" " -f1)" && '
       'echo "Uptime: \$(uptime -p)" && '
-      'echo "Batocera: \$(cat /usr/share/batocera/batocera.version 2>/dev/null || echo N/A)"',
+      'echo "Batocera: \$(cat /usr/share/batocera/batocera.version 2>/dev/null || echo N/A)" && '
+      'echo "Temp: \$(( \$(cat /sys/class/thermal/thermal_zone0/temp 2>/dev/null || echo 0) / 1000 )) °C" && '
+      'echo "Disk: \$(df -h /userdata 2>/dev/null | awk "NR==2 {print \\\$5}")"',
     );
   }
 

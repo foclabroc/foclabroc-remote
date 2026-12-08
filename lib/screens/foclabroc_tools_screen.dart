@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/ui_kit.dart';
 
 // ─── Foclabroc Tools ─────────────────────────────────────────────────────────
 
@@ -11,89 +12,71 @@ class FoclabroctoolsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    void open(Widget screen) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
+
     return Scaffold(
       body: SafeArea(
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(64, 8, 24, 0),
-              child: Text('Foclabroc Tools',
-                  style: Theme.of(context).textTheme.headlineMedium),
-            ),
-            const SizedBox(height: 12),
+            const TabHeader(title: 'Foclabroc Tools', subtitle: 'Packs et ajouts pour Batocera'),
             Expanded(
-              child: ListView(
+              child: GridView.count(
+                crossAxisCount: 2,
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                mainAxisSpacing: 10,
+                crossAxisSpacing: 10,
+                childAspectRatio: 0.86,
                 children: [
                   _FoclabrocToolCard(
                     icon: Icons.view_in_ar_rounded,
                     title: 'NES3D',
-                    subtitle: 'Installe le pack NES 3D\n(détection automatique V40/41/42/43)',
-                    color: Colors.tealAccent,
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                      builder: (_) => const _Nes3dInstallScreen(),
-                    )),
+                    subtitle: 'Pack NES 3D, version de Batocera détectée',
+                    badge: '3,8 Go',
+                    color: const Color(0xFFFF6B6B),
+                    onTap: () => open(const _Nes3dInstallScreen()),
                   ),
-                  const SizedBox(height: 12),
                   _FoclabrocToolCard(
-                    icon: Icons.tv_rounded,
+                    icon: Icons.live_tv_rounded,
                     title: 'Pack Kodi',
-                    subtitle: 'Installe le pack Kodi Foclabroc\n(Vstream, IPTV...)',
-                    color: Colors.deepPurpleAccent,
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                      builder: (_) => const _KodiInstallScreen(),
-                    )),
+                    subtitle: 'Kodi Foclabroc (Vstream, IPTV…)',
+                    color: UiColors.info,
+                    onTap: () => open(const _KodiInstallScreen()),
                   ),
-                  const SizedBox(height: 12),
                   _FoclabrocToolCard(
-                    icon: Icons.music_note_rounded,
+                    icon: Icons.library_music_rounded,
                     title: 'Pack Music',
-                    subtitle: '39 musiques OST pour EmulationStation\n(lecture aléatoire)',
-                    color: Colors.pinkAccent,
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                      builder: (_) => const _MusicPackInstallScreen(),
-                    )),
+                    subtitle: '39 OST pour EmulationStation',
+                    color: AppColors.success,
+                    onTap: () => open(const _MusicPackInstallScreen()),
                   ),
-                  const SizedBox(height: 12),
                   _FoclabrocToolCard(
-                    icon: Icons.videogame_asset_rounded,
+                    icon: Icons.desktop_windows_rounded,
                     title: 'Jeux Windows',
-                    subtitle: '21 fangames & remakes gratuits\npour Batocera Windows',
-                    color: Colors.orangeAccent,
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                      builder: (_) => const _WindowsGamesScreen(),
-                    )),
+                    subtitle: '21 fangames & remakes gratuits',
+                    color: UiColors.purple,
+                    onTap: () => open(const _WindowsGamesScreen()),
                   ),
-                  const SizedBox(height: 12),
                   _FoclabrocToolCard(
-                    icon: Icons.play_circle_rounded,
+                    icon: Icons.smart_display_rounded,
                     title: 'YouTube TV',
-                    subtitle: 'Installe YouTube TV dans Ports\n(Batocera x86_64)',
+                    subtitle: 'Dans Ports (Batocera x86_64)',
                     color: AppColors.danger,
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                      builder: (_) => const _YoutubeTvInstallScreen(),
-                    )),
+                    onTap: () => open(const _YoutubeTvInstallScreen()),
                   ),
-                  const SizedBox(height: 12),
                   _FoclabrocToolCard(
-                    icon: Icons.build_rounded,
-                    title: 'Foclabroc Toolbox → Ports',
-                    subtitle: 'Installe la Toolbox dans Ports\npour y accéder depuis Batocera',
+                    icon: Icons.handyman_rounded,
+                    title: 'Toolbox',
+                    subtitle: 'Foclabroc Toolbox dans Ports',
                     color: AppColors.warning,
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                      builder: (_) => const _FoclabrocToolboxInstallScreen(),
-                    )),
+                    onTap: () => open(const _FoclabrocToolboxInstallScreen()),
                   ),
-                  const SizedBox(height: 12),
                   _FoclabrocToolCard(
-                    icon: Icons.archive_rounded,
+                    icon: Icons.sports_esports_rounded,
                     title: 'RGSX',
-                    subtitle: 'Installe le pack RetroGameSets\ndans Ports',
-                    color: Colors.cyanAccent,
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                      builder: (_) => const _RgsxInstallScreen(),
-                    )),
+                    subtitle: 'RetroGameSets dans Ports',
+                    color: UiColors.cyan,
+                    onTap: () => open(const _RgsxInstallScreen()),
                   ),
                 ],
               ),
@@ -110,6 +93,7 @@ class FoclabroctoolsScreen extends StatelessWidget {
 class _FoclabrocToolCard extends StatelessWidget {
   final IconData icon;
   final String title, subtitle;
+  final String? badge;
   final Color color;
   final VoidCallback onTap;
 
@@ -119,40 +103,48 @@ class _FoclabrocToolCard extends StatelessWidget {
     required this.subtitle,
     required this.color,
     required this.onTap,
+    this.badge,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(children: [
-            Container(
-              width: 44, height: 44,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, color: color, size: 22),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(title,
-                    style: const TextStyle(color: Colors.white, fontSize: 15,
-                        fontWeight: FontWeight.w700)),
-                const SizedBox(height: 3),
-                Text(subtitle,
-                    style: const TextStyle(color: Colors.white38, fontSize: 11)),
-              ]),
-            ),
-            const Icon(Icons.chevron_right_rounded, color: Colors.white24),
+    return UiCard(
+      tint: color,
+      borderColor: AppColors.border,
+      padding: const EdgeInsets.all(14),
+      onTap: onTap,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          IconTile(icon, color, size: 40, radius: 12, iconSize: 22),
+          const Spacer(),
+          if (badge != null)
+            Text(badge!, style: const TextStyle(color: AppColors.textMuted, fontSize: 11)),
+        ]),
+        const SizedBox(height: 10),
+        Text(title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: AppColors.text, fontSize: 14, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 3),
+        Expanded(
+          child: Text(subtitle,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: AppColors.textSecondary, fontSize: 11.5, height: 1.3)),
+        ),
+        Container(
+          height: 34,
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.06),
+            borderRadius: BorderRadius.circular(11),
+          ),
+          child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(Icons.download_rounded, size: 17, color: AppColors.text),
+            SizedBox(width: 6),
+            Text('Installer', style: TextStyle(color: AppColors.text, fontSize: 12, fontWeight: FontWeight.w700)),
           ]),
         ),
-      ),
+      ]),
     );
   }
 }
