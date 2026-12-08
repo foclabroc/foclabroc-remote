@@ -168,6 +168,8 @@ class _CaptureScreenState extends State<CaptureScreen> {
 
   void _showSuccess(String msg, {VoidCallback? onView}) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      persist: false,
+      duration: const Duration(seconds: 4),
       action: onView == null
           ? null
           : SnackBarAction(label: 'Voir', textColor: AppColors.accent, onPressed: onView),

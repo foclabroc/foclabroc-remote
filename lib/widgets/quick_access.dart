@@ -195,6 +195,7 @@ class _PinnedGamesSectionState extends State<PinnedGamesSection> {
 
   Future<void> _refreshRunning() async {
     if (_polling || !mounted) return;
+    if (!TickerMode.of(context)) return; // onglet caché
     if (PinnedGames.items.value.isEmpty) return;
     _polling = true;
     try {

@@ -120,17 +120,12 @@ class _RecentScreenshotsStripState extends State<RecentScreenshotsStrip> {
   int _total = 0;
   bool _loading = true;
   final Map<String, Uint8List> _thumbs = {};
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
-  }
+  bool _started = false;
 
   @override
   void didUpdateWidget(covariant RecentScreenshotsStrip old) {
     super.didUpdateWidget(old);
-    if (old.refreshToken != widget.refreshToken) _load();
+    if (_started && old.refreshToken != widget.refreshToken) _load();
   }
 
   Future<String> _exec(String cmd) async {
@@ -229,6 +224,13 @@ class _RecentScreenshotsStripState extends State<RecentScreenshotsStrip> {
 
   @override
   Widget build(BuildContext context) {
+    // First load when the tab becomes visible
+    if (!_started && TickerMode.of(context)) {
+      _started = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _load();
+      });
+    }
     if (!_loading && _total == 0) {
       return const SizedBox(
         height: 40,

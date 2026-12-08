@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math';
 import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
@@ -32,6 +33,69 @@ data = json.dumps({'systems': systems, 'games': games}).encode('utf-8')
 print('FOC_LIB_B64' + base64.b64encode(gzip.compress(data)).decode('ascii'))
 ''';
 
+// Systèmes jamais affichés dans la Bibliothèque
+const _kHiddenSystems = {
+  'all', 'recordings', 'imageviewer', 'favorites', 'recent', 'flatpak', 'odcommander',
+};
+
+bool _keepSys(Map<String, dynamic> s) =>
+    s['visible'] == 'true' && !_kHiddenSystems.contains(s['name']);
+
+/// Décode la sortie du script de la bibliothèque (gzip + base64 + JSON) en
+/// systèmes et jeux triés. Lancé dans un isolate : plusieurs Mo à traiter,
+/// ça ne doit pas bloquer l'interface.
+Map<String, dynamic>? _decodeLibraryFull(String out) {
+  final i = out.indexOf('FOC_LIB_B64');
+  if (i < 0) return null;
+  try {
+    final raw = gzip.decode(base64Decode(out.substring(i + 'FOC_LIB_B64'.length).trim()));
+    final data = jsonDecode(utf8.decode(raw, allowMalformed: true)) as Map<String, dynamic>;
+    final systems = (data['systems'] as List)
+        .map((s) => Map<String, dynamic>.from(s as Map))
+        .where(_keepSys)
+        .toList()
+      ..sort((a, b) => (a['fullname'] ?? '').toString().compareTo((b['fullname'] ?? '').toString()));
+    final games = data['games'] as Map<String, dynamic>;
+    final all = <Map<String, dynamic>>[];
+    for (final s in systems) {
+      final list = games[s['name']];
+      if (list is! List) continue;
+      for (final g in list) {
+        final m = Map<String, dynamic>.from(g as Map);
+        if (m['hidden'] == 'true') continue;
+        m['_systemName'] = s['name'];
+        m['_systemFullname'] = s['fullname'] ?? s['name'];
+        all.add(m);
+      }
+    }
+    all.sort((a, b) => (a['name'] ?? '').toString().compareTo((b['name'] ?? '').toString()));
+    return {'systems': systems, 'games': all};
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Lit la copie hors ligne (nouveau format : sortie brute du script ;
+/// ancien format : JSON). Lancé dans un isolate.
+Map<String, dynamic>? _decodeSnapshot(String content) {
+  try {
+    if (content.startsWith('FOC_SNAPSHOT2 ')) {
+      final nl = content.indexOf('\n');
+      final lib = _decodeLibraryFull(content.substring(nl + 1));
+      if (lib == null) return null;
+      return {'date': content.substring('FOC_SNAPSHOT2 '.length, nl).trim(), ...lib};
+    }
+    final data = jsonDecode(content) as Map<String, dynamic>;
+    return {
+      'date': data['date']?.toString(),
+      'systems': (data['systems'] as List).map((s) => Map<String, dynamic>.from(s as Map)).toList(),
+      'games': (data['games'] as List).map((g) => Map<String, dynamic>.from(g as Map)).toList(),
+    };
+  } catch (_) {
+    return null;
+  }
+}
+
 class GamesScreen extends StatefulWidget {
   const GamesScreen({super.key});
 
@@ -53,7 +117,7 @@ class _GamesScreenState extends State<GamesScreen> {
   final Set<String> _collectionSystems = {};
   bool _loadingAllGames = false;
   bool _loadingRandom = false;
-  int _filter = 0; // 0 tous, 1 favoris, 2 succès, 3 collections
+  int _filter = 0; // 0 tous, 1 favoris, 2 succès, 3 collections, 4 liste de tous les jeux
   // Bibliothèque hors ligne : copie (systèmes, jeux, logos) gardée sur le
   // téléphone, actualisée à chaque (re)connexion à Batocera et affichée en
   // lecture seule quand l'appli n'est pas connectée.
@@ -62,6 +126,7 @@ class _GamesScreenState extends State<GamesScreen> {
   DateTime? _lastRefresh;
   bool _loadingSnapshot = false;
   bool _wasConnected = false;
+  String? _lastPayload; // sortie brute du dernier script (copie hors ligne)
 
   @override
   void initState() {
@@ -297,7 +362,9 @@ final systems = list
           ..addAll(collections);
         _loadingSystems = false;
       });
-      _refreshLibrary();
+      Future.delayed(const Duration(milliseconds: 1500), () {
+        if (mounted) _refreshLibrary();
+      });
       await _loadLogos(systems);
       _saveSnapshotLogos();
     } catch (_) {
@@ -319,9 +386,14 @@ final systems = list
     }
   }
 
+  List<Map<String, dynamic>>? _uniqueCache;
+  int? _uniqueKey;
+
   /// Jeux des vrais systèmes uniquement, un seul exemplaire par fichier
-  /// (les collections reprennent les mêmes ROMs).
+  /// (les collections reprennent les mêmes ROMs). Mis en cache.
   List<Map<String, dynamic>> get _uniqueGames {
+    final key = Object.hash(identityHashCode(_allGames), _allGames.length, Object.hashAll(_collectionSystems));
+    if (_uniqueCache != null && _uniqueKey == key) return _uniqueCache!;
     final byPath = <String, int>{};
     final out = <Map<String, dynamic>>[];
     for (final g in _allGames) {
@@ -334,10 +406,11 @@ final systems = list
         byPath[path] = out.length;
         out.add(g);
       } else if (path.startsWith('/userdata/roms/$sys/')) {
-        // Doublon : on garde l'entrée du système qui contient vraiment la ROM
         out[idx] = g;
       }
     }
+    _uniqueKey = key;
+    _uniqueCache = out;
     return out;
   }
 
@@ -357,12 +430,7 @@ final systems = list
 
   // ─── Bibliothèque hors ligne ──────────────────────────────────────────────
 
-  static const _hiddenSystems = {
-    'all', 'recordings', 'imageviewer', 'favorites', 'recent', 'flatpak', 'odcommander',
-  };
-
-  static bool _keepSystem(Map<String, dynamic> s) =>
-      s['visible'] == 'true' && !_hiddenSystems.contains(s['name']);
+  static bool _keepSystem(Map<String, dynamic> s) => _keepSys(s);
 
   Future<Directory> _snapshotDir() async {
     final base = await getApplicationSupportDirectory();
@@ -391,28 +459,12 @@ final systems = list
     try {
       final b64 = base64Encode(utf8.encode(_libraryScript));
       final out = await _execDirect("echo '$b64' | base64 -d | python3 -");
-      final i = out.indexOf('FOC_LIB_B64');
-      if (i < 0) return null;
-      final raw = gzip.decode(base64Decode(out.substring(i + 'FOC_LIB_B64'.length).trim()));
-      final data = jsonDecode(utf8.decode(raw, allowMalformed: true)) as Map<String, dynamic>;
-      final systems = (data['systems'] as List)
-          .map((s) => Map<String, dynamic>.from(s as Map))
-          .where(_keepSystem)
-          .toList();
-      final games = data['games'] as Map<String, dynamic>;
-      final all = <Map<String, dynamic>>[];
-      for (final s in systems) {
-        final list = games[s['name']];
-        if (list is! List) continue;
-        for (final g in list) {
-          final m = Map<String, dynamic>.from(g as Map);
-          if (m['hidden'] == 'true') continue;
-          m['_systemName'] = s['name'];
-          m['_systemFullname'] = s['fullname'] ?? s['name'];
-          all.add(m);
-        }
-      }
-      return all;
+      if (!out.contains('FOC_LIB_B64')) return null;
+      // Décodage hors du fil de l'interface
+      final lib = await Isolate.run(() => _decodeLibraryFull(out));
+      if (lib == null) return null;
+      _lastPayload = out;
+      return (lib['games'] as List).cast<Map<String, dynamic>>();
     } catch (_) {
       return null;
     }
@@ -439,14 +491,18 @@ final systems = list
 
   Future<void> _doRefreshLibrary() async {
     if (_allGames.isEmpty && mounted) setState(() => _loadingAllGames = true);
-    final all = await _fetchLibrary() ?? await _fetchGamesPerSystem();
+    _lastPayload = null;
+    final fromScript = await _fetchLibrary();
+    final all = fromScript ?? await _fetchGamesPerSystem();
     if (!mounted) return;
     if (all.isEmpty) {
       // Échec : on garde la copie précédente
       setState(() => _loadingAllGames = false);
       return;
     }
-    all.sort((a, b) => (a['name'] ?? '').toString().compareTo((b['name'] ?? '').toString()));
+    if (fromScript == null) {
+      all.sort((a, b) => (a['name'] ?? '').toString().compareTo((b['name'] ?? '').toString()));
+    }
     setState(() {
       _allGames = all;
       _loadingAllGames = false;
@@ -457,17 +513,14 @@ final systems = list
   }
 
   Future<void> _saveSnapshot() async {
-    if (_systems.isEmpty || _allGames.isEmpty) return;
+    // On garde la sortie brute du script (pas de ré-encodage JSON coûteux)
+    final payload = _lastPayload;
+    if (payload == null || _systems.isEmpty || _allGames.isEmpty) return;
     try {
       final dir = await _snapshotDir();
       final now = DateTime.now();
       final tmp = File('${dir.path}/library.json.tmp');
-      await tmp.writeAsString(jsonEncode({
-        'version': 1,
-        'date': now.toIso8601String(),
-        'systems': _systems,
-        'games': _allGames,
-      }));
+      await tmp.writeAsString('FOC_SNAPSHOT2 ${now.toIso8601String()}\n$payload');
       await tmp.rename('${dir.path}/library.json');
       _snapshotDate = now;
     } catch (_) {}
@@ -490,9 +543,11 @@ final systems = list
       final dir = await _snapshotDir();
       final f = File('${dir.path}/library.json');
       if (!await f.exists()) return;
-      final data = jsonDecode(await f.readAsString()) as Map<String, dynamic>;
-      final systems = (data['systems'] as List).map((s) => Map<String, dynamic>.from(s as Map)).toList();
-      final games = (data['games'] as List).map((g) => Map<String, dynamic>.from(g as Map)).toList();
+      final content = await f.readAsString();
+      final data = await Isolate.run(() => _decodeSnapshot(content));
+      if (data == null) return;
+      final systems = (data['systems'] as List).cast<Map<String, dynamic>>();
+      final games = (data['games'] as List).cast<Map<String, dynamic>>();
       final logos = <String, Uint8List>{};
       for (final s in systems) {
         final name = s['name'].toString();
@@ -631,7 +686,7 @@ final systems = list
               title: 'Bibliothèque',
               subtitle: _gameCounts.isEmpty
                   ? null
-                  : '$_totalGames jeux · ${_systems.where((s) => !_collectionSystems.contains(s['name'])).length} systèmes',
+                  : '$_uniqueTotal jeux · ${_systems.where((s) => !_collectionSystems.contains(s['name'])).length} systèmes',
               actions: [
                 if (state.isConnected || _systems.isNotEmpty)
                   HeaderIconButton(
@@ -735,7 +790,7 @@ final systems = list
                             style: TextStyle(color: Colors.white38, fontSize: 12)),
                       ),
                     ]))
-                  : (_globalSearch.isNotEmpty || _filter == 1 || _filter == 2)
+                  : (_globalSearch.isNotEmpty || _filter == 1 || _filter == 2 || _filter == 4)
                       ? _buildGlobalResults(accent)
                   : _loadingSystems && _systems.isEmpty
                       ? Center(child: CircularProgressIndicator(color: accent))
@@ -745,43 +800,114 @@ final systems = list
                               icon: const Icon(Icons.refresh_rounded),
                               label: const Text('Charger les systèmes'),
                             ))
-                          : Column(children: [
-                              Expanded(
-                                child: GridView.builder(
-                                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                          : CustomScrollView(slivers: [
+                              // Tuile « Tous les jeux » (toute la largeur)
+                              if (_filter == 0)
+                                SliverPadding(
+                                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                                  sliver: SliverToBoxAdapter(child: _allGamesTile()),
+                                ),
+                              SliverPadding(
+                                padding: EdgeInsets.fromLTRB(16, _filter == 0 ? 0 : 4, 16, 24),
+                                sliver: SliverGrid(
                                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                                     crossAxisCount: 3,
                                     childAspectRatio: 1.05,
                                     crossAxisSpacing: 10,
                                     mainAxisSpacing: 10,
                                   ),
-                                  itemCount: _visibleSystems.length,
-                                  itemBuilder: (_, i) {
-                                    final sys = _visibleSystems[i];
-                                    final sysName = sys['name'].toString();
-                                    return _SystemCard(
-                                      key: ValueKey(sysName),
-                                      system: sys,
-                                      logo: _logoCache[sysName],
-                                      accent: accent,
-                                      gameCount: _gameCounts[sysName],
-                                      onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                                        builder: (_) => _GamesListScreen(
-                                          systemName: sysName,
-                                          fullname: sys['fullname'] ?? sysName,
-                                          fetchImage: _fetchImage,
-                                          execDirect: _execDirect,
-                                          systemLogo: _logoCache[sysName],
-                                          allGames: _allGames,
-                                        ),
-                                      )),
-                                    );
-                                  },
+                                  delegate: SliverChildBuilderDelegate(
+                                    childCount: _visibleSystems.length,
+                                    (_, i) {
+                                      final sys = _visibleSystems[i];
+                                      final sysName = sys['name'].toString();
+                                      return _SystemCard(
+                                        key: ValueKey(sysName),
+                                        system: sys,
+                                        logo: _logoCache[sysName],
+                                        accent: accent,
+                                        gameCount: _gameCounts[sysName],
+                                        onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                                          builder: (_) => _GamesListScreen(
+                                            systemName: sysName,
+                                            fullname: sys['fullname'] ?? sysName,
+                                            fetchImage: _fetchImage,
+                                            execDirect: _execDirect,
+                                            systemLogo: _logoCache[sysName],
+                                            allGames: _allGames,
+                                          ),
+                                        )),
+                                      );
+                                    },
+                                  ),
                                 ),
                               ),
                             ]),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  /// Nombre de jeux sans collections ni doublons (approximation tant que la
+  /// liste complète n'est pas chargée).
+  int get _uniqueTotal => _allGames.isNotEmpty ? _uniqueGames.length : _totalGames;
+
+  void _openAllGames() {
+    setState(() => _filter = 4);
+    if (_allGames.isEmpty) _loadAllGames();
+  }
+
+  Widget _allGamesTile() {
+    final ready = _gameCounts.isNotEmpty;
+    return Material(
+      color: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: AppColors.accent.withValues(alpha: 0.35)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Ink(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color.alphaBlend(AppColors.accent.withValues(alpha: 0.28), AppColors.surface),
+              AppColors.surface,
+            ],
+          ),
+        ),
+        child: InkWell(
+          onTap: _openAllGames,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 14, 16, 14),
+            child: Row(children: [
+              const IconTile(Icons.apps_rounded, Colors.white, background: AppColors.accent, size: 46, radius: 14, iconSize: 26),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Tous les jeux',
+                      style: TextStyle(color: AppColors.text, fontSize: 16, fontWeight: FontWeight.w800)),
+                  SizedBox(height: 2),
+                  Text('Hors collections et doublons',
+                      style: TextStyle(color: AppColors.textSecondary, fontSize: 11.5)),
+                ]),
+              ),
+              if (!ready)
+                const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.textMuted))
+              else
+                Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
+                  Text('$_uniqueTotal',
+                      style: const TextStyle(color: AppColors.text, fontSize: 30, fontWeight: FontWeight.w900, height: 1.0)),
+                  const Text('jeux',
+                      style: TextStyle(color: AppColors.textSecondary, fontSize: 11.5, fontWeight: FontWeight.w600)),
+                ]),
+              const SizedBox(width: 6),
+              const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
+            ]),
+          ),
         ),
       ),
     );
@@ -801,10 +927,32 @@ final systems = list
         (g['name'] ?? '').toString().toLowerCase().contains(q) &&
         (_filter != 1 || g['favorite'] == 'true') &&
         (_filter != 2 || hasCheevos(g))).toList();
+    if (_filter == 4) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+          child: Row(children: [
+            InfoChip(
+              icon: Icons.arrow_back_rounded,
+              label: 'Systèmes',
+              onTap: () => setState(() => _filter = 0),
+            ),
+            const Spacer(),
+            Text('${results.length} jeux',
+                style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5, fontWeight: FontWeight.w700)),
+          ]),
+        ),
+        Expanded(child: _resultsList(results, accent, online)),
+      ]);
+    }
     if (results.isEmpty) {
       return Center(child: Text(_globalSearch.isEmpty ? 'Aucun jeu' : 'Aucun résultat pour "$_globalSearch"',
         style: Theme.of(context).textTheme.bodyMedium));
     }
+    return _resultsList(results, accent, online);
+  }
+
+  Widget _resultsList(List<Map<String, dynamic>> results, Color accent, bool online) {
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
       itemCount: results.length,

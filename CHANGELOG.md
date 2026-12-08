@@ -4,6 +4,23 @@ Historique complet des versions depuis la création du projet.
 
 ---
 
+## v3.32.0+62 — Décembre 2026
+
+### ✨ Nouveauté
+- **Bibliothèque : tuile « Tous les jeux »** sur toute la largeur en haut de la grille, avec le total bien visible (hors collections et doublons) ; un appui ouvre la liste complète des jeux (retour aux systèmes par la pastille « Systèmes »). Le total de l'en-tête utilise le même calcul
+- Message « Quoi de neuf ? » mis à jour (réapparaît une fois avec la tuile « Tous les jeux »)
+
+### ⚡ Fluidité
+- **Bibliothèque** : le décodage de la liste complète des jeux (plusieurs Mo) se fait hors du fil de l'interface (isolate), au chargement comme à la lecture de la copie hors ligne ; plus de ré-encodage JSON pour la copie hors ligne (la sortie brute est gardée) ; chargement lancé 1,5 s après la connexion
+- Recherche globale : liste sans doublons mise en cache au lieu d'être recalculée à chaque lettre
+- **Jeux épinglés** : l'état « en cours » n'est vérifié que quand l'onglet Connexion est affiché
+- **Capture** : l'aperçu des screenshots ne se charge que quand l'onglet est ouvert
+
+### 🐛 Corrigé
+- Le message « Screenshot enregistré » (bouton « Voir ») se ferme tout seul après 4 s au lieu de rester affiché jusqu'à ce qu'on le glisse
+
+---
+
 ## v3.31.0+61 — Décembre 2026
 
 ### ✨ Nouveauté

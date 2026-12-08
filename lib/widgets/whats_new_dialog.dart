@@ -10,7 +10,7 @@ class WhatsNewDialog extends StatefulWidget {
   const WhatsNewDialog({super.key});
 
   /// Change à chaque nouvelle liste de nouveautés.
-  static const version = '3.31';
+  static const version = '3.32';
   static const _prefKey = 'whats_new_hidden_version';
 
   /// Affiche le message si l'utilisateur ne l'a pas masqué pour cette version.
@@ -37,6 +37,8 @@ class _WhatsNewDialogState extends State<WhatsNewDialog> {
   bool _hide = false;
 
   static const _items = <(IconData, Color, String, String)>[
+    (Icons.apps_rounded, AppColors.accent, 'Tuile « Tous les jeux »',
+        'En haut de la Bibliothèque : le total réel (sans collections ni doublons) et la liste complète en un geste.'),
     (Icons.auto_awesome_rounded, AppColors.accent, 'Nouveau look',
         'Tous les onglets redessinés : en-têtes, cartes et tuiles colorées, sélecteurs à boutons.'),
     (Icons.cloud_off_rounded, AppColors.warning, 'Bibliothèque hors ligne',
