@@ -296,7 +296,7 @@ class RowTile extends StatelessWidget {
               Row(children: [
                 Flexible(
                   child: Text(title,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                           color: AppColors.text,

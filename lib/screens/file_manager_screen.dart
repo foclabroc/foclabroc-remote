@@ -2303,6 +2303,7 @@ class _FileListTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(item.name,
+                        maxLines: 2,
                         style: const TextStyle(color: AppColors.text, fontSize: 14, fontWeight: FontWeight.w600),
                         overflow: TextOverflow.ellipsis),
                     const SizedBox(height: 2),

@@ -10,6 +10,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/app_state.dart';
 import 'quiz_audio_service.dart';
+import '../utils/image_cache_dir.dart';
 
 // ─── Constantes ───────────────────────────────────────────────────────────────
 
@@ -309,8 +310,7 @@ class _QuizGameScreenState extends State<_QuizGameScreen> {
 
   Future<Uint8List?> _fetchImage(String path) async {
     try {
-      final cacheDir = await getTemporaryDirectory();
-      final cacheFolder = Directory('${cacheDir.path}/batocera_img_cache');
+      final cacheFolder = await imageCacheDir();
       if (!await cacheFolder.exists()) await cacheFolder.create(recursive: true);
       final key = md5.convert(utf8.encode(path)).toString();
       final cacheFile = File('${cacheFolder.path}/$key');

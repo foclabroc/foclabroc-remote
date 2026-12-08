@@ -315,9 +315,9 @@ class _PinnedGamesSectionState extends State<PinnedGamesSection> {
               bottom: 9,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                 Text(g['name'] ?? '',
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700)),
+                    style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w700, height: 1.2)),
                 Text(g['system'] ?? '',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

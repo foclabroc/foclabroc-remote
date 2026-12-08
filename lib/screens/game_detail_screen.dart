@@ -19,6 +19,7 @@ import '../utils/cheevos.dart';
 import '../utils/media_check.dart';
 import '../widgets/running_extras.dart';
 import '../widgets/quick_access.dart';
+import '../utils/image_cache_dir.dart';
 
 class GameDetailScreen extends StatefulWidget {
   final Map<String, dynamic> game;
@@ -178,8 +179,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
   Future<void> _refreshImages() async {
     // 1) Efface le cache disque local pour forcer un re-download HTTP.
     try {
-      final cacheDir = await getTemporaryDirectory();
-      final cacheFolder = Directory('${cacheDir.path}/batocera_img_cache');
+      final cacheFolder = await imageCacheDir();
       if (await cacheFolder.exists()) {
         final paths = <String?>[
           widget.game['wheel']?.toString(),
@@ -927,7 +927,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
     final hasManual = _manualAvailable ?? false;
     final hasMap = _mapAvailable ?? false;
     final online = context.watch<AppState>().isConnected;
-    final raOn = hasRA && online;
+    final raOn = hasRA; // marche aussi hors ligne (compte RA mémorisé)
     if (online && !_mediaChecked) {
       _mediaChecked = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {

@@ -4,6 +4,21 @@ Historique complet des versions depuis la création du projet.
 
 ---
 
+## v3.34.0+64 — Décembre 2026
+
+### ✨ Nouveautés
+- **Système → « Mettre en cache tous les médias »** (au-dessus de « Vider le cache ») : télécharge les screenshots, boîtiers et logos de toute la bibliothèque (sans les collections ; pas de vidéos, maps ni manuels) pour qu'ils restent visibles hors ligne. Avertissement sur la place utilisée, poids actuel des médias calculé sur Batocera (et ce qui est déjà en cache), confirmation Oui / Non, puis progression annulable. Les médias déjà en cache ne sont pas re-téléchargés ; tout passe en un seul flux SSH
+- **Succès RetroAchievements hors ligne** (sans Batocera) : le bouton Succès de la fiche reste actif. Le compte RA lu sur Batocera est mémorisé sur le téléphone, la liste est demandée directement au site RA via internet ; sans internet, la dernière liste enregistrée du jeu s'affiche avec sa date
+- **Cache d'images dans le stockage interne de l'appli** (au lieu du dossier temporaire qu'Android peut vider tout seul) : les images restent disponibles hors ligne jusqu'à « Vider le cache » ou la désinstallation. Les images déjà en cache sont déplacées automatiquement au premier lancement
+- **Historique hors ligne** : l'historique (et les logos des systèmes) est gardé sur le téléphone à chaque chargement ; sans connexion il reste consultable avec un bandeau « Hors ligne » et la date de la copie (lancement grisé)
+
+### 🛠️ Textes coupés
+- Historique : nom du jeu sur 2 lignes, système et date / temps de jeu sur des lignes séparées (le temps de jeu n'est plus coupé dans le classement par temps de jeu)
+- Bibliothèque (recherche, Tous les jeux, liste d'un système) : nom du jeu sur 2 lignes ; le nom du système ne peut plus déborder
+- Jeux épinglés, Fichiers, titres des listes (outils, liens, logs) : 2 lignes au lieu d'une ; Jeu en cours : système · développeur sur 2 lignes
+
+---
+
 ## v3.33.0+63 — Décembre 2026
 
 ### ✨ Nouveautés

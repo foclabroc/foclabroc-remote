@@ -1,12 +1,12 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../models/app_state.dart';
+import '../services/media_precache.dart';
 import '../theme/app_theme.dart';
 import '../widgets/quick_access.dart';
 import '../widgets/ui_kit.dart';
+import '../utils/image_cache_dir.dart';
 
 class SystemScreen extends StatelessWidget {
   const SystemScreen({super.key});
@@ -173,9 +173,16 @@ class SystemScreen extends StatelessWidget {
 
                     // ── Application ─────────────────────────────────────
                     const SectionLabel('Application', icon: Icons.phone_android_rounded),
-                    UiCard(
-                      padding: const EdgeInsets.all(4),
-                      child: RowTile(
+                    GroupCard(children: [
+                      RowTile(
+                        icon: Icons.download_for_offline_rounded,
+                        color: UiColors.info,
+                        iconSize: 36,
+                        title: 'Mettre en cache tous les médias',
+                        subtitle: 'Screenshots, boîtiers et logos pour le hors ligne',
+                        onTap: state.isConnected ? () => _precacheMedia(context, state) : null,
+                      ),
+                      RowTile(
                         icon: Icons.cleaning_services_rounded,
                         color: AppColors.textSecondary,
                         iconSize: 36,
@@ -187,8 +194,7 @@ class SystemScreen extends StatelessWidget {
                           dangerous: false,
                           onConfirm: () async {
                             try {
-                              final dir = await getTemporaryDirectory();
-                              final cacheFolder = Directory('${dir.path}/batocera_img_cache');
+                              final cacheFolder = await imageCacheDir();
                               if (await cacheFolder.exists()) {
                                 await cacheFolder.delete(recursive: true);
                               }
@@ -211,7 +217,7 @@ class SystemScreen extends StatelessWidget {
                           },
                         ),
                       ),
-                    ),
+                    ]),
                   ],
                 ),
               ),
@@ -470,4 +476,161 @@ class _MiniAction extends StatelessWidget {
       ),
     );
   }
+}
+
+// ═══ Mise en cache de tous les médias (hors ligne) ═══
+
+String _fmtBytes(int b) {
+  if (b >= 1024 * 1024 * 1024) return '${(b / (1024 * 1024 * 1024)).toStringAsFixed(2)} Go';
+  if (b >= 1024 * 1024) return '${(b / (1024 * 1024)).toStringAsFixed(0)} Mo';
+  if (b >= 1024) return '${(b / 1024).toStringAsFixed(0)} Ko';
+  return '$b o';
+}
+
+Future<void> _precacheMedia(BuildContext context, AppState state) async {
+  final pre = MediaPrecache(state.ssh);
+  // 1) Avertissement + calcul du poids, puis Oui / Non
+  final measureF = pre.measure();
+  final localF = MediaPrecache.localCacheSize();
+  final ok = await showDialog<bool>(
+    context: context,
+    useRootNavigator: true,
+    builder: (ctx) => AlertDialog(
+      title: const Text('Mettre en cache tous les médias ?'),
+      content: FutureBuilder<List<Object?>>(
+        future: Future.wait<Object?>([measureF, localF]),
+        builder: (_, snap) {
+          final warn = Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: AppColors.warning.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: AppColors.warning.withValues(alpha: 0.3)),
+            ),
+            child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(Icons.warning_amber_rounded, color: AppColors.warning, size: 18),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Selon la taille de ta bibliothèque, ça peut prendre beaucoup de place sur le téléphone et durer un moment.',
+                  style: TextStyle(color: AppColors.warning, fontSize: 12.5, height: 1.35)),
+              ),
+            ]),
+          );
+          const intro = Text(
+            'Screenshots, boîtiers et logos de toute la bibliothèque (sans les collections) seront téléchargés pour rester visibles hors ligne. Les vidéos, maps et manuels ne sont pas concernés.',
+            style: TextStyle(color: AppColors.textSecondary, fontSize: 13, height: 1.4));
+          Widget body;
+          if (snap.connectionState != ConnectionState.done) {
+            body = const Row(children: [
+              SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+              SizedBox(width: 10),
+              Text('Calcul du poids des médias…', style: TextStyle(color: AppColors.textSecondary)),
+            ]);
+          } else {
+            final m = snap.data?[0] as (int, int)?;
+            final local = (snap.data?[1] as int?) ?? 0;
+            body = m == null
+                ? const Text('Impossible de calculer le poids (Batocera ne répond pas ?).',
+                    style: TextStyle(color: AppColors.danger))
+                : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('Poids actuel des médias de la bibliothèque :',
+                        style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                    const SizedBox(height: 4),
+                    Text(_fmtBytes(m.$2),
+                        style: const TextStyle(color: AppColors.text, fontSize: 24, fontWeight: FontWeight.w800)),
+                    Text('${m.$1} fichiers · déjà en cache sur le téléphone : ${_fmtBytes(local)}',
+                        style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
+                  ]);
+          }
+          return SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              intro,
+              const SizedBox(height: 12),
+              warn,
+              const SizedBox(height: 14),
+              body,
+            ]),
+          );
+        },
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Non')),
+        FutureBuilder<(int, int)?>(
+          future: measureF,
+          builder: (_, snap) => ElevatedButton(
+            onPressed: snap.connectionState == ConnectionState.done && snap.data != null
+                ? () => Navigator.pop(ctx, true)
+                : null,
+            child: const Text('Oui'),
+          ),
+        ),
+      ],
+    ),
+  );
+  if (ok != true || !context.mounted) return;
+
+  // 2) Téléchargement avec progression (annulable)
+  final progress = ValueNotifier<PrecacheProgress>(const PrecacheProgress(0, 0, 0));
+  final nav = Navigator.of(context, rootNavigator: true);
+  final messenger = ScaffoldMessenger.of(context);
+  var cancelled = false;
+  showDialog<void>(
+    context: context,
+    useRootNavigator: true,
+    barrierDismissible: false,
+    builder: (ctx) => PopScope(
+      canPop: false,
+      child: AlertDialog(
+        title: const Text('Mise en cache des médias'),
+        content: ValueListenableBuilder<PrecacheProgress>(
+          valueListenable: progress,
+          builder: (_, p, __) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: p.total > 0 ? p.done / p.total : null,
+                minHeight: 8,
+                color: AppColors.accent,
+                backgroundColor: Colors.white.withValues(alpha: 0.08),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              p.total > 0
+                  ? '${p.done} / ${p.total} · ${_fmtBytes(p.bytes)}'
+                  : 'Préparation de la liste…',
+              style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+            ),
+          ]),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              cancelled = true;
+              pre.cancel();
+            },
+            child: const Text('Annuler'),
+          ),
+        ],
+      ),
+    ),
+  );
+  int added = 0;
+  try {
+    added = await pre.run((p) => progress.value = p);
+  } catch (_) {}
+  if (nav.mounted) nav.pop();
+  progress.dispose();
+  messenger.showSnackBar(SnackBar(
+    content: Text(
+      cancelled
+          ? 'Mise en cache annulée ($added fichiers ajoutés)'
+          : added == 0
+              ? 'Tous les médias étaient déjà en cache'
+              : '$added médias mis en cache ✓',
+      style: const TextStyle(color: Colors.white)),
+    backgroundColor: AppColors.surface,
+    behavior: SnackBarBehavior.floating,
+  ));
 }

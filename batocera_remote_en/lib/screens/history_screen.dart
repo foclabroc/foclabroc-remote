@@ -1,7 +1,9 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import '../models/app_state.dart';
 import '../theme/app_theme.dart';
@@ -94,8 +96,90 @@ class _HistoryScreenState extends State<HistoryScreen> {
       if (!mounted) return;
       if (widget.systemLogos.containsKey(n) || _logos.containsKey(n)) continue;
       final b = await _fetch('/systems/$n/logo');
-      if (b != null && mounted) setState(() => _logos[n] = b);
+      if (b != null && mounted) {
+        setState(() => _logos[n] = b);
+        _saveLogo(n, b);
+      }
     }
+  }
+
+  // ─── Offline copy of the history ───
+  DateTime? _cacheDate;
+  bool _cacheTried = false;
+
+  Future<Directory> _cacheDir() async {
+    final base = await getApplicationSupportDirectory();
+    final dir = Directory('${base.path}/history_offline');
+    if (!await dir.exists()) await dir.create(recursive: true);
+    return dir;
+  }
+
+  String _logoFile(String sys) => base64Url.encode(utf8.encode(sys));
+
+  Future<void> _saveCache(String json) async {
+    try {
+      final dir = await _cacheDir();
+      final now = DateTime.now();
+      await File('${dir.path}/history.json').writeAsString('${now.toIso8601String()}\n$json');
+      _cacheDate = now;
+    } catch (_) {}
+  }
+
+  Future<void> _saveLogo(String sys, Uint8List bytes) async {
+    try {
+      final dir = Directory('${(await _cacheDir()).path}/logos');
+      if (!await dir.exists()) await dir.create(recursive: true);
+      await File('${dir.path}/${_logoFile(sys)}').writeAsBytes(bytes);
+    } catch (_) {}
+  }
+
+  Future<void> _loadCache() async {
+    try {
+      final dir = await _cacheDir();
+      final f = File('${dir.path}/history.json');
+      if (!await f.exists()) return;
+      final content = await f.readAsString();
+      final nl = content.indexOf('\n');
+      final list = (jsonDecode(content.substring(nl + 1)) as List).cast<Map<String, dynamic>>();
+      final logos = <String, Uint8List>{};
+      for (final n in {for (final g in list) g['_systemName'].toString()}) {
+        final lf = File('${dir.path}/logos/${_logoFile(n)}');
+        if (await lf.exists()) logos[n] = await lf.readAsBytes();
+      }
+      if (!mounted || context.read<AppState>().isConnected) return;
+      setState(() {
+        _games = list;
+        _error = null;
+        _loading = false;
+        _cacheDate = DateTime.tryParse(content.substring(0, nl));
+        for (final e in logos.entries) {
+          _logos.putIfAbsent(e.key, () => e.value);
+        }
+      });
+    } catch (_) {}
+  }
+
+  Widget _offlineBanner() {
+    final d = _cacheDate;
+    final when = d == null ? '' : ' (${_two(d.day)}/${_two(d.month)} ${_two(d.hour)}:${_two(d.minute)})';
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppColors.warning.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.warning.withValues(alpha: 0.3)),
+      ),
+      child: Row(children: [
+        const Icon(Icons.cloud_off_rounded, color: AppColors.warning, size: 16),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text('Offline: saved history$when',
+              style: const TextStyle(color: AppColors.warning, fontSize: 11.5)),
+        ),
+      ]),
+    );
   }
 
   bool _wasConnected = false;
@@ -103,7 +187,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
   Future<void> _load() async {
     final state = context.read<AppState>();
     if (!state.isConnected || state.ssh.client == null) {
-      setState(() { _loading = false; _error = 'Not connected'; });
+      setState(() { _loading = false; _error = _games.isEmpty ? 'Not connected' : null; });
+      if (_games.isEmpty) _loadCache();
       return;
     }
     setState(() { _loading = true; _error = null; });
@@ -113,10 +198,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
           .execute('echo $b64 | base64 -d | python3 - 2>/dev/null');
       final bytes = await session.stdout.fold<List<int>>([], (a, b) => a..addAll(b));
       await session.done;
-      final list = (jsonDecode(utf8.decode(bytes, allowMalformed: true).trim()) as List)
-          .cast<Map<String, dynamic>>();
+      final raw = utf8.decode(bytes, allowMalformed: true).trim();
+      final list = (jsonDecode(raw) as List).cast<Map<String, dynamic>>();
       if (!mounted) return;
-      setState(() { _games = list; _loading = false; });
+      setState(() { _games = list; _loading = false; _cacheDate = null; });
+      _saveCache(raw);
       _loadLogos();
     } catch (e) {
       if (!mounted) return;
@@ -201,6 +287,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
       WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) _load(); });
     }
     _wasConnected = connected;
+    if (!connected && _games.isEmpty && !_cacheTried) {
+      _cacheTried = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) _loadCache(); });
+    }
     final systems = <String, String>{};
     for (final g in _games) {
       systems[g['_systemName'].toString()] = g['_systemFullname'].toString();
@@ -239,6 +329,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
               : _games.isEmpty
                   ? _empty(Icons.history_rounded, 'No games played yet.')
                   : Column(children: [
+                      if (!connected) _offlineBanner(),
                       // Filtre par système
                       SizedBox(
                         height: 48,
@@ -509,8 +600,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
               Row(children: [
                 Flexible(
                   child: Text(game['name']?.toString() ?? '',
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: AppColors.text, fontSize: 14, fontWeight: FontWeight.w700)),
+                      style: const TextStyle(color: AppColors.text, fontSize: 14, fontWeight: FontWeight.w700, height: 1.25)),
                 ),
                 if (game['favorite'] == 'true') ...[
                   const SizedBox(width: 5),
@@ -522,10 +614,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 ],
               ]),
               const SizedBox(height: 3),
-              Text(
-                  [game['_systemFullname']?.toString() ?? sys, if (details.isNotEmpty) details].join(' · '),
+              Text(game['_systemFullname']?.toString() ?? sys,
+                  maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5)),
+              if (details.isNotEmpty)
+                Text(details,
+                    style: const TextStyle(color: AppColors.textSecondary, fontSize: 11.5)),
             ]),
           ),
           const SizedBox(width: 8),
@@ -537,7 +632,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
               ),
             Tooltip(
               message: 'Play',
-              child: PlayButton(onTap: () => _launch(game)),
+              child: PlayButton(onTap: context.read<AppState>().isConnected ? () => _launch(game) : null),
             ),
           ]),
         ]),

@@ -13,6 +13,7 @@ import 'game_detail_screen.dart';
 import '../theme/app_theme.dart';
 import '../utils/cheevos.dart';
 import '../widgets/ui_kit.dart';
+import '../utils/image_cache_dir.dart';
 
 const _libraryScript = r'''
 import json, gzip, base64, time, urllib.request, urllib.parse
@@ -246,8 +247,7 @@ class _GamesScreenState extends State<GamesScreen> {
 
   Future<Uint8List?> _fetchImageInternal(String path, {required bool validateMtime}) async {
     try {
-      final cacheDir = await getTemporaryDirectory();
-      final cacheFolder = Directory('${cacheDir.path}/batocera_img_cache');
+      final cacheFolder = await imageCacheDir();
       if (!await cacheFolder.exists()) await cacheFolder.create(recursive: true);
       final key = md5.convert(utf8.encode(path)).toString();
       final cacheFile = File('${cacheFolder.path}/$key');
@@ -700,8 +700,7 @@ final systems = list
                   onTap: state.isConnected ? () async {
                     try { final f = await _getCacheFile(); if (await f.exists()) await f.delete(); } catch (_) {}
                     try {
-                      final cacheDir = await getTemporaryDirectory();
-                      final logoFolder = Directory('${cacheDir.path}/batocera_img_cache');
+                      final logoFolder = await imageCacheDir();
                       if (await logoFolder.exists()) await logoFolder.delete(recursive: true);
                     } catch (_) {}
                     setState(() { _allGames = []; _logoCache.clear(); _systems = []; _gameCounts.clear(); });
@@ -978,10 +977,14 @@ final systems = list
               child: Row(children: [
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(game['name']?.toString() ?? '',
+                      maxLines: 2,
                       style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w500),
                       overflow: TextOverflow.ellipsis),
                   Row(children: [
-                    Text(sysFull, style: const TextStyle(color: Colors.white38, fontSize: 10)),
+                    Flexible(
+                      child: Text(sysFull, maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Colors.white38, fontSize: 10)),
+                    ),
                     if (isFav) ...[const SizedBox(width: 6), const Icon(Icons.star_rounded, color: AppColors.warning, size: 11)],
                     if (hasAch) ...[const SizedBox(width: 4), const Icon(Icons.emoji_events_rounded, color: AppColors.warning, size: 11)],
                   ]),
@@ -1413,6 +1416,7 @@ class _GamesListScreenState extends State<_GamesListScreen> {
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
                                         Text(name,
+                                            maxLines: 2,
                                             style: const TextStyle(
                                                 color: Colors.white, fontSize: 14,
                                                 fontWeight: FontWeight.w500),

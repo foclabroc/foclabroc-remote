@@ -22,6 +22,10 @@ import '../theme/app_theme.dart';
 // ═══════════════════════════════════════════════════════════════════════════
 
 const _kRaKeyPref = 'ra_web_api_key';
+// RA account read from Batocera, kept for offline use (token and key on the phone)
+const _kRaConfPref = 'ra_conf_cache';
+// Last achievements list per game (shown without internet)
+const _kRaResultPref = 'ra_result_cache_';
 
 String _shQ(String s) => "'${s.replaceAll("'", "'\\''")}'";
 
@@ -87,6 +91,31 @@ class RaProgress {
   final bool hardcore;
   final String source; // 'es', 'token' ou 'web'
   const RaProgress(this.achievements, this.hardcore, this.source);
+
+  Map<String, dynamic> toJson() => {
+        'h': hardcore,
+        's': source,
+        'a': [
+          for (final a in achievements)
+            {'t': a.title, 'd': a.description, 'p': a.points, 'b': a.badgeUrl, 'e': a.earned, 'i': a.id},
+        ],
+      };
+
+  static RaProgress fromJson(Map<String, dynamic> j) => RaProgress(
+        [
+          for (final m in (j['a'] as List).cast<Map<String, dynamic>>())
+            RaAchievement(
+              title: '${m['t']}',
+              description: '${m['d']}',
+              points: (m['p'] as num).toInt(),
+              badgeUrl: '${m['b']}',
+              earned: m['e'] == true,
+              id: (m['i'] as num).toInt(),
+            ),
+        ],
+        j['h'] == true,
+        '${j['s']}',
+      );
   int get total => achievements.length;
   int get won => achievements.where((a) => a.earned).length;
   int get points => achievements.fold(0, (s, a) => s + a.points);
@@ -102,11 +131,25 @@ class _RaResult {
 }
 
 Future<_RaResult> _loadAchievements(SshService ssh, int cheevosId, {bool fromRunningGame = true}) async {
-  final conf = await _batoceraConf(ssh, [
-    'global.retroachievements.username',
-    'global.retroachievements.token',
-    'global.retroachievements.hardcore',
-  ]);
+  final prefs = await SharedPreferences.getInstance();
+  Map<String, String> conf;
+  try {
+    conf = await _batoceraConf(ssh, [
+      'global.retroachievements.username',
+      'global.retroachievements.token',
+      'global.retroachievements.hardcore',
+    ]);
+    if ((conf['global.retroachievements.username'] ?? '').isNotEmpty) {
+      await prefs.setString(_kRaConfPref, jsonEncode(conf));
+    }
+  } catch (_) {
+    // Batocera unreachable: remembered RA account (the site is reached over the internet)
+    final s = prefs.getString(_kRaConfPref);
+    conf = s == null
+        ? <String, String>{}
+        : (jsonDecode(s) as Map).map((k, v) => MapEntry('$k', '$v'));
+    fromRunningGame = false;
+  }
   final hardcore = conf['global.retroachievements.hardcore'] == '1';
 
   // 1. API d'ES (versions récentes) : seulement pour le jeu EN COURS (depuis
@@ -152,7 +195,6 @@ Future<_RaResult> _loadAchievements(SshService ssh, int cheevosId, {bool fromRun
   }
 
   // 3. API web RetroAchievements (clé API perso)
-  final prefs = await SharedPreferences.getInstance();
   final key = prefs.getString(_kRaKeyPref) ?? '';
   if (user.isEmpty) return const _RaResult(error: 'No RetroAchievements account is set up on Batocera (Game settings > RetroAchievements).');
   if (key.isEmpty) return const _RaResult(needKey: true);
@@ -299,6 +341,7 @@ class RunningAchievementsSheet extends StatefulWidget {
 class _RunningAchievementsSheetState extends State<RunningAchievementsSheet> {
   _RaResult? _result;
   bool _loading = true;
+  DateTime? _cachedAt; // list shown from the saved copy
   bool _hideEarned = false; // hide already unlocked achievements (remembered)
   final _keyCtrl = TextEditingController();
 
@@ -333,8 +376,24 @@ class _RunningAchievementsSheetState extends State<RunningAchievementsSheet> {
     } catch (e) {
       r = _RaResult(error: '$e');
     }
+    // Copy of the last list, to show it without internet
+    DateTime? cachedAt;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final key = '$_kRaResultPref${widget.cheevosId}';
+      if (r.progress != null) {
+        await prefs.setString(key, jsonEncode({'at': DateTime.now().toIso8601String(), 'p': r.progress!.toJson()}));
+      } else if (!r.needKey) {
+        final s = prefs.getString(key);
+        if (s != null) {
+          final j = jsonDecode(s) as Map<String, dynamic>;
+          r = _RaResult(progress: RaProgress.fromJson(j['p'] as Map<String, dynamic>));
+          cachedAt = DateTime.tryParse('${j['at']}');
+        }
+      }
+    } catch (_) {}
     if (!mounted) return;
-    setState(() { _result = r; _loading = false; });
+    setState(() { _result = r; _loading = false; _cachedAt = cachedAt; });
   }
 
   Future<void> _saveKey() async {
@@ -454,6 +513,18 @@ class _RunningAchievementsSheetState extends State<RunningAchievementsSheet> {
             ]),
           ]),
         ),
+        if (_cachedAt != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Row(children: [
+              const Icon(Icons.cloud_off_rounded, size: 15, color: AppColors.warning),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text('Offline: list saved on ${_fmtDate(_cachedAt!)}',
+                    style: const TextStyle(color: AppColors.warning, fontSize: 11.5)),
+              ),
+            ]),
+          ),
         const SizedBox(height: 12),
         for (final a in p.achievements)
           if (!_hideEarned || !a.earned) _AchievementTile(a, gameId: widget.cheevosId),

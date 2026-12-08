@@ -1145,7 +1145,7 @@ print("\n")
                                         Padding(
                                           padding: const EdgeInsets.only(top: 2),
                                           child: Text(subtitleParts.join(' · '),
-                                              maxLines: 1,
+                                              maxLines: 2,
                                               overflow: TextOverflow.ellipsis,
                                               style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
                                         ),
