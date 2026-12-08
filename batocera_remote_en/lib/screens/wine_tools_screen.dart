@@ -380,7 +380,7 @@ class _PcConverterScreenState extends State<_PcConverterScreen> {
       ),
     );
     if (del == true) {
-      await _exec('rm -rf "$path"');
+      await _exec("rm -rf '${path.replaceAll("'", "'\\''")}'");
       _appendLog('🗑️ .wine folder deleted.');
     }
     setState(() => _converting = false);
@@ -2943,7 +2943,7 @@ class _WineBottleManagerScreenState extends State<_WineBottleManagerScreen> {
   Future<void> _loadBottles() async {
     setState(() { _loading = true; _error = null; });
     final raw = await _exec(
-        'find "$_targetDir" -maxdepth 2 -type d \\( -name "*.wine" -o -name "*.wsquashfs" -o -name "*.wtgz" \\) 2>/dev/null | sort');
+        'find "$_targetDir" -maxdepth 2 \\( -type d -name "*.wine" -o -type f \\( -name "*.wsquashfs" -o -name "*.wtgz" \\) \\) 2>/dev/null | sort');
     if (!mounted) return;
     if (raw.isEmpty) {
       setState(() { _bottles = []; _loading = false; });
@@ -2999,7 +2999,7 @@ class _WineBottleManagerScreenState extends State<_WineBottleManagerScreen> {
     );
     if (confirm != true || !mounted) return;
 
-    await _exec('rm -rf "$path"');
+    await _exec("rm -rf '${path.replaceAll("'", "'\\''")}'");
     if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(

@@ -5,6 +5,7 @@ import '../services/ssh_service.dart';
 import '../services/pending_scrap_service.dart';
 import '../services/metadata_service.dart';
 import '../services/media_service.dart';
+import '../services/machine_store.dart';
 
 enum ConnectionStatus { disconnected, connecting, connected, error }
 
@@ -94,6 +95,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       _mediaService ??= MediaService(_ssh);
 
   AppState() {
+    MachineStore.init();
     _loadPrefs();
     WidgetsBinding.instance.addObserver(this);
     _startWatchdog();
@@ -138,7 +140,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       // Au retour au premier plan : toujours vérifier même si on croit être connecté
-      if (_host.isNotEmpty && _status != ConnectionStatus.connecting) {
+      if (_host.isNotEmpty && !_userDisconnected && _status != ConnectionStatus.connecting) {
         _checkAndReconnect();
       }
     } else if (state == AppLifecycleState.paused) {
@@ -166,7 +168,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   /// l'appel. Utilisé avant les opérations SFTP longues qui peuvent suivre
   /// un retour de background où la session a pu être tuée par timeout.
   Future<bool> ensureConnected() async {
-    if (_host.isEmpty) return false;
+    if (_host.isEmpty || _userDisconnected) return false;
     await _checkAndReconnect();
     return _status == ConnectionStatus.connected && _ssh.isConnected;
   }
@@ -191,6 +193,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
         password: _password,
       );
       if (ok) {
+        await _registerMachine();
         _status = ConnectionStatus.connected;
         notifyListeners();
         await refreshSystemInfo();
@@ -206,6 +209,23 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   }
 
 
+
+  /// Identifie la Batocera connectée : ses données (cache, bibliothèque,
+  /// historique…) sont rangées à part de celles des autres machines.
+  Future<void> _registerMachine() async {
+    try {
+      final id = await MachineStore.resolveId(_ssh);
+      if (id == null) return;
+      final entry = _recentHosts.firstWhere((e) => _extractIp(e) == _host, orElse: () => '');
+      await MachineStore.setConnected(id, name: _extractName(entry), host: _host);
+    } catch (_) {}
+  }
+
+  /// Hors ligne : choisit la machine dont on affiche les données.
+  Future<void> selectOfflineMachine(String id) async {
+    await MachineStore.setOffline(id);
+    notifyListeners();
+  }
 
   Future<void> _loadPrefs() async {
     final prefs = await SharedPreferences.getInstance();
@@ -233,6 +253,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
         username: _username,
         password: _password,
       );
+      if (ok) await _registerMachine();
       _status = ok ? ConnectionStatus.connected : ConnectionStatus.disconnected;
       if (ok) {
         await refreshSystemInfo();
@@ -305,6 +326,9 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     _errorMessage = '';
     notifyListeners();
 
+    // Ferme l'éventuelle session précédente (autre machine)
+    try { await _ssh.disconnect(); } catch (_) {}
+
     final ok = await _ssh.connect(
       host: host,
       port: port,
@@ -313,8 +337,9 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     );
 
     if (ok) {
-      _status = ConnectionStatus.connected;
       await _savePrefs(name: name);
+      await _registerMachine();
+      _status = ConnectionStatus.connected;
       await refreshSystemInfo();
       await refreshVolume();
     } else {

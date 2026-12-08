@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../models/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/ui_kit.dart';
 
 /// Gallery of Batocera screenshots (/userdata/screenshots).
 ///
@@ -520,7 +521,7 @@ class _ScreenshotGalleryScreenState extends State<ScreenshotGalleryScreen> {
         ],
       ),
       body: _loading
-          ? Center(child: CircularProgressIndicator(color: accent))
+          ? const SkeletonGrid(crossAxisCount: 2, childAspectRatio: 1.25, count: 8, padding: EdgeInsets.fromLTRB(12, 12, 12, 24))
           : _error != null
               ? Center(child: Padding(
                   padding: const EdgeInsets.all(24),

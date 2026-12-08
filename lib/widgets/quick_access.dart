@@ -9,6 +9,7 @@ import '../models/app_state.dart';
 import '../services/ssh_service.dart';
 import '../theme/app_theme.dart';
 import 'ui_kit.dart';
+import '../services/machine_store.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Jeux épinglés (écran Connexion) et thème d'EmulationStation (onglet Système)
@@ -71,13 +72,19 @@ Future<void> launchGameByPath(BuildContext context, String path, String name) as
 class PinnedGames {
   PinnedGames._();
   static const max = 4;
-  static const _key = 'pinned_games';
+  static String get _key => MachineStore.prefKey('pinned_games');
   static final ValueNotifier<List<Map<String, String>>> items = ValueNotifier(const []);
   static bool _loaded = false;
 
+  static String _loadedFor = '';
+
   static Future<void> load() async {
-    if (_loaded) return;
+    await MachineStore.init();
+    if (_loaded && _loadedFor == MachineStore.activeId) return;
+    if (!_loaded) MachineStore.active.addListener(() => load());
     _loaded = true;
+    _loadedFor = MachineStore.activeId;
+    items.value = const [];
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getStringList(_key) ?? const [];
@@ -183,7 +190,7 @@ class _PinnedGamesSectionState extends State<PinnedGamesSection> {
   void initState() {
     super.initState();
     PinnedGames.load().then((_) { if (mounted) setState(() {}); });
-    _refreshRunning();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _refreshRunning());
     _poll = Timer.periodic(const Duration(seconds: 5), (_) => _refreshRunning());
   }
 

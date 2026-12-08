@@ -55,7 +55,7 @@ class PendingScrapService {
       final session = await ssh.client!.execute(cmd);
       final bytes = await session.stdout.fold<List<int>>([], (a, b) => a..addAll(b));
       await session.done;
-      return utf8.decode(bytes).trim();
+      return utf8.decode(bytes, allowMalformed: true).trim();
     } catch (_) {
       return '';
     }
@@ -120,7 +120,7 @@ class PendingScrapService {
     for (final file in files) {
       try {
         final bytes = await ssh.downloadFile(file);
-        final json = utf8.decode(bytes);
+        final json = utf8.decode(bytes, allowMalformed: true);
         final data = jsonDecode(json) as Map<String, dynamic>;
         result.add(PendingScrap(
           filePath: file,
@@ -161,7 +161,7 @@ class PendingScrapService {
     for (final file in files) {
       try {
         final bytes = await ssh.downloadFile(file);
-        final json = utf8.decode(bytes);
+        final json = utf8.decode(bytes, allowMalformed: true);
         final data = jsonDecode(json) as Map<String, dynamic>;
         final systemName = data['systemName'] as String? ?? '';
         final romPath = data['romPath'] as String? ?? '';
@@ -197,7 +197,7 @@ class PendingScrapService {
     for (final file in files) {
       try {
         final bytes = await ssh.downloadFile(file);
-        final json = utf8.decode(bytes);
+        final json = utf8.decode(bytes, allowMalformed: true);
         final data = jsonDecode(json) as Map<String, dynamic>;
         final systemName = data['systemName'] as String? ?? '';
         final romPath = data['romPath'] as String? ?? '';

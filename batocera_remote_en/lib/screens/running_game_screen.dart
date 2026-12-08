@@ -13,6 +13,7 @@ import '../widgets/ui_kit.dart';
 import '../utils/cheevos.dart';
 import '../utils/media_check.dart';
 import '../widgets/running_extras.dart';
+import 'game_detail_screen.dart';
 
 class RunningGameScreen extends StatefulWidget {
   /// Onglet visible ? Sans ça, les mesures tournaient en continu (jusqu'à une
@@ -26,6 +27,9 @@ class RunningGameScreen extends StatefulWidget {
 
 class _RunningGameScreenState extends State<RunningGameScreen> {
   Map<String, String> _gameInfo = {};
+  Map<String, dynamic> _gameJson = {};
+  Uint8List? _ambientSrc;
+  Color? _ambient; // full ES answer (for the game page)
   bool _loading = false;
   String _playTime = '';
   Uint8List? _imageBytes;
@@ -152,7 +156,7 @@ class _RunningGameScreenState extends State<RunningGameScreen> {
       final session = await state.ssh.client!.execute(cmd);
       final bytes = await session.stdout.fold<List<int>>([], (a, b) => a..addAll(b));
       await session.done;
-      return utf8.decode(bytes).trim();
+      return utf8.decode(bytes, allowMalformed: true).trim();
     } catch (_) {
       return '';
     }
@@ -170,6 +174,20 @@ class _RunningGameScreenState extends State<RunningGameScreen> {
       );
       if (mounted && t.isNotEmpty) setState(() => _playTime = t);
     } catch (_) {}
+  }
+
+  /// Opens the full page of the running game (as from the Library).
+  void _openGamePage() {
+    final game = Map<String, dynamic>.from(_gameJson);
+    final sys = (game['systemName'] ?? '').toString();
+    if (sys.isNotEmpty) game['_systemName'] ??= sys;
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => GameDetailScreen(
+        game: game,
+        fetchImage: _fetchImageDirect,
+        getSystemLogo: sys.isEmpty ? null : (_) => _fetchImageDirect('/systems/$sys/logo'),
+      ),
+    ));
   }
 
   Future<Uint8List?> _fetchImageDirect(String path) async {
@@ -210,6 +228,7 @@ class _RunningGameScreenState extends State<RunningGameScreen> {
       final info = <String, String>{};
       try {
         final json = jsonDecode(raw) as Map<String, dynamic>;
+        _gameJson = json;
         for (final f in ['name', 'systemName', 'emulator', 'core', 'image', 'thumbnail', 'wheel', 'marquee', 'manual', 'cheevosId', 'developer', 'players', 'rating', 'genre', 'path']) {
           final v = json[f];
           if (v != null && v.toString().isNotEmpty && v.toString() != 'null') {
@@ -1027,7 +1046,6 @@ print("\n")
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
-    final accent = Theme.of(context).colorScheme.primary;
     final hasGame = _gameInfo.isNotEmpty;
     final hasManual = _gameInfo.containsKey('manual') && _manualAvailable;
     // Même règle qu'ES : identifiant > 0 (avant : présent = allumé, même « 0 »)
@@ -1042,8 +1060,18 @@ print("\n")
       if ((_gameInfo['developer'] ?? '').isNotEmpty) _gameInfo['developer']!,
     ];
 
+    // Dominant colour of the game image (glowing outline of the showcase)
+    if (!identical(_imageBytes, _ambientSrc)) {
+      final src = _imageBytes;
+      _ambientSrc = src;
+      AmbientColor.of(src).then((c) {
+        if (mounted && identical(_ambientSrc, src)) setState(() => _ambient = c);
+      });
+    }
     return Scaffold(
-      body: SafeArea(
+      body: AmbientBackdrop(
+        image: state.isConnected && hasGame ? _imageBytes : null,
+        child: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1065,11 +1093,16 @@ print("\n")
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               // ── Showcase: image + logo + info ──
-                              Container(
+                              AnimatedContainer(
+                                duration: const Duration(milliseconds: 500),
                                 decoration: BoxDecoration(
-                                  color: AppColors.surface,
+                                  color: AppColors.surface.withValues(alpha: 0.85),
                                   borderRadius: BorderRadius.circular(18),
-                                  border: Border.all(color: AppColors.border),
+                                  border: Border.all(color: _ambient?.withValues(alpha: 0.55) ?? AppColors.border),
+                                  boxShadow: [
+                                    if (_ambient != null)
+                                      BoxShadow(color: _ambient!.withValues(alpha: 0.28), blurRadius: 28, spreadRadius: -4),
+                                  ],
                                 ),
                                 clipBehavior: Clip.antiAlias,
                                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -1088,7 +1121,7 @@ print("\n")
                                             ),
                                           ),
                                           child: ((_gameInfo.containsKey('image') && !_imageTried) || (_gameInfo.containsKey('wheel') && !_wheelTried))
-                                              ? Center(child: CircularProgressIndicator(strokeWidth: 2, color: accent))
+                                              ? const Shimmer(child: SizedBox.expand(child: ColoredBox(color: Color(0x10FFFFFF))))
                                               : null,
                                         ),
                                       const DecoratedBox(
@@ -1164,6 +1197,21 @@ print("\n")
                                                   ? '${_gameInfo['emulator']} · ${_gameInfo['core']}'
                                                   : _gameInfo['emulator']!),
                                       ]),
+                                      const SizedBox(height: 12),
+                                      SizedBox(
+                                        width: double.infinity,
+                                        child: OutlinedButton.icon(
+                                          onPressed: _gameJson.isEmpty ? null : _openGamePage,
+                                          icon: const Icon(Icons.info_outline_rounded, size: 18),
+                                          label: const Text('View game page'),
+                                          style: OutlinedButton.styleFrom(
+                                            foregroundColor: AppColors.text,
+                                            side: const BorderSide(color: AppColors.borderStrong),
+                                            padding: const EdgeInsets.symmetric(vertical: 11),
+                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                          ),
+                                        ),
+                                      ),
                                     ]),
                                   ),
                                 ]),
@@ -1270,6 +1318,7 @@ print("\n")
             ),
           ],
         ),
+      ),
       ),
     );
   }

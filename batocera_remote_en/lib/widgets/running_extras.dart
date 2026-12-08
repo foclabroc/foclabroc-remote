@@ -7,6 +7,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/ssh_service.dart';
 import '../theme/app_theme.dart';
+import '../services/machine_store.dart';
+import 'ui_kit.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Succès RetroAchievements et sauvegardes d'état du jeu en cours.
@@ -140,11 +142,11 @@ Future<_RaResult> _loadAchievements(SshService ssh, int cheevosId, {bool fromRun
       'global.retroachievements.hardcore',
     ]);
     if ((conf['global.retroachievements.username'] ?? '').isNotEmpty) {
-      await prefs.setString(_kRaConfPref, jsonEncode(conf));
+      await prefs.setString(MachineStore.prefKey(_kRaConfPref), jsonEncode(conf));
     }
   } catch (_) {
     // Batocera unreachable: remembered RA account (the site is reached over the internet)
-    final s = prefs.getString(_kRaConfPref);
+    final s = prefs.getString(MachineStore.prefKey(_kRaConfPref));
     conf = s == null
         ? <String, String>{}
         : (jsonDecode(s) as Map).map((k, v) => MapEntry('$k', '$v'));
@@ -466,7 +468,7 @@ class _RunningAchievementsSheetState extends State<RunningAchievementsSheet> {
   }
 
   Widget _body(ScrollController scroll) {
-    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_loading) return const SkeletonList(count: 6);
     final r = _result;
     if (r == null) return const SizedBox.shrink();
     if (r.needKey) return _keyForm(scroll, r.error);
@@ -1041,7 +1043,7 @@ class _RunningSaveStatesSheetState extends State<RunningSaveStatesSheet> {
   }
 
   Widget _body(ScrollController scroll) {
-    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_loading) return const SkeletonList(count: 6);
     final r = _result!;
     if (r.error != null) return _message(Icons.error_outline_rounded, r.error!, AppColors.danger);
     final (String? noticeText, bool showEnable) = switch (r.via) {
@@ -1531,7 +1533,7 @@ class _RunningCheatsSheetState extends State<RunningCheatsSheet> {
   }
 
   Widget _body(ScrollController scroll) {
-    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_loading) return const SkeletonList(count: 6);
     if (_error != null) return _message(Icons.error_outline_rounded, _error!, AppColors.danger);
     if (_hardcore) return _message(Icons.local_fire_department_rounded, 'RetroAchievements hardcore mode is on: RetroArch does not allow cheats.', AppColors.danger);
 
@@ -1749,7 +1751,7 @@ class _RunningShadersSheetState extends State<RunningShadersSheet> {
   }
 
   Widget _body(ScrollController scroll) {
-    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_loading) return const SkeletonList(count: 6);
     if (_error != null) return _message(Icons.error_outline_rounded, _error!, AppColors.danger);
     if (_ra != _RaState.ready) {
       return _raNotReady(_ra, () async {

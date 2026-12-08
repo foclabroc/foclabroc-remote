@@ -10,7 +10,7 @@ class WhatsNewDialog extends StatefulWidget {
   const WhatsNewDialog({super.key});
 
   /// Change it with every new list of changes.
-  static const version = '3.33';
+  static const version = '3.35';
   static const _prefKey = 'whats_new_hidden_version';
 
   /// Shows the message unless the user hid it for this version.
@@ -37,6 +37,14 @@ class _WhatsNewDialogState extends State<WhatsNewDialog> {
   bool _hide = false;
 
   static const _items = <(IconData, Color, String, String)>[
+    (Icons.search_rounded, AppColors.success, 'Instant search',
+        'Results from the first letter, ignoring accents and case, with matched letters highlighted.'),
+    (Icons.blur_on_rounded, UiColors.purple, 'Ambient background',
+        'Running game and game page: the game image blurred in the background. New "View game page" button in Running game.'),
+    (Icons.dns_rounded, AppColors.accent, 'Several Batocera machines',
+        'Data kept per machine (cache, library, history, pinned games). Offline, tap the "machine" chip to choose which one to show.'),
+    (Icons.auto_awesome_rounded, AppColors.warning, 'Retro recap',
+        'History → ✨ icon: your play time, number 1 game, favourite systems and genres, records… to share as an image.'),
     (Icons.insights_rounded, UiColors.purple, 'History: rankings',
         'Tap "Play time" to rank your games, "Top" to rank systems by play time.'),
     (Icons.emoji_events_rounded, AppColors.warning, 'Achievements',

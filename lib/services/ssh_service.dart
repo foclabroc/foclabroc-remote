@@ -108,7 +108,7 @@ class SshService {
       final stdoutBytes = await session.stdout.fold<List<int>>([], (a, b) => a..addAll(b));
       session.stderr.drain();
       await session.done;
-      final output = utf8.decode(stdoutBytes)
+      final output = utf8.decode(stdoutBytes, allowMalformed: true)
           .split('\n')
           .where((line) => !_isBannerLine(line))
           .join('\n');
@@ -182,7 +182,7 @@ class SshService {
       );
       final bytes = await session.stdout.fold<List<int>>([], (a, b) => a..addAll(b));
       await session.done;
-      final out = utf8.decode(bytes).trim();
+      final out = utf8.decode(bytes, allowMalformed: true).trim();
       final v = int.tryParse(out);
       if (v != null && v >= 0 && v <= 100) return v;
       return 50;
@@ -227,7 +227,12 @@ class SshService {
     // Remux MKV → MKV en arrière-plan pour régénérer l'index (cues) et permettre
     // le seek. -c copy = pas de réencodage. Détaché via setsid pour ne pas bloquer
     // l'UI : le fichier sera ré-indexé ~2s après le stop, lecture immédiate OK.
-    await execute(
+    // Commande envoyée directement (pas via execute() qui l'enveloppe déjà
+    // dans '…' : les apostrophes imbriquées cassaient la commande, le remux
+    // ne tournait jamais).
+    final client = _client;
+    if (client == null || !_connected) return;
+    final session = await client.execute(
       'setsid sh -c \''
       'sleep 1; '
       'mkv=\$(ls -t /userdata/recordings/*.mkv 2>/dev/null | grep -v "\\.tmp\\.mkv\$" | head -1); '
@@ -237,6 +242,7 @@ class SshService {
       'if [ -s "\$tmp" ]; then mv -f "\$tmp" "\$mkv"; else rm -f "\$tmp"; fi'
       '\' </dev/null >/dev/null 2>&1 &',
     );
+    await session.done;
   }
 
   // ─── Logs & fichiers (sans bash -l pour éviter le banner) ───────────────────
@@ -248,7 +254,7 @@ class SshService {
     );
     final bytes = await session.stdout.fold<List<int>>([], (a, b) => a..addAll(b));
     await session.done;
-    final output = utf8.decode(bytes).trim();
+    final output = utf8.decode(bytes, allowMalformed: true).trim();
     return output.isEmpty ? '(fichier vide)' : output;
   }
 

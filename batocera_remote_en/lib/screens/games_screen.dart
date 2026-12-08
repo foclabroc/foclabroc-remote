@@ -14,6 +14,8 @@ import '../theme/app_theme.dart';
 import '../utils/cheevos.dart';
 import '../widgets/ui_kit.dart';
 import '../utils/image_cache_dir.dart';
+import '../services/machine_store.dart';
+import '../widgets/machine_picker.dart';
 
 const _libraryScript = r'''
 import json, gzip, base64, time, urllib.request, urllib.parse
@@ -35,6 +37,54 @@ print('FOC_LIB_B64' + base64.b64encode(gzip.compress(data)).decode('ascii'))
 ''';
 
 // Systems never shown in the Library
+// Search: case and accent insensitive ("pokemon" finds "Pokémon").
+// The normalized name is kept in the game so it's computed only once.
+const _kAccents = {
+  'à': 'a', 'á': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a', 'å': 'a', 'ç': 'c',
+  'è': 'e', 'é': 'e', 'ê': 'e', 'ë': 'e', 'ì': 'i', 'í': 'i', 'î': 'i', 'ï': 'i',
+  'ñ': 'n', 'ò': 'o', 'ó': 'o', 'ô': 'o', 'õ': 'o', 'ö': 'o', 'ø': 'o',
+  'ù': 'u', 'ú': 'u', 'û': 'u', 'ü': 'u', 'ý': 'y', 'ÿ': 'y', 'œ': 'oe', 'æ': 'ae',
+};
+
+String _norm(String s) {
+  final b = StringBuffer();
+  for (final r in s.toLowerCase().runes) {
+    final c = String.fromCharCode(r);
+    b.write(_kAccents[c] ?? c);
+  }
+  return b.toString();
+}
+
+bool _matches(Map g, String q) {
+  if (q.isEmpty) return true;
+  final name = (g['name'] ?? '').toString();
+  if (g['_nsrc'] != name) {
+    g['_nsrc'] = name;
+    g['_n'] = _norm(name);
+  }
+  return (g['_n'] as String).contains(q);
+}
+
+/// Game name with the searched letters highlighted.
+Widget _highlightName(String name, String q, TextStyle style) {
+  final n = _norm(name);
+  final i = q.isEmpty ? -1 : n.indexOf(q);
+  if (i < 0 || n.length != name.length) {
+    return Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: style);
+  }
+  return Text.rich(
+    TextSpan(style: style, children: [
+      TextSpan(text: name.substring(0, i)),
+      TextSpan(
+          text: name.substring(i, i + q.length),
+          style: const TextStyle(color: AppColors.warning, fontWeight: FontWeight.w800)),
+      TextSpan(text: name.substring(i + q.length)),
+    ]),
+    maxLines: 2,
+    overflow: TextOverflow.ellipsis,
+  );
+}
+
 const _kHiddenSystems = {
   'all', 'recordings', 'imageviewer', 'favorites', 'recent', 'flatpak', 'odcommander',
 };
@@ -135,6 +185,8 @@ class _GamesScreenState extends State<GamesScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final state = context.read<AppState>();
       state.addListener(_onConnectionChange);
+      MachineStore.active.addListener(_onMachineChange);
+      _globalSearchCtrl.addListener(_onGlobalSearch);
       _wasConnected = state.isConnected;
       if (state.isConnected) {
         if (_systems.isEmpty) _loadSystems();
@@ -160,9 +212,39 @@ class _GamesScreenState extends State<GamesScreen> {
     }
   }
 
+  // Another Batocera machine: start again from its own data.
+  // Every text change (even while composing) updates the list
+  void _onGlobalSearch() {
+    final v = _globalSearchCtrl.text;
+    if (v == _globalSearch || !mounted) return;
+    setState(() => _globalSearch = v);
+    if (v.isNotEmpty && _allGames.isEmpty) _loadAllGames();
+  }
+
+  void _onMachineChange() {
+    if (!mounted) return;
+    setState(() {
+      _systems = [];
+      _allGames = [];
+      _collectionSystems.clear();
+      _logoCache.clear();
+      _gameCounts.clear();
+      _snapshotDate = null;
+      _lastRefresh = null;
+      _lastPayload = null;
+    });
+    if (context.read<AppState>().isConnected) {
+      if (!_loadingSystems) _loadSystems();
+    } else {
+      _loadSnapshot();
+    }
+  }
+
   @override
   void dispose() {
     context.read<AppState>().removeListener(_onConnectionChange);
+    MachineStore.active.removeListener(_onMachineChange);
+    _globalSearchCtrl.removeListener(_onGlobalSearch);
     _globalSearchCtrl.dispose();
     super.dispose();
   }
@@ -174,7 +256,7 @@ class _GamesScreenState extends State<GamesScreen> {
       final session = await state.ssh.client!.execute('$cmd 2>/dev/null');
       final bytes = await session.stdout.fold<List<int>>([], (a, b) => a..addAll(b));
       await session.done;
-      return utf8.decode(bytes).trim();
+      return utf8.decode(bytes, allowMalformed: true).trim();
     } catch (_) { return ''; }
   }
 
@@ -222,7 +304,7 @@ class _GamesScreenState extends State<GamesScreen> {
       final session = await state.ssh.client!.execute('curl -sI --max-time 5 "$url" 2>/dev/null | grep -i "^last-modified" | head -1');
       final bytes = await session.stdout.fold<List<int>>([], (a, b) => a..addAll(b));
       await session.done;
-      final header = utf8.decode(bytes).trim().toLowerCase();
+      final header = utf8.decode(bytes, allowMalformed: true).trim().toLowerCase();
       if (header.startsWith('last-modified:')) {
         final dateStr = header.substring(14).trim();
         try {
@@ -360,6 +442,8 @@ final systems = list
           ..addAll(collections);
         _loadingSystems = false;
       });
+      // Games from the local copy right away (instant search)
+      if (_allGames.isEmpty) _loadSnapshot();
       Future.delayed(const Duration(milliseconds: 1500), () {
         if (mounted) _refreshLibrary();
       });
@@ -421,20 +505,16 @@ final systems = list
       .where((e) => !_collectionSystems.contains(e.key))
       .fold(0, (a, e) => a + e.value);
 
-  Future<File> _getCacheFile() async {
-    final dir = await getTemporaryDirectory();
-    return File('${dir.path}/batocera_all_games_cache.json');
-  }
+  Future<File> _getCacheFile() async =>
+      File('${(await MachineStore.dir('library_offline')).path}/quiz_games.json');
 
   // ─── Offline library ──────────────────────────────────────────────────────
 
   static bool _keepSystem(Map<String, dynamic> s) => _keepSys(s);
 
   Future<Directory> _snapshotDir() async {
-    final base = await getApplicationSupportDirectory();
-    final dir = Directory('${base.path}/library_offline');
-    if (!await dir.exists()) await dir.create(recursive: true);
-    return dir;
+    await MachineStore.init();
+    return MachineStore.dir('library_offline');
   }
 
   String _logoKey(String sys) => md5.convert(utf8.encode(sys)).toString();
@@ -442,7 +522,12 @@ final systems = list
   Future<void> _loadAllGames() async {
     if (_allGames.isNotEmpty) return;
     if (context.read<AppState>().isConnected) {
-      await _refreshLibrary();
+      await _loadSnapshot();
+      if (_allGames.isEmpty) {
+        await _refreshLibrary();
+      } else {
+        _refreshLibrary();
+      }
     } else {
       await _loadSnapshot();
     }
@@ -537,6 +622,7 @@ final systems = list
   Future<void> _loadSnapshot() async {
     if (_loadingSnapshot) return;
     _loadingSnapshot = true;
+    final machine = MachineStore.activeId;
     try {
       final dir = await _snapshotDir();
       final f = File('${dir.path}/library.json');
@@ -552,9 +638,17 @@ final systems = list
         final lf = File('${dir.path}/logos/${_logoKey(name)}');
         if (await lf.exists()) logos[name] = await lf.readAsBytes();
       }
-      if (!mounted) return;
+      if (!mounted || machine != MachineStore.activeId) return;
       // Connection came back meanwhile: live data wins
-      if (context.read<AppState>().isConnected && _systems.isNotEmpty) return;
+      // Connected, systems already there: the copy only fills the games list
+      // while waiting for the live version (instant search)
+      if (context.read<AppState>().isConnected && _systems.isNotEmpty) {
+        if (_allGames.isEmpty) {
+          setState(() => _allGames = games);
+          _computeCountsFromCache();
+        }
+        return;
+      }
       setState(() {
         _systems = systems;
         _collectionSystems
@@ -572,6 +666,7 @@ final systems = list
     } catch (_) {
     } finally {
       _loadingSnapshot = false;
+      if (mounted && machine != MachineStore.activeId && !context.read<AppState>().isConnected) _loadSnapshot();
     }
   }
 
@@ -595,6 +690,8 @@ final systems = list
           child: Text('Offline: library copy$when, read-only',
               style: const TextStyle(color: AppColors.warning, fontSize: 11.5)),
         ),
+        const SizedBox(width: 8),
+        const OfflineMachineChip(),
       ]),
     );
   }
@@ -625,6 +722,31 @@ final systems = list
     )).then((_) {
       if (mounted) setState(() {});
     });
+  }
+
+  /// Clears only the system logos from the cache (to pick up the current
+  /// theme's ones). Game media ("Cache all media") is kept: before, the
+  /// whole image cache was wiped.
+  Future<void> _clearLogoCache() async {
+    try {
+      final folder = await imageCacheDir();
+      for (final sys in _systems) {
+        final sysName = sys['name']?.toString() ?? '';
+        if (sysName.isEmpty) continue;
+        final l = sysName.toLowerCase();
+        for (final path in [
+          if ((sys['logo']?.toString() ?? '').isNotEmpty) sys['logo'].toString(),
+          '/systems/$sysName/logo',
+          '/usr/share/emulationstation/themes/es-theme-carbon/art/logos/$l.svg',
+          '/usr/share/emulationstation/themes/es-theme-carbon/art/logos/$l.png',
+        ]) {
+          final key = md5.convert(utf8.encode(path)).toString();
+          for (final f in [File('${folder.path}/$key'), File('${folder.path}/$key.mtime')]) {
+            try { if (await f.exists()) await f.delete(); } catch (_) {}
+          }
+        }
+      }
+    } catch (_) {}
   }
 
   Future<void> _loadLogos(List<Map<String, dynamic>> systems) async {
@@ -699,10 +821,7 @@ final systems = list
                   busy: _loadingSystems,
                   onTap: state.isConnected ? () async {
                     try { final f = await _getCacheFile(); if (await f.exists()) await f.delete(); } catch (_) {}
-                    try {
-                      final logoFolder = await imageCacheDir();
-                      if (await logoFolder.exists()) await logoFolder.delete(recursive: true);
-                    } catch (_) {}
+                    await _clearLogoCache();
                     setState(() { _allGames = []; _logoCache.clear(); _systems = []; _gameCounts.clear(); });
                     _loadSystems();
                   } : null,
@@ -719,10 +838,8 @@ final systems = list
                 ),
                 child: TextField(
                   controller: _globalSearchCtrl,
-                  onChanged: (v) {
-                    setState(() => _globalSearch = v);
-                    if (v.isNotEmpty && _allGames.isEmpty) _loadAllGames();
-                  },
+                  textInputAction: TextInputAction.search,
+                  onSubmitted: (_) => FocusScope.of(context).unfocus(),
                   style: const TextStyle(color: AppColors.text, fontSize: 13.5),
                   decoration: InputDecoration(
                     hintText: 'Search all games...',
@@ -786,11 +903,13 @@ final systems = list
                             textAlign: TextAlign.center,
                             style: TextStyle(color: Colors.white38, fontSize: 12)),
                       ),
+                      const SizedBox(height: 14),
+                      const OfflineMachineChip(),
                     ]))
                   : (_globalSearch.isNotEmpty || _filter == 1 || _filter == 2 || _filter == 4)
                       ? _buildGlobalResults(accent)
                   : _loadingSystems && _systems.isEmpty
-                      ? Center(child: CircularProgressIndicator(color: accent))
+                      ? const SkeletonGrid()
                       : _systems.isEmpty
                           ? Center(child: ElevatedButton.icon(
                               onPressed: _loadSystems,
@@ -912,16 +1031,12 @@ final systems = list
 
   Widget _buildGlobalResults(Color accent) {
     if (_loadingAllGames && _allGames.isEmpty) {
-      return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-        CircularProgressIndicator(color: accent),
-        const SizedBox(height: 12),
-        const Text('Loading all games...', style: TextStyle(color: Colors.white38, fontSize: 12)),
-      ]));
+      return const SkeletonList(leading: false);
     }
-    final q = _globalSearch.toLowerCase();
+    final q = _norm(_globalSearch.trim());
     final online = context.read<AppState>().isConnected;
     final results = _uniqueGames.where((g) =>
-        (g['name'] ?? '').toString().toLowerCase().contains(q) &&
+        _matches(g, q) &&
         (_filter != 1 || g['favorite'] == 'true') &&
         (_filter != 2 || hasCheevos(g))).toList();
     if (_filter == 4) {
@@ -976,10 +1091,8 @@ final systems = list
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               child: Row(children: [
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(game['name']?.toString() ?? '',
-                      maxLines: 2,
-                      style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w500),
-                      overflow: TextOverflow.ellipsis),
+                  _highlightName(game['name']?.toString() ?? '', _norm(_globalSearch.trim()),
+                      const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w500)),
                   Row(children: [
                     Flexible(
                       child: Text(sysFull, maxLines: 1, overflow: TextOverflow.ellipsis,
@@ -1188,6 +1301,9 @@ class _GamesListScreenState extends State<_GamesListScreen> {
   @override
   void initState() {
     super.initState();
+    _searchCtrl.addListener(() {
+      if (mounted && _searchCtrl.text != _search) setState(() => _search = _searchCtrl.text);
+    });
     _loadGames();
   }
 
@@ -1305,9 +1421,8 @@ class _GamesListScreenState extends State<_GamesListScreen> {
 
   List<Map<String, dynamic>> get _filtered {
     if (_search.isEmpty) return _games;
-    return _games.where((g) =>
-        (g['name'] ?? '').toString().toLowerCase()
-            .contains(_search.toLowerCase())).toList();
+    final q = _norm(_search.trim());
+    return _games.where((g) => _matches(g, q)).toList();
   }
 
   @override
@@ -1346,7 +1461,8 @@ class _GamesListScreenState extends State<_GamesListScreen> {
                   ),
                   child: TextField(
                     controller: _searchCtrl,
-                    onChanged: (v) => setState(() => _search = v),
+                    textInputAction: TextInputAction.search,
+                    onSubmitted: (_) => FocusScope.of(context).unfocus(),
                     style: const TextStyle(color: Colors.white, fontSize: 13),
                     decoration: InputDecoration(
                       hintText: 'Search...',
@@ -1369,7 +1485,7 @@ class _GamesListScreenState extends State<_GamesListScreen> {
             const SizedBox(height: 8),
             Expanded(
               child: _loading && _games.isEmpty
-                  ? Center(child: CircularProgressIndicator(color: accent))
+                  ? const SkeletonList(leading: false)
                   : games.isEmpty
                       ? Center(child: Text(
                           _search.isNotEmpty ? 'No results' : 'No games',
@@ -1415,12 +1531,10 @@ class _GamesListScreenState extends State<_GamesListScreen> {
                                     Expanded(child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        Text(name,
-                                            maxLines: 2,
-                                            style: const TextStyle(
+                                        _highlightName(name, _norm(_search.trim()),
+                                            const TextStyle(
                                                 color: Colors.white, fontSize: 14,
-                                                fontWeight: FontWeight.w500),
-                                            overflow: TextOverflow.ellipsis),
+                                                fontWeight: FontWeight.w500)),
                                         Row(children: [
                                             if (isFav) ...[
                                               const Icon(Icons.star_rounded, color: AppColors.warning, size: 11),

@@ -3,13 +3,15 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import '../models/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/ui_kit.dart';
+import 'retro_recap_screen.dart';
 import '../utils/cheevos.dart';
 import 'game_detail_screen.dart';
+import '../services/machine_store.dart';
+import '../widgets/machine_picker.dart';
 
 /// Historique des parties : derniers jeux lancés, tous systèmes confondus,
 /// avec date, nombre de parties et temps de jeu (lastplayed / playcount /
@@ -108,10 +110,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
   bool _cacheTried = false;
 
   Future<Directory> _cacheDir() async {
-    final base = await getApplicationSupportDirectory();
-    final dir = Directory('${base.path}/history_offline');
-    if (!await dir.exists()) await dir.create(recursive: true);
-    return dir;
+    await MachineStore.init();
+    return MachineStore.dir('history_offline');
   }
 
   String _logoFile(String sys) => base64Url.encode(utf8.encode(sys));
@@ -134,6 +134,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 
   Future<void> _loadCache() async {
+    final machine = MachineStore.activeId;
     try {
       final dir = await _cacheDir();
       final f = File('${dir.path}/history.json');
@@ -146,7 +147,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
         final lf = File('${dir.path}/logos/${_logoFile(n)}');
         if (await lf.exists()) logos[n] = await lf.readAsBytes();
       }
-      if (!mounted || context.read<AppState>().isConnected) return;
+      if (!mounted || context.read<AppState>().isConnected || machine != MachineStore.activeId) return;
       setState(() {
         _games = list;
         _error = null;
@@ -178,11 +179,42 @@ class _HistoryScreenState extends State<HistoryScreen> {
           child: Text('Offline: saved history$when',
               style: const TextStyle(color: AppColors.warning, fontSize: 11.5)),
         ),
+        const SizedBox(width: 8),
+        const OfflineMachineChip(),
       ]),
     );
   }
 
   bool _wasConnected = false;
+
+  @override
+  void initState() {
+    super.initState();
+    MachineStore.active.addListener(_onMachineChange);
+  }
+
+  @override
+  void dispose() {
+    MachineStore.active.removeListener(_onMachineChange);
+    super.dispose();
+  }
+
+  // Another Batocera machine: start again from its own data.
+  void _onMachineChange() {
+    if (!mounted) return;
+    setState(() {
+      _games = [];
+      _logos.clear();
+      _filter = '';
+      _cacheDate = null;
+      _error = null;
+    });
+    if (context.read<AppState>().isConnected) {
+      _load();
+    } else {
+      _loadCache();
+    }
+  }
 
   Future<void> _load() async {
     final state = context.read<AppState>();
@@ -323,7 +355,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final content = !connected && _games.isEmpty
         ? _empty(Icons.link_off_rounded, 'Not connected')
         : _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const SkeletonList()
           : _error != null
               ? _empty(Icons.error_outline_rounded, _error!)
               : _games.isEmpty
@@ -379,6 +411,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
               title: 'History',
               subtitle: 'Recent games',
               actions: [
+                HeaderIconButton(
+                  icon: Icons.auto_awesome_rounded,
+                  color: AppColors.warning,
+                  tooltip: 'Retro recap',
+                  onTap: _games.isEmpty ? null : _openRecap,
+                ),
                 HeaderIconButton(icon: Icons.refresh_rounded, busy: _loading, onTap: _load, tooltip: 'Refresh'),
               ],
             ),
@@ -391,6 +429,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
       appBar: AppBar(
         title: const Text('Play history'),
         actions: [
+          IconButton(
+            tooltip: 'Retro recap',
+            onPressed: _games.isEmpty ? null : _openRecap,
+            icon: const Icon(Icons.auto_awesome_rounded, color: AppColors.warning),
+          ),
           IconButton(
             tooltip: 'Refresh',
             onPressed: _loading ? null : _load,
@@ -410,6 +453,15 @@ class _HistoryScreenState extends State<HistoryScreen> {
         child: InfoChip(label: label, selected: selected, onTap: () => setState(() => _filter = key)),
       ),
     );
+  }
+
+  void _openRecap() {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => RetroRecapScreen(
+        games: _games,
+        logos: {..._logos, ...widget.systemLogos},
+      ),
+    ));
   }
 
   /// Games sorted by play time (most played first).
@@ -655,6 +707,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
               icon: const Icon(Icons.refresh_rounded, size: 16),
               label: const Text('Refresh'),
             ),
+            if (!context.read<AppState>().isConnected) ...[
+              const SizedBox(height: 14),
+              const OfflineMachineChip(),
+            ],
           ]),
         ),
       );

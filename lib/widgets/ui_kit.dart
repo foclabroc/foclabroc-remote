@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
@@ -598,4 +600,250 @@ Color systemTint(String name) {
     h = (h * 31 + c) & 0x7fffffff;
   }
   return HSLColor.fromAHSL(1, (h % 360).toDouble(), 0.45, 0.40).toColor();
+}
+
+// ─── Fond « ambiance » ─────────────────────────────────────────────────────
+
+/// Fond flouté tiré de l'image d'un jeu (jaquette ou screenshot), assombri
+/// vers le bas pour garder le texte lisible. Image décodée en tout petit
+/// puis floutée : quasi gratuit à l'affichage.
+class AmbientBackdrop extends StatelessWidget {
+  final Uint8List? image;
+  final Widget child;
+  final double opacity;
+  const AmbientBackdrop({super.key, required this.image, required this.child, this.opacity = 0.55});
+
+  @override
+  Widget build(BuildContext context) {
+    final img = image;
+    return Stack(children: [
+      Positioned.fill(
+        child: RepaintBoundary(
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 600),
+            child: img == null || img.length < 100
+                ? const SizedBox.expand(key: ValueKey('none'))
+                : SizedBox.expand(
+                    key: ValueKey(img.length ^ img.hashCode),
+                    child: Opacity(
+                      opacity: opacity,
+                      child: ImageFiltered(
+                        imageFilter: ui.ImageFilter.blur(sigmaX: 28, sigmaY: 28, tileMode: TileMode.clamp),
+                        child: Image.memory(img,
+                            fit: BoxFit.cover,
+                            cacheWidth: 64,
+                            filterQuality: FilterQuality.low,
+                            gaplessPlayback: true,
+                            errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+                      ),
+                    ),
+                  ),
+          ),
+        ),
+      ),
+      const Positioned.fill(
+        child: IgnorePointer(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0x66000000), Color(0xCC0B0D12), AppColors.bg],
+                stops: [0.0, 0.55, 1.0],
+              ),
+            ),
+          ),
+        ),
+      ),
+      child,
+    ]);
+  }
+}
+
+/// Couleur dominante (moyenne saturée) d'une image, mise en cache.
+class AmbientColor {
+  AmbientColor._();
+  static final Map<int, Color?> _cache = {};
+
+  static Future<Color?> of(Uint8List? bytes) async {
+    if (bytes == null || bytes.length < 100) return null;
+    final key = bytes.length ^ bytes.hashCode;
+    if (_cache.containsKey(key)) return _cache[key];
+    Color? c;
+    try {
+      final codec = await ui.instantiateImageCodec(bytes, targetWidth: 12, targetHeight: 12);
+      final frame = await codec.getNextFrame();
+      final data = await frame.image.toByteData(format: ui.ImageByteFormat.rawRgba);
+      frame.image.dispose();
+      if (data != null) {
+        var r = 0, g = 0, b = 0, n = 0;
+        for (var i = 0; i + 3 < data.lengthInBytes; i += 4) {
+          final pr = data.getUint8(i), pg = data.getUint8(i + 1), pb = data.getUint8(i + 2), pa = data.getUint8(i + 3);
+          if (pa < 128) continue;
+          final mx = [pr, pg, pb].reduce((a, b) => a > b ? a : b);
+          final mn = [pr, pg, pb].reduce((a, b) => a < b ? a : b);
+          // Ignore les pixels presque gris / noirs / blancs
+          if (mx < 40 || mx - mn < 25) continue;
+          r += pr; g += pg; b += pb; n++;
+        }
+        if (n > 0) {
+          final hsl = HSLColor.fromColor(Color.fromARGB(255, r ~/ n, g ~/ n, b ~/ n));
+          c = hsl.withSaturation((hsl.saturation * 1.3).clamp(0.35, 0.9)).withLightness(hsl.lightness.clamp(0.45, 0.62)).toColor();
+        }
+      }
+    } catch (_) {}
+    if (_cache.length > 64) _cache.clear();
+    _cache[key] = c;
+    return c;
+  }
+}
+
+// ─── Chargements « fantômes » ──────────────────────────────────────────────
+
+/// Reflet animé qui balaie ses enfants (formes grises de chargement).
+class Shimmer extends StatefulWidget {
+  final Widget child;
+  const Shimmer({super.key, required this.child});
+
+  @override
+  State<Shimmer> createState() => _ShimmerState();
+}
+
+class _ShimmerState extends State<Shimmer> with SingleTickerProviderStateMixin {
+  late final AnimationController _c =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 1300))..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _c,
+      child: widget.child,
+      builder: (context, child) {
+        final t = _c.value * 2.4 - 1.2;
+        return ShaderMask(
+          blendMode: BlendMode.srcATop,
+          shaderCallback: (rect) => LinearGradient(
+            begin: Alignment(t - 0.6, -0.3),
+            end: Alignment(t + 0.6, 0.3),
+            colors: const [Color(0x00FFFFFF), Color(0x1FFFFFFF), Color(0x00FFFFFF)],
+          ).createShader(rect),
+          child: child,
+        );
+      },
+    );
+  }
+}
+
+/// Forme grise de chargement.
+class SkeletonBox extends StatelessWidget {
+  final double? width;
+  final double height;
+  final double radius;
+  const SkeletonBox({super.key, this.width, this.height = 12, this.radius = 6});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.07),
+        borderRadius: BorderRadius.circular(radius),
+      ),
+    );
+  }
+}
+
+/// Liste fantôme : lignes avec vignette, titre et sous-titre.
+class SkeletonList extends StatelessWidget {
+  final int count;
+  final bool leading;
+  final EdgeInsets padding;
+  const SkeletonList({super.key, this.count = 8, this.leading = true, this.padding = const EdgeInsets.fromLTRB(14, 4, 14, 24)});
+
+  @override
+  Widget build(BuildContext context) {
+    return Shimmer(
+      child: ListView.builder(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: padding,
+        itemCount: count,
+        itemBuilder: (_, i) {
+          final w = 0.45 + ((i * 37) % 40) / 100;
+          return Container(
+            margin: const EdgeInsets.symmetric(vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Row(children: [
+              if (leading) ...[const SkeletonBox(width: 44, height: 36, radius: 8), const SizedBox(width: 12)],
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (_, c) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    SkeletonBox(width: c.maxWidth * w, height: 13),
+                    const SizedBox(height: 8),
+                    SkeletonBox(width: c.maxWidth * (w * 0.55), height: 10),
+                  ]),
+                ),
+              ),
+            ]),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Grille fantôme (tuiles de systèmes, captures…).
+class SkeletonGrid extends StatelessWidget {
+  final int count;
+  final int crossAxisCount;
+  final double childAspectRatio;
+  final EdgeInsets padding;
+  const SkeletonGrid({
+    super.key,
+    this.count = 12,
+    this.crossAxisCount = 3,
+    this.childAspectRatio = 1.05,
+    this.padding = const EdgeInsets.fromLTRB(16, 4, 16, 24),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Shimmer(
+      child: GridView.builder(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: padding,
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: crossAxisCount,
+          childAspectRatio: childAspectRatio,
+          crossAxisSpacing: 10,
+          mainAxisSpacing: 10,
+        ),
+        itemCount: count,
+        itemBuilder: (_, __) => Container(
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.border),
+          ),
+          padding: const EdgeInsets.all(12),
+          child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Expanded(child: SkeletonBox(height: double.infinity, radius: 8)),
+            SizedBox(height: 10),
+            SkeletonBox(width: 48, height: 9),
+          ]),
+        ),
+      ),
+    );
+  }
 }

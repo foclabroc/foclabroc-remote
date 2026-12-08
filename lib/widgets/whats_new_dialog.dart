@@ -10,7 +10,7 @@ class WhatsNewDialog extends StatefulWidget {
   const WhatsNewDialog({super.key});
 
   /// Change à chaque nouvelle liste de nouveautés.
-  static const version = '3.33';
+  static const version = '3.35';
   static const _prefKey = 'whats_new_hidden_version';
 
   /// Affiche le message si l'utilisateur ne l'a pas masqué pour cette version.
@@ -37,6 +37,14 @@ class _WhatsNewDialogState extends State<WhatsNewDialog> {
   bool _hide = false;
 
   static const _items = <(IconData, Color, String, String)>[
+    (Icons.search_rounded, AppColors.success, 'Recherche instantanée',
+        'Résultats dès la première lettre, sans accents ni majuscules, lettres trouvées surlignées.'),
+    (Icons.blur_on_rounded, UiColors.purple, 'Fond ambiance',
+        'Jeu en cours et fiche d\'un jeu : l\'image du jeu floutée en fond. Nouveau bouton « Voir la fiche du jeu » dans Jeu en cours.'),
+    (Icons.dns_rounded, AppColors.accent, 'Plusieurs Batocera',
+        'Données gardées par machine (cache, bibliothèque, historique, épinglés). Hors ligne, touche la puce « machine » pour choisir laquelle afficher.'),
+    (Icons.auto_awesome_rounded, AppColors.warning, 'Bilan rétro',
+        'Historique → icône ✨ : ton temps de jeu, ton jeu n°1, tes systèmes et genres préférés, des records… à partager en image.'),
     (Icons.insights_rounded, UiColors.purple, 'Historique : classements',
         'Touche « Temps de jeu » pour classer tes jeux, « Top » pour classer les systèmes par temps de jeu.'),
     (Icons.emoji_events_rounded, AppColors.warning, 'Succès',

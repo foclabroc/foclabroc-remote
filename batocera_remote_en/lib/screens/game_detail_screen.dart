@@ -20,6 +20,7 @@ import '../utils/media_check.dart';
 import '../widgets/running_extras.dart';
 import '../widgets/quick_access.dart';
 import '../utils/image_cache_dir.dart';
+import '../widgets/ui_kit.dart';
 
 class GameDetailScreen extends StatefulWidget {
   final Map<String, dynamic> game;
@@ -69,9 +70,21 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
 
   bool _mediaChecked = false;
 
+  // System logo: given, otherwise loaded here (random game, running game)
+  Uint8List? _sysLogo;
+
   @override
   void initState() {
     super.initState();
+    _sysLogo = widget.systemLogo;
+    if (_sysLogo == null && widget.getSystemLogo != null) {
+      final sys = _resolveSystemName();
+      if (sys.isNotEmpty) {
+        widget.getSystemLogo!(sys).then((b) {
+          if (mounted && b != null && b.length > 100) setState(() => _sysLogo = b);
+        }).catchError((_) {});
+      }
+    }
     _loadImages();
     _checkMediaAvailability();
   }
@@ -956,7 +969,10 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
           ),
         ],
       ),
-      body: SingleChildScrollView(
+      body: AmbientBackdrop(
+        image: _thumbBytes ?? _imageBytes,
+        opacity: 0.45,
+        child: SingleChildScrollView(
         padding: const EdgeInsets.only(bottom: 40),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -971,14 +987,14 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Row(children: [
-                  if (widget.systemLogo != null)
+                  if (_sysLogo != null)
                     Padding(
                       padding: const EdgeInsets.all(6),
-                      child: widget.systemLogo![0] == 0x3C
-                          ? SizedBox(width: 60, height: 40, child: SvgPicture.memory(widget.systemLogo!, fit: BoxFit.contain))
-                          : Image.memory(widget.systemLogo!, fit: BoxFit.contain, width: 60),
+                      child: _sysLogo![0] == 0x3C
+                          ? SizedBox(width: 60, height: 40, child: SvgPicture.memory(_sysLogo!, fit: BoxFit.contain))
+                          : Image.memory(_sysLogo!, fit: BoxFit.contain, width: 60),
                     ),
-                  if (widget.systemLogo != null)
+                  if (_sysLogo != null)
                     Container(width: 1, height: 40, color: Colors.white10),
                   Expanded(
                     child: _wheelBytes != null
@@ -1272,6 +1288,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

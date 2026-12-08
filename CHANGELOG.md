@@ -4,6 +4,30 @@ Historique complet des versions depuis la création du projet.
 
 ---
 
+## v3.35.0+65 — Décembre 2026
+
+### ✨ Nouveauté
+- **Bilan rétro** (Historique → icône ✨) façon « Wrapped » : temps de jeu total, jeux joués, parties lancées, systèmes ; ton jeu n°1 ; top 5 par temps de jeu ; systèmes préférés (part du temps) ; genres préférés ; records (le plus lancé, marathon = plus longue partie moyenne, partie moyenne, jeux testés une seule fois). Période : depuis toujours / année en cours / 30 derniers jours (date de dernière partie). **Partage en image** (PNG). Fonctionne aussi hors ligne avec l'historique enregistré
+- **Plusieurs Batocera : données séparées par machine**. Chaque Batocera reçoit un identifiant (fichier `/userdata/system/.foclabroc_remote_id`, indépendant de l'IP) ; cache d'images, bibliothèque et historique hors ligne, jeux épinglés et compte RA sont rangés à part pour chaque machine (plus de mélange en passant de l'une à l'autre). Les données existantes sont attribuées à la première machine connectée
+- **Choix de la machine hors ligne** : puce « machine » dans le bandeau Hors ligne de la Bibliothèque et de l'Historique (et sur l'écran « Non connecté ») → liste des machines connues (nom, IP, dernière connexion, place occupée) pour afficher les données de celle de ton choix. Connecté, c'est toujours la machine connectée qui est affichée
+- **Fond « ambiance »** : dans Jeu en cours et sur la fiche d'un jeu, l'image du jeu floutée en fond ; dans Jeu en cours, la vitrine prend un contour lumineux de la couleur dominante de l'image
+- **Jeu en cours → « Voir la fiche du jeu »** : ouvre la fiche complète du jeu lancé (médias, infos, édition…). Le logo du système s'affiche aussi désormais sur la fiche d'un jeu tiré au hasard
+- **Chargements « fantômes »** : formes grises animées à la place des ronds de chargement (systèmes, tous les jeux, liste d'un système, historique, captures, succès, sauvegardes, triches, shaders, image du jeu en cours)
+- **Recherche instantanée** : la liste des jeux est prise tout de suite dans la copie gardée sur le téléphone (avant, il fallait attendre le chargement complet depuis Batocera avant de voir des résultats), puis mise à jour en direct. Recherche sans majuscules ni accents (« pokemon » trouve « Pokémon ») et lettres trouvées surlignées
+- Message « Quoi de neuf ? » mis à jour
+
+### 🐛 Corrections (audit complet)
+- **Capture vidéo** : le ré-indexage du MKV après l'arrêt (pour pouvoir avancer/reculer dans la vidéo) ne s'exécutait jamais (commande cassée par des apostrophes imbriquées)
+- **Bibliothèque → Rafraîchir** n'efface plus tout le cache d'images (il supprimait aussi les médias de « Mettre en cache tous les médias ») : seuls les logos des systèmes sont rechargés
+- **Déconnexion volontaire** : l'appli ne se reconnecte plus toute seule au retour au premier plan
+- **Changement de machine** : la session SSH précédente est bien fermée avant de se connecter à une autre Batocera
+- **Quiz** : la liste des jeux n'était jamais mise à jour (fichier figé, commun à toutes les machines) ; elle est maintenant gardée par machine et renouvelée chaque jour
+- **Gestionnaire de bouteilles Wine** : les bouteilles compressées (.wsquashfs, .wtgz) n'apparaissaient pas dans la liste
+- Sorties SSH décodées de façon tolérante : un nom de fichier mal encodé ne fait plus échouer tout l'affichage (Fichiers, Bibliothèque…)
+- Jeux épinglés : petite erreur au démarrage de la section corrigée
+
+---
+
 ## v3.34.0+64 — Décembre 2026
 
 ### ✨ Nouveautés

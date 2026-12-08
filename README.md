@@ -22,6 +22,7 @@ English version available
 
 - **Nouveau look** : tous les onglets redessinés (en-têtes communs, cartes à bordure fine, tuiles colorées par fonction, sélecteurs à boutons)
 - **Bibliothèque hors ligne** : copie gardée sur le téléphone, consultable sans connexion, actualisée à chaque connexion
+- **🆕 Plusieurs Batocera** : données gardées séparément pour chaque machine, choix de la machine à afficher hors ligne
 - **Galerie des screenshots** dans l'onglet Capture (plein écran, zoom, partage vers la galerie du téléphone, suppression) + accès direct au dossier des vidéos
 - **Bibliothèque** : filtres Favoris / Succès / Collections, recherche sans doublons des collections, nombre de jeux plus lisible
 - **Historique** : jeux des 7 derniers jours, temps de jeu total, système le plus joué
@@ -63,6 +64,7 @@ Historique complet : [CHANGELOG.md](CHANGELOG.md)
 - Script Python embarqué en clair (pas de fichier externe requis), déployé au démarrage de l'onglet via SFTP puis exécuté via SSH
 
 ### 🎮 Jeu en cours
+- **🆕 Fond ambiance** (image du jeu floutée, contour aux couleurs du jeu) et bouton **« Voir la fiche du jeu »**
 - Affichage du jeu en cours : wheel/marquee (fallback automatique), jaquette, screenshot
 - Chronomètre de session en temps réel
 - Infos : système, émulateur, core, développeur, genre
@@ -94,7 +96,7 @@ EmulationStation réécrit le `gamelist.xml` à la sortie de chaque jeu (pour me
 - Grille de tous tes systèmes avec logos, **🆕 tuiles teintées** à la couleur du système
 - **Nombre de jeux** lisible dans un bandeau en bas de chaque tuile
 - **Total de jeux et de systèmes** dans l'en-tête (collections non comptées)
-- **Recherche globale** dans tous les jeux de tous les systèmes, **🆕 sans doublons** (les collections sont exclues)
+- **Recherche globale instantanée** dans tous les jeux de tous les systèmes, sans doublons (les collections sont exclues), **🆕 sans accents ni majuscules, lettres trouvées surlignées**
 - **🆕 Filtres rapides** : Tous / Favoris / Succès / Collections
 - **🆕 Bibliothèque hors ligne** : systèmes, jeux, infos et stats gardés sur le téléphone et actualisés à chaque connexion ; sans connexion, tout reste consultable (lancement et édition grisés)
 - Liste des jeux par système avec indicateurs : ⭐ favori, 🏆 achievements, 📖 manuel, 🗺️ map
@@ -117,7 +119,9 @@ EmulationStation réécrit le `gamelist.xml` à la sortie de chaque jeu (pour me
 
 ### 🕒 Historique
 - Parties récentes groupées par période (aujourd'hui, hier, cette semaine…)
-- **🆕 3 chiffres** : jeux des 7 derniers jours, temps de jeu total, système le plus joué
+- **🆕 3 chiffres** : jeux des 7 derniers jours, temps de jeu total, système le plus joué (touche « Temps de jeu » ou « Top » pour les classements)
+- **🆕 Bilan rétro** (icône ✨) : temps de jeu, jeu n°1, top 5, systèmes et genres préférés, records, par période, partageable en image
+- Consultable hors ligne
 - Filtre par système, lancement direct, accès à la fiche du jeu
 
 ### 📸 Capture

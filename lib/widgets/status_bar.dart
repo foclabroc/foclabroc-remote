@@ -42,7 +42,7 @@ class _StatusBarState extends State<StatusBar> {
       final session = await state.ssh.client!.execute(cmd);
       final bytes = await session.stdout.fold<List<int>>([], (a, b) => a..addAll(b));
       await session.done;
-      return utf8.decode(bytes).trim();
+      return utf8.decode(bytes, allowMalformed: true).trim();
     } catch (_) {
       return '';
     }

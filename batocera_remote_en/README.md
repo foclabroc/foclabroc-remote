@@ -65,7 +65,9 @@ Full history: [CHANGELOG.md](../CHANGELOG.md) (French)
 
 ### 🕒 History
 - Recent games grouped by period, filter by system, direct launch
-- Games of the last 7 days, total play time, most played system
+- Games of the last 7 days, total play time, most played system (tap "Play time" or "Top" for rankings)
+- **Retro recap** (✨ icon): play time, number 1 game, top 5, favourite systems and genres, records, per period, shareable as an image
+- Available offline
 
 ### 📸 Capture
 - Instant screenshot, **screenshot gallery** (share, delete)

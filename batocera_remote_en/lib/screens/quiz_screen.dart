@@ -5,12 +5,12 @@ import 'dart:math';
 import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/app_state.dart';
 import 'quiz_audio_service.dart';
 import '../utils/image_cache_dir.dart';
+import '../services/machine_store.dart';
 
 // ─── Constantes ───────────────────────────────────────────────────────────────
 
@@ -299,14 +299,14 @@ class _QuizGameScreenState extends State<_QuizGameScreen> {
       final session = await state.ssh.client!.execute(cmd);
       final bytes = await session.stdout.fold<List<int>>([], (a, b) => a..addAll(b));
       await session.done;
-      return utf8.decode(bytes).trim();
+      return utf8.decode(bytes, allowMalformed: true).trim();
     } catch (_) { return ''; }
   }
 
-  Future<File> _getCacheFile() async {
-    final dir = await getTemporaryDirectory();
-    return File('${dir.path}/batocera_all_games_cache.json');
-  }
+  // Quiz games list, kept per machine and renewed daily
+  // (before: a single file never updated, shared between machines).
+  Future<File> _getCacheFile() async =>
+      File('${(await MachineStore.dir('library_offline')).path}/quiz_games.json');
 
   Future<Uint8List?> _fetchImage(String path) async {
     try {
@@ -332,7 +332,9 @@ class _QuizGameScreenState extends State<_QuizGameScreen> {
     // Réutilise le cache de games_screen
     try {
       final cacheFile = await _getCacheFile();
-      if (await cacheFile.exists()) {
+      final fresh = await cacheFile.exists() &&
+          DateTime.now().difference(await cacheFile.lastModified()) < const Duration(days: 1);
+      if (fresh) {
         final cached = jsonDecode(await cacheFile.readAsString()) as List;
         if (cached.isNotEmpty) {
           _allGames = cached
