@@ -1,0 +1,138 @@
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../theme/app_theme.dart';
+import 'ui_kit.dart';
+
+/// "What's new" message shown at startup until the user
+/// ticks "Don't show again" (stored per version: a new list
+/// of changes will show again).
+class WhatsNewDialog extends StatefulWidget {
+  const WhatsNewDialog({super.key});
+
+  /// Change it with every new list of changes.
+  static const version = '3.31';
+  static const _prefKey = 'whats_new_hidden_version';
+
+  /// Shows the message unless the user hid it for this version.
+  static Future<void> maybeShow(BuildContext context) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getString(_prefKey) == version) return;
+      if (!context.mounted) return;
+      final hide = await showDialog<bool>(
+        context: context,
+        useRootNavigator: true,
+        barrierDismissible: false,
+        builder: (_) => const WhatsNewDialog(),
+      );
+      if (hide == true) await prefs.setString(_prefKey, version);
+    } catch (_) {}
+  }
+
+  @override
+  State<WhatsNewDialog> createState() => _WhatsNewDialogState();
+}
+
+class _WhatsNewDialogState extends State<WhatsNewDialog> {
+  bool _hide = false;
+
+  static const _items = <(IconData, Color, String, String)>[
+    (Icons.auto_awesome_rounded, AppColors.accent, 'New look',
+        'Every tab redesigned: headers, cards and coloured tiles, button selectors.'),
+    (Icons.cloud_off_rounded, AppColors.warning, 'Offline library',
+        'Browsable without a connection (info, stats, search), refreshed on every connection.'),
+    (Icons.photo_library_rounded, UiColors.info, 'Screenshot gallery',
+        'Capture tab: preview, full screen, share, delete, and access to the video folder.'),
+    (Icons.filter_list_rounded, AppColors.success, 'Handier library',
+        'Favorites / Achievements / Collections filters, search without duplicates, clearer game counts.'),
+    (Icons.insights_rounded, UiColors.purple, 'History in numbers',
+        'Games of the last 7 days, play time and most played system.'),
+    (Icons.push_pin_rounded, UiColors.cyan, 'Pinned games',
+        'The game already running is marked "Running" and is no longer relaunched.'),
+    (Icons.emoji_events_rounded, AppColors.warning, 'Clickable achievements',
+        'Tap an achievement to open its RetroAchievements page.'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: AppColors.surface,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(22),
+        side: const BorderSide(color: AppColors.borderStrong),
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 460),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 6),
+            child: Row(children: [
+              const IconTile(Icons.celebration_rounded, Colors.white, background: AppColors.accent, size: 42, radius: 13),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('What\'s new?',
+                      style: TextStyle(color: AppColors.text, fontSize: 19, fontWeight: FontWeight.w800)),
+                  Text('Foclabroc Remote ${WhatsNewDialog.version}',
+                      style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
+                ]),
+              ),
+            ]),
+          ),
+          Flexible(
+            child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+              children: [
+                for (final it in _items)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      IconTile(it.$1, it.$2, size: 34, radius: 10, iconSize: 18),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(it.$3, style: const TextStyle(color: AppColors.text, fontSize: 13.5, fontWeight: FontWeight.w700)),
+                          const SizedBox(height: 2),
+                          Text(it.$4, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12, height: 1.35)),
+                        ]),
+                      ),
+                    ]),
+                  ),
+              ],
+            ),
+          ),
+          const Divider(height: 1, color: AppColors.border),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 6, 16, 14),
+            child: Row(children: [
+              Expanded(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () => setState(() => _hide = !_hide),
+                  child: Row(children: [
+                    Checkbox(
+                      value: _hide,
+                      onChanged: (v) => setState(() => _hide = v ?? false),
+                      activeColor: AppColors.accent,
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    const Flexible(
+                      child: Text('Don\'t show again',
+                          style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                    ),
+                  ]),
+                ),
+              ),
+              ElevatedButton(
+                onPressed: () => Navigator.of(context, rootNavigator: true).pop(_hide),
+                child: const Text('OK'),
+              ),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+}

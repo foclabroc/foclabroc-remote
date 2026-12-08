@@ -4,6 +4,16 @@ Historique complet des versions depuis la création du projet.
 
 ---
 
+## v3.31.0+61 — Décembre 2026
+
+### ✨ Nouveauté
+- **Message « Quoi de neuf ? »** au démarrage : liste des derniers ajouts (nouveau look, bibliothèque hors ligne, galerie des screenshots, filtres de la Bibliothèque, chiffres de l'Historique, jeux épinglés, succès cliquables). Case **« Ne plus afficher »** : le message ne revient plus jusqu'à la prochaine liste de nouveautés. Affiché avant la vérification de mise à jour
+
+### 📝 Documentation
+- README mis à jour (FR et EN) avec toutes les nouveautés v3.28 → v3.31
+
+---
+
 ## v3.30.0+60 — Décembre 2026
 
 ### 🎨 Refonte visuelle de tous les onglets (cosmétique)

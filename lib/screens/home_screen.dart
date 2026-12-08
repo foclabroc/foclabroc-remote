@@ -22,8 +22,9 @@ import 'quiz_audio_service.dart';
 import '../theme/app_theme.dart';
 import '../models/ui_state.dart';
 import '../widgets/update_installer.dart';
+import '../widgets/whats_new_dialog.dart';
 
-const kAppVersion = '3.30-FR';
+const kAppVersion = '3.31-FR';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -78,7 +79,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       // Si déjà connecté au démarrage, déclenche le check
       if (state.isConnected) _checkPendingScraps();
       // Check update GitHub indépendant de la connexion SSH
-      _checkUpdate();
+      WhatsNewDialog.maybeShow(context).whenComplete(() {
+        if (mounted) _checkUpdate();
+      });
     });
   }
 

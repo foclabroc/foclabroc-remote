@@ -18,6 +18,21 @@ English version available
 
 ---
 
+## 🆕 Nouveautés (v3.28 → v3.31)
+
+- **Nouveau look** : tous les onglets redessinés (en-têtes communs, cartes à bordure fine, tuiles colorées par fonction, sélecteurs à boutons)
+- **Bibliothèque hors ligne** : copie gardée sur le téléphone, consultable sans connexion, actualisée à chaque connexion
+- **Galerie des screenshots** dans l'onglet Capture (plein écran, zoom, partage vers la galerie du téléphone, suppression) + accès direct au dossier des vidéos
+- **Bibliothèque** : filtres Favoris / Succès / Collections, recherche sans doublons des collections, nombre de jeux plus lisible
+- **Historique** : jeux des 7 derniers jours, temps de jeu total, système le plus joué
+- **Jeux épinglés** : le jeu déjà lancé est marqué « En cours » et n'est plus relancé
+- **Succès cliquables** : ouvre la page du succès sur RetroAchievements
+- **Message « Quoi de neuf ? »** au démarrage avec option « Ne plus afficher »
+
+Historique complet : [CHANGELOG.md](CHANGELOG.md)
+
+---
+
 ## ✨ Fonctionnalités
 
 ### 🔗 Connexion SSH
@@ -28,7 +43,8 @@ English version available
 - Indicateur "Reconnexion..." visible sur tous les onglets
 - **🆕 Bannière « Connexion perdue »** placée sous le contenu (ne masque plus les boutons), masquée dans les mini-jeux et pendant la saisie clavier, fermable d'une croix
 - Historique des 3 dernières adresses IP (effaçable)
-- Informations système détaillées (modèle, CPU, RAM, résolution, OS...)
+- **🆕 Carte d'état** : machine, IP, version de Batocera, température CPU et espace disque
+- **🆕 Jeux épinglés** (4 max) en vignettes colorées : lancement en un geste, pastille « EN COURS » sur le jeu déjà lancé (il n'est plus relancé)
 - **Détection automatique des scraps en attente** à la connexion avec proposition de finalisation
 
 ### 🕹️ Pad virtuel
@@ -42,6 +58,8 @@ English version available
   - Modificateurs toggle : Shift, Ctrl, Alt
   - Touches spéciales : flèches, F1, Pipe (`AltGr + <`)
 - Les deux périphériques (pad + clavier) démarrent/stoppent indépendamment
+- **🆕 Mode Écran** : miroir de l'écran de Batocera à la place du clavier, la manette reste en bas pour naviguer
+- **🆕 Look manette** : ABXY aux couleurs Xbox, croix en relief, Hotkey rouge, état Actif / Inactif et bouton de connexion dans l'en-tête
 - Script Python embarqué en clair (pas de fichier externe requis), déployé au démarrage de l'onglet via SFTP puis exécuté via SSH
 
 ### 🎮 Jeu en cours
@@ -49,7 +67,9 @@ English version available
 - Chronomètre de session en temps réel
 - Infos : système, émulateur, core, développeur, genre
 - Stats CPU/RAM en temps réel (température, usage, mémoire)
-- Lien RetroAchievements
+- **🆕 Vitrine** : image du jeu en grand avec le logo, infos en pastilles
+- **🆕 Grille de 6 actions** : Succès, Manuel, Sauvegardes d'état, Codes de triche, Shaders, Arrêter
+- **Succès RetroAchievements** : progression du jeu, **🆕 un succès touché ouvre sa page sur le site RA**
 - Bouton stop (hotkeygen)
 - Visionneuse PDF pour les manuels
 - Auto-refresh toutes les 5 secondes
@@ -71,10 +91,12 @@ EmulationStation réécrit le `gamelist.xml` à la sortie de chaque jeu (pour me
 - Détection des relaunches via flag `isLaunchingGame` pour éviter d'interrompre un nouveau lancement
 
 ### 📚 Bibliothèque de jeux
-- Grille de tous tes systèmes avec logos
-- **Nombre de jeux** affiché sur chaque carte système (badge bleu clair)
-- **Total de jeux** affiché en haut de la grille
-- **Recherche globale** dans tous les jeux de tous les systèmes (avec cache)
+- Grille de tous tes systèmes avec logos, **🆕 tuiles teintées** à la couleur du système
+- **Nombre de jeux** lisible dans un bandeau en bas de chaque tuile
+- **Total de jeux et de systèmes** dans l'en-tête (collections non comptées)
+- **Recherche globale** dans tous les jeux de tous les systèmes, **🆕 sans doublons** (les collections sont exclues)
+- **🆕 Filtres rapides** : Tous / Favoris / Succès / Collections
+- **🆕 Bibliothèque hors ligne** : systèmes, jeux, infos et stats gardés sur le téléphone et actualisés à chaque connexion ; sans connexion, tout reste consultable (lancement et édition grisés)
 - Liste des jeux par système avec indicateurs : ⭐ favori, 🏆 achievements, 📖 manuel, 🗺️ map
 - **Snackbar "Fermeture du jeu en cours…"** quand un jeu tourne déjà avant de lancer un autre
 - **Fiche détaillée** par jeu :
@@ -93,23 +115,31 @@ EmulationStation réécrit le `gamelist.xml` à la sortie de chaque jeu (pour me
   - Boutons Manuel / Map / Vidéo / RA toujours visibles, **grisés si le fichier n'existe pas** (vérification réelle côté Batocera, collections incluses)
 - Icônes 📖 manuel / 🗺️ map dans la liste **uniquement si le fichier existe**
 
+### 🕒 Historique
+- Parties récentes groupées par période (aujourd'hui, hier, cette semaine…)
+- **🆕 3 chiffres** : jeux des 7 derniers jours, temps de jeu total, système le plus joué
+- Filtre par système, lancement direct, accès à la fiche du jeu
+
 ### 📸 Capture
+- **🆕 Galerie des screenshots** : aperçu des dernières captures, grille, plein écran avec zoom, **partage** (enregistrer dans la galerie du téléphone…) et suppression
+- **🆕 Bouton « Voir le dossier des captures »** (ouvre `/userdata/recordings` dans Fichiers)
 - Screenshot instantané
 - Capture vidéo avec chronomètre
 - Mode **Auto 30 secondes** avec UI optimiste (le compteur disparaît dès la fin pour ne pas bloquer l'UI pendant le post-traitement)
-- Réglages qualité et audio
+- Réglages qualité et audio en sélecteurs, gros bouton rond d'enregistrement sous les réglages
 - Stop fiable de la capture (kill ffmpeg + nettoyage des fichiers temporaires)
 
 ### 💻 Terminal SSH
 - Terminal intégré avec historique des commandes
-- **🆕 Menu Commandes** : espace disque, température, IP, `batocera-info`, version, `/boot` en écriture, sauvegarde overlay — **confirmation** avant les commandes sensibles
-- **🆕 Menu Historique** : 20 dernières commandes sans doublon, **historique persistant** après fermeture de l'appli
+- **Commandes rapides** en pastilles : espace disque, température, IP, `batocera-info`, version, `/boot` en écriture, sauvegarde overlay — **confirmation** avant les commandes sensibles
+- **Historique** (bouton à côté de la saisie) : 20 dernières commandes sans doublon, **historique persistant** après fermeture de l'appli
 - Commandes avec apostrophes (`awk '{…}'`, `echo 'texte'`) gérées
 - Texte sélectionnable et copiable
 - Streaming line-by-line de la sortie
 
 ### 📁 Gestionnaire de fichiers
 - Navigation dans `/userdata/` avec fil d'Ariane
+- **🆕 Raccourcis** : roms, bios, saves, screenshots, recordings, music, themes, system
 - **Bouton retour Android** pour remonter dans l'arborescence
 - Visionneuse intégrée : images (zoomable), PDF, vidéos
 - **Lecteur audio in-app** pour `.mp3`, `.wav`, `.ogg`, `.flac`, `.m4a`, `.opus`, `.aac` (plein écran avec seek, ±10s, play/pause)
@@ -132,7 +162,8 @@ EmulationStation réécrit le `gamelist.xml` à la sortie de chaque jeu (pour me
 ### ⚙️ Système
 - Contrôle du volume en temps réel
 - **Gestion émulateur** : quitter proprement (hotkeygen) ou forcer l'arrêt
-- Mode d'alimentation (Performance / Équilibré / Économie)
+- Mode d'alimentation (Performance / Équilibré / Économie) en sélecteur, **🆕 affiche le mode réellement actif**
+- Thème d'EmulationStation (choix et installation)
 - Redémarrage EmulationStation, reboot, arrêt
 - Logs `stderr` et `stdout` partageables
 - **Vider le cache** images et vidéos de l'application
@@ -161,7 +192,12 @@ EmulationStation réécrit le `gamelist.xml` à la sortie de chaque jeu (pour me
 - **Foclabroc Toolbox → Ports** — installe la Toolbox dans le menu Ports pour y accéder depuis Batocera (x86_64)
 - **RGSX** — télécharge et installe RetroGameSets game downloader dans 'Ports'
 
+### 🔗 Liens utiles
+- Version de l'appli et lien vers les versions GitHub
+- Wiki et Discord Batocera, communauté FR (Facebook, Discord), YouTube et GitHub de foclabroc
+
 ### 🎲 Onglet Mini jeux
+- **🆕 Grandes affiches** colorées avec le **record** de chaque jeu
 - **Quiz Rétro**, **Casse-briques** et **Rétro Jump** regroupés dans un onglet dédié (retour Android = retour à la liste)
 - **🆕 Sons chiptune générés** côté Android (`SoundPool`, faible latence) et **musique de fond** `.ogg` (`MediaPlayer`)
 - Musique en pause quand on change d'onglet ou que l'appli passe en arrière-plan
@@ -312,6 +348,11 @@ lib/
 │   ├── quiz_audio_service.dart  # Sons chiptune + musique des mini-jeux (canal natif)
 │   └── update_check_service.dart   # Vérification nouvelle version GitHub
 ├── widgets/
+│   ├── ui_kit.dart              # Briques visuelles communes (en-têtes, cartes, tuiles, sélecteurs)
+│   ├── whats_new_dialog.dart    # Message « Quoi de neuf ? » (Ne plus afficher)
+│   ├── quick_access.dart        # Jeux épinglés + thème EmulationStation
+│   ├── running_extras.dart      # Succès RA, sauvegardes d'état, triche, shaders
+│   ├── screen_mirror.dart       # Miroir de l'écran de Batocera
 │   ├── back_handler.dart        # Interception bouton retour Android
 │   ├── status_bar.dart          # Barre d'état en bas
 │   ├── status_badge.dart        # Badge indicateur
@@ -326,7 +367,9 @@ lib/
     ├── running_game_screen.dart  # Jeu en cours + scrap auto + finalize pending
     ├── games_screen.dart         # Bibliothèque (grille systèmes + liste jeux)
     ├── game_detail_screen.dart   # Fiche jeu détaillée + visionneuses
+    ├── history_screen.dart       # Historique des parties + chiffres
     ├── capture_screen.dart       # Capture manuelle screenshot/vidéo
+    ├── screenshot_gallery_screen.dart # Galerie des screenshots
     ├── ssh_terminal_screen.dart  # Terminal SSH interactif avec historique
     ├── file_manager_screen.dart  # Navigation /userdata + éditeur intégré
     ├── system_screen.dart        # Volume, alimentation, reboot, logs
@@ -337,7 +380,7 @@ lib/
     ├── breakout_screen.dart      # Casse-briques avec power-ups
     ├── jump_screen.dart          # Rétro Jump (héros, thèmes, roue, défis, albums)
     ├── links_screen.dart         # Liens utiles (forum, wiki, releases…)
-    └── home_screen.dart          # Drawer 12 onglets + listener pending scraps + bannière connexion
+    └── home_screen.dart          # Drawer 13 onglets + listener pending scraps + bannière connexion
 
 android/app/src/main/kotlin/…/MainActivity.kt  # Canal audio natif (ChipSynth + SoundPool + MediaPlayer)
 assets/game/game_music*.ogg                     # Musiques des mini-jeux

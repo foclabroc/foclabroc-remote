@@ -1,88 +1,121 @@
 # Foclabroc Remote 🎮
 
-**Android Remote Control for Batocera Linux — v1.1.0**
+**Android remote control for Batocera Linux**
+- FOR BATOCERA V43+. Some features, such as video capture, may not work on older versions
 
-[![Voir la démo](https://img.youtube.com/vi/OkYvSxjOg3c/maxresdefault.jpg)](https://youtu.be/OkYvSxjOg3c)
+[![Watch the demo](https://img.youtube.com/vi/OkYvSxjOg3c/maxresdefault.jpg)](https://youtu.be/4veWFNOn-VU)
 
-> *Click on the image to watch the demo video*
+> *Click the image to watch the presentation video*
 
 ---
 
 ## 📥 Download
 
-[![Download APK](https://img.shields.io/badge/Download-APK-red?style=for-the-badge&logo=android)](https://github.com/foclabroc/foclabroc-remote/releases/download/release/foclabroc.remote.apk)
+[![Download APK](https://img.shields.io/badge/Download-APK-red?style=for-the-badge&logo=android)](https://github.com/foclabroc/foclabroc-remote/releases)
+
+English and French versions available
+
+---
+
+## 🆕 What's new (v3.28 → v3.31)
+
+- **New look**: every tab redesigned (shared headers, thin-border cards, colour-coded tiles, button selectors)
+- **Offline library**: a copy kept on the phone, browsable without a connection, refreshed on every connection
+- **Screenshot gallery** in the Capture tab (full screen, zoom, share to the phone gallery, delete) + direct access to the video folder
+- **Library**: Favorites / Achievements / Collections filters, search without collection duplicates, clearer game counts
+- **History**: games of the last 7 days, total play time, most played system
+- **Pinned games**: the game already running is marked "Running" and is no longer relaunched
+- **Clickable achievements**: opens the achievement page on RetroAchievements
+- **"What's new?" message** at startup with a "Don't show again" option
+
+Full history: [CHANGELOG.md](../CHANGELOG.md) (French)
 
 ---
 
 ## ✨ Features
 
-### 🔗 Connexion SSH
-- Connexion WiFi via SSH à ta machine Batocera
-- **Connexion automatique** à la dernière IP utilisée au démarrage
-- Reconnexion silencieuse automatique si la connexion est perdue
-- Indicateur "Reconnexion..." visible sur tous les onglets
-- Historique des 3 dernières adresses IP (effaçable)
-- Informations système détaillées (modèle, CPU, RAM, résolution, OS...)
+### 🔗 SSH connection
+- Wi-Fi connection to your Batocera machine over SSH (IP addresses can be named)
+- **Auto-connect** to the last IP at startup, silent reconnection if the connection drops
+- Status card: machine, IP, Batocera version, CPU temperature, disk usage
+- **Pinned games** (up to 4) launched in one tap, "RUNNING" badge on the game already running
+- Recent hosts as horizontal cards (long press to rename or delete)
+- **Pending scraps detection** at connection with an offer to finalize them
 
-### 🎮 Jeu en cours
-- Affichage du jeu en cours : wheel, jaquette, screenshot
-- Chronomètre de session en temps réel
-- Infos : système, émulateur, core
-- Lien RetroAchievements
-- Bouton stop (hotkeygen)
-- Visionneuse PDF pour les manuels
-- Auto-refresh toutes les 5 secondes
+### 🕹️ Virtual pad
+- Emulates a **real Xbox controller** through `uinput` on Batocera (recognised natively by ES and the emulators)
+- D-pad, A / B / X / Y (Xbox colours), L1 / R1, Start, Select, Hotkey
+- **Virtual QWERTY keyboard** with Shift / Ctrl / Alt toggles, arrows, F1, Tab, Esc
+- **Screen mode**: live mirror of the Batocera screen instead of the keyboard, the controller stays at the bottom to navigate
 
-### 📚 Bibliothèque de jeux
-- Grille de tous tes systèmes avec logos
-- **Recherche globale** dans tous les jeux de tous les systèmes (avec cache)
-- Liste des jeux par système avec indicateurs : ⭐ favori, 🏆 achievements, 📖 manuel, 🗺️ map
-- **Fiche détaillée** par jeu :
-  - Wheel / marquee, jaquette et screenshot côte à côte (cliquables pour agrandir)
-  - Infos : genre, développeur, éditeur, année, description
-  - Bouton **Lancer** (quitte le jeu en cours automatiquement)
-  - Visionneuse **Manuel** (PDF ou image)
-  - Visionneuse **Map** (PDF ou image, zoomable)
-  - Lecteur **Vidéo** intégré
-  - Lien **RetroAchievements**
+### 🎮 Running game
+- Showcase with the game image and logo, info chips (genre, players, rating, emulator / core)
+- Live session timer, auto refresh every 5 seconds
+- 6 actions: **Achievements**, **Manual**, **Save states**, **Cheats**, **Shaders**, **Stop**
+- RetroAchievements progress, tap an achievement to open its page
+- Live CPU temperature / CPU / RAM bars
+- **In-game auto scrape**: 30 s video or screenshot saved to the system media folder (deferred gamelist write so ES never overwrites it)
+
+### 📚 Game library
+- Grid of all your systems with logos, tinted tiles, game count on every tile, total in the header
+- **Global search** across all systems (collections excluded, no duplicates)
+- Quick filters: All / Favorites / Achievements / Collections
+- **Offline library**: browse systems, games, info and stats without a connection
+- Detailed game page: media, info, **Launch**, metadata editor (12 fields), media editor, manual / map / video viewers, play time, online media search
+
+### 🕒 History
+- Recent games grouped by period, filter by system, direct launch
+- Games of the last 7 days, total play time, most played system
 
 ### 📸 Capture
-- Screenshot instantané
-- Capture vidéo avec chronomètre
-- Mode **Auto 30 secondes**
-- Réglages qualité et audio
+- Instant screenshot, **screenshot gallery** (share, delete)
+- Video recording with quality / audio selectors, 30 s auto stop, big record button
+- "Open the recordings folder" button
 
-### 💻 Terminal SSH
-- Terminal intégré avec historique des commandes
-- Texte sélectionnable et copiable
+### 💻 SSH terminal
+- Built-in terminal with persistent command history
+- Quick commands as chips (disk space, temperature, IP, system info, version…), confirmation for sensitive ones
+- Selectable / copyable output
 
-### 📁 Gestionnaire de fichiers
-- Navigation dans `/userdata/` avec fil d'Ariane
-- **Bouton retour Android** pour remonter dans l'arborescence
-- Visionneuse intégrée : images (zoomable), PDF, vidéos
-- Éditeur de texte intégré pour `.cfg`, `.conf`, `.ini`, `.sh`...
-- Upload depuis le téléphone avec barre de progression
-- Sélection multiple : copier, couper, coller, renommer, supprimer
+### 📁 File manager
+- Browse `/userdata/` with breadcrumb and shortcuts (roms, bios, saves, screenshots, recordings, music, themes, system)
+- Built-in viewers (images, PDF, video, audio) and text editor
+- Upload / download of files and whole folders with progress and cancel (rollback)
+- Multi-select: copy, cut, paste, rename, download, delete
 
-### ⚙️ Système
-- Contrôle du volume en temps réel
-- **Gestion émulateur** : quitter proprement (hotkeygen) ou forcer l'arrêt
-- Mode d'alimentation (Performance / Équilibré / Économie)
-- Redémarrage EmulationStation, reboot, arrêt
-- Logs `stderr` et `stdout` partageables
-- **Vider le cache** images et vidéos de l'application
+### ⚙️ System
+- Volume, refresh ES, reboot, shut down, quit / kill the running game
+- Power mode selector (shows the mode actually in use)
+- EmulationStation theme picker and installer
+- Shareable `stderr` / `stdout` logs, clear the app cache
+- Automatic update check at startup
+
+### 🍷 Wine Tools
+- .PC Converter, Decompressor, Compressor
+- Runner downloads (GE-Custom, Vanilla, TKG-Staging, GE-Proton…) and runner manager
+- Wine Bottle Manager, Winetricks
+
+### 🔧 Foclabroc Tools
+- NES3D, Kodi pack, Music pack, 21 free Windows fangames & remakes, YouTube TV, Foclabroc Toolbox → Ports, RGSX
+
+### 🔗 Useful links
+- App version and GitHub releases, Batocera wiki and Discord, French community, foclabroc's YouTube and GitHub
+
+### 🎲 Mini games
+- **Retro Quiz**, **Breakout** and **Retro Jump** (daily run and online leaderboard), with your best score on each card
 
 ---
 
 ## 📋 Requirements
 
 - Android 8.0+
-- Batocera Linux sur le même réseau WiFi
-- SSH activé sur Batocera (activé par défaut)
+- Batocera Linux V43+ on the same Wi-Fi network
+- SSH enabled on Batocera (enabled by default)
+- Python 3 on Batocera (included by default)
 
-**Default Batocera SSH credentials :**
+**Default Batocera SSH credentials:**
 ```
-IP     : adresse locale de ta machine (ex: 192.168.1.134)
+IP     : local address of your machine (e.g. 192.168.1.xxx)
 Port   : 22
 User   : root
 Pass   : linux
@@ -102,18 +135,19 @@ Pass   : linux
 ## 🛠️ Build from source
 
 ```bash
-# Prérequis : Flutter SDK >= 3.0
+# Requirement: Flutter SDK
 git clone https://github.com/foclabroc/foclabroc-remote.git
-cd foclabroc-remote
+cd foclabroc-remote/batocera_remote_en
 flutter pub get
-dart run flutter_launcher_icons
 flutter run
 ```
 
 ```bash
-# Compiler un APK release
+# Build a release APK
 flutter build apk --release
 ```
+
+The APKs (FR + EN) can also be built on GitHub: **Actions → APK Android → Run workflow**.
 
 ---
 
@@ -121,25 +155,26 @@ flutter build apk --release
 
 | Package | Usage |
 |---|---|
-| **Flutter** | Framework UI |
-| **dartssh2** | SSH / SFTP natif Dart |
-| **Provider** | Gestion d'état |
-| **video_player** | Lecteur vidéo |
-| **flutter_pdfview** | Visionneuse PDF |
-| **crypto** | Cache images (MD5) |
-| **path_provider** | Système de fichiers local |
-| **file_picker** | Sélection fichiers Android |
-| **open_filex** | Ouverture fichiers natifs |
-| **share_plus** | Partage de logs |
-| **url_launcher** | Liens externes (RetroAchievements) |
-| **wakelock_plus** | Écran allumé en permanence |
-| **shared_preferences** | Sauvegarde préférences |
+| **Flutter** | UI framework |
+| **dartssh2** | Native Dart SSH / SFTP |
+| **Provider** | State management |
+| **video_player** | Video player |
+| **flutter_pdfview** | PDF viewer |
+| **flutter_svg** | SVG system logos |
+| **crypto** | Image cache (MD5), signatures (SHA-256) |
+| **path_provider** | Local file system |
+| **permission_handler** | Android runtime permissions |
+| **open_filex** | Open files natively |
+| **share_plus** | Share logs, scores and screenshots |
+| **url_launcher** | External links |
+| **wakelock_plus** | Keep the screen on |
+| **shared_preferences** | Preferences and mini-game progress |
 
 ---
 
 ## 👨‍💻 Author
 
-**foclabroc** — Batocera contributor  
+**foclabroc** — Batocera contributor
 🔗 [GitHub](https://github.com/foclabroc)
 
 ---

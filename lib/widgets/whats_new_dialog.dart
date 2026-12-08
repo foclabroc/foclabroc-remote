@@ -1,0 +1,138 @@
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../theme/app_theme.dart';
+import 'ui_kit.dart';
+
+/// Message « Nouveautés » affiché au démarrage, jusqu'à ce que l'utilisateur
+/// coche « Ne plus afficher » (mémorisé par version : une nouvelle liste
+/// de nouveautés s'affichera de nouveau).
+class WhatsNewDialog extends StatefulWidget {
+  const WhatsNewDialog({super.key});
+
+  /// Change à chaque nouvelle liste de nouveautés.
+  static const version = '3.31';
+  static const _prefKey = 'whats_new_hidden_version';
+
+  /// Affiche le message si l'utilisateur ne l'a pas masqué pour cette version.
+  static Future<void> maybeShow(BuildContext context) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getString(_prefKey) == version) return;
+      if (!context.mounted) return;
+      final hide = await showDialog<bool>(
+        context: context,
+        useRootNavigator: true,
+        barrierDismissible: false,
+        builder: (_) => const WhatsNewDialog(),
+      );
+      if (hide == true) await prefs.setString(_prefKey, version);
+    } catch (_) {}
+  }
+
+  @override
+  State<WhatsNewDialog> createState() => _WhatsNewDialogState();
+}
+
+class _WhatsNewDialogState extends State<WhatsNewDialog> {
+  bool _hide = false;
+
+  static const _items = <(IconData, Color, String, String)>[
+    (Icons.auto_awesome_rounded, AppColors.accent, 'Nouveau look',
+        'Tous les onglets redessinés : en-têtes, cartes et tuiles colorées, sélecteurs à boutons.'),
+    (Icons.cloud_off_rounded, AppColors.warning, 'Bibliothèque hors ligne',
+        'Consultable sans connexion (infos, stats, recherche), mise à jour à chaque connexion.'),
+    (Icons.photo_library_rounded, UiColors.info, 'Galerie des screenshots',
+        'Onglet Capture : aperçu, plein écran, partage, suppression, et accès au dossier des vidéos.'),
+    (Icons.filter_list_rounded, AppColors.success, 'Bibliothèque plus pratique',
+        'Filtres Favoris / Succès / Collections, recherche sans doublons, nombre de jeux plus lisible.'),
+    (Icons.insights_rounded, UiColors.purple, 'Historique en chiffres',
+        'Jeux des 7 derniers jours, temps de jeu et système le plus joué.'),
+    (Icons.push_pin_rounded, UiColors.cyan, 'Jeux épinglés',
+        'Le jeu déjà lancé est marqué « En cours » et n\'est plus relancé.'),
+    (Icons.emoji_events_rounded, AppColors.warning, 'Succès cliquables',
+        'Toucher un succès ouvre sa page sur RetroAchievements.'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: AppColors.surface,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(22),
+        side: const BorderSide(color: AppColors.borderStrong),
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 460),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 6),
+            child: Row(children: [
+              const IconTile(Icons.celebration_rounded, Colors.white, background: AppColors.accent, size: 42, radius: 13),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('Quoi de neuf ?',
+                      style: TextStyle(color: AppColors.text, fontSize: 19, fontWeight: FontWeight.w800)),
+                  Text('Foclabroc Remote ${WhatsNewDialog.version}',
+                      style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
+                ]),
+              ),
+            ]),
+          ),
+          Flexible(
+            child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+              children: [
+                for (final it in _items)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      IconTile(it.$1, it.$2, size: 34, radius: 10, iconSize: 18),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(it.$3, style: const TextStyle(color: AppColors.text, fontSize: 13.5, fontWeight: FontWeight.w700)),
+                          const SizedBox(height: 2),
+                          Text(it.$4, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12, height: 1.35)),
+                        ]),
+                      ),
+                    ]),
+                  ),
+              ],
+            ),
+          ),
+          const Divider(height: 1, color: AppColors.border),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 6, 16, 14),
+            child: Row(children: [
+              Expanded(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () => setState(() => _hide = !_hide),
+                  child: Row(children: [
+                    Checkbox(
+                      value: _hide,
+                      onChanged: (v) => setState(() => _hide = v ?? false),
+                      activeColor: AppColors.accent,
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    const Flexible(
+                      child: Text('Ne plus afficher',
+                          style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                    ),
+                  ]),
+                ),
+              ),
+              ElevatedButton(
+                onPressed: () => Navigator.of(context, rootNavigator: true).pop(_hide),
+                child: const Text('OK'),
+              ),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+}
