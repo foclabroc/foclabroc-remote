@@ -4,6 +4,19 @@ Historique complet des versions depuis la création du projet.
 
 ---
 
+## v3.29.0+59 — Décembre 2026
+
+### ✨ Nouveauté
+- **Bibliothèque hors ligne** : une copie de la bibliothèque (systèmes, jeux, infos, stats, logos) est gardée sur le téléphone et actualisée à chaque (re)connexion à Batocera, en une seule commande. Sans connexion, la Bibliothèque reste consultable (recherche, jeu au hasard, fiches avec temps de jeu, nombre de parties…) avec un bandeau « Hors ligne » et la date de la copie ; lancer, éditer, manuel, map, vidéo et succès sont grisés. Les jaquettes déjà vues restent affichées. Au retour de la connexion, tout repasse en direct
+
+### 🛠️ Améliorations
+- **Succès RetroAchievements** : toucher un succès ouvre directement sa page sur le site RA (la page du jeu si son identifiant n'est pas connu)
+
+### 🐛 Corrigé
+- **Jeux épinglés** : le jeu déjà lancé n'est plus fermé puis relancé. Sa tuile est grisée et marquée « En cours » (vérifié toutes les 5 s), et le lancement par chemin ignore un jeu qui tourne déjà
+
+---
+
 ## v3.28.0+58 — Décembre 2026
 
 ### ✨ Nouveauté

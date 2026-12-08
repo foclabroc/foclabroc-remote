@@ -71,12 +71,14 @@ class RaAchievement {
   final int points;
   final String badgeUrl;
   final bool earned;
+  final int id; // 0 = unknown (game page instead)
   const RaAchievement({
     required this.title,
     required this.description,
     required this.points,
     required this.badgeUrl,
     required this.earned,
+    this.id = 0,
   });
 }
 
@@ -126,6 +128,7 @@ Future<_RaResult> _loadAchievements(SshService ssh, int cheevosId, {bool fromRun
             points: pts,
             badgeUrl: image.replaceFirst('http://', 'https://'),
             earned: image.isNotEmpty && !image.endsWith('_lock.png'),
+            id: int.tryParse('${m['id'] ?? m['achievementId'] ?? m['ID'] ?? ''}') ?? 0,
           );
         }).toList();
         return _RaResult(progress: RaProgress(items, hardcore, 'es'));
@@ -192,6 +195,7 @@ Future<_RaResult> _loadAchievements(SshService ssh, int cheevosId, {bool fromRun
             ? ''
             : 'https://media.retroachievements.org/Badge/$badge${earned ? '' : '_lock'}.png',
         earned: earned,
+        id: int.tryParse('${a['ID']}') ?? 0,
       );
     }).toList();
     return _RaResult(progress: RaProgress(items, hardcore, 'web'));
@@ -251,6 +255,7 @@ Future<RaProgress> _fromToken(String user, String token, int gameId, bool hardco
           ? ''
           : 'https://media.retroachievements.org/Badge/$badge${earned ? '' : '_lock'}.png',
       earned: earned,
+      id: id,
     );
   }).toList();
   // débloqués d'abord, ordre d'origine conservé
@@ -432,7 +437,7 @@ class _RunningAchievementsSheetState extends State<RunningAchievementsSheet> {
           ]),
         ),
         const SizedBox(height: 12),
-        for (final a in p.achievements) _AchievementTile(a),
+        for (final a in p.achievements) _AchievementTile(a, gameId: widget.cheevosId),
       ],
     );
   }
@@ -494,11 +499,23 @@ class _RunningAchievementsSheetState extends State<RunningAchievementsSheet> {
 
 class _AchievementTile extends StatelessWidget {
   final RaAchievement a;
-  const _AchievementTile(this.a);
+  final int gameId;
+  const _AchievementTile(this.a, {required this.gameId});
+
+  /// Achievement page on the RA site (game page if the id is unknown).
+  void _open() {
+    final url = a.id > 0
+        ? 'https://retroachievements.org/achievement/${a.id}'
+        : 'https://retroachievements.org/game/$gameId';
+    launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Opacity(
+    return GestureDetector(
+      onTap: _open,
+      behavior: HitTestBehavior.opaque,
+      child: Opacity(
       opacity: a.earned ? 1 : 0.55,
       child: Container(
         margin: const EdgeInsets.only(bottom: 8),
@@ -540,6 +557,7 @@ class _AchievementTile extends StatelessWidget {
           Icon(a.earned ? Icons.check_circle_rounded : Icons.lock_outline_rounded,
               size: 18, color: a.earned ? AppColors.success : AppColors.textMuted),
         ]),
+      ),
       ),
     );
   }

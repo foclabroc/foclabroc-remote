@@ -23,7 +23,7 @@ import '../theme/app_theme.dart';
 import '../models/ui_state.dart';
 import '../widgets/update_installer.dart';
 
-const kAppVersion = '3.28-EN';
+const kAppVersion = '3.29-EN';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -24,9 +25,19 @@ Future<String> _run(SshService ssh, String cmd) async {
 
 String _shQ(String s) => "'${s.replaceAll("'", "'\\''")}'";
 
-Future<bool> _gameRunning(SshService ssh) async {
+Future<bool> _gameRunning(SshService ssh) async =>
+    (await _runningGamePath(ssh)) != null;
+
+/// Chemin du jeu en cours ('' si un jeu tourne sans chemin connu),
+/// null si aucun jeu ne tourne.
+Future<String?> _runningGamePath(SshService ssh) async {
   final r = await _run(ssh, 'curl -s --max-time 5 http://127.0.0.1:1234/runningGame');
-  return r.isNotEmpty && !r.contains('"msg"');
+  if (r.isEmpty || r.contains('"msg"')) return null;
+  try {
+    final m = jsonDecode(r);
+    if (m is Map) return (m['path'] ?? '').toString();
+  } catch (_) {}
+  return '';
 }
 
 /// Lance un jeu par l'API d'ES (ferme d'abord le jeu en cours s'il y en a un).
@@ -34,7 +45,13 @@ Future<void> launchGameByPath(BuildContext context, String path, String name) as
   final state = context.read<AppState>();
   final messenger = ScaffoldMessenger.of(context);
   try {
-    if (await _gameRunning(state.ssh)) {
+    final running = await _runningGamePath(state.ssh);
+    if (running != null && running.isNotEmpty && running == path) {
+      // Déjà lancé : on ne le ferme pas pour le relancer
+      messenger.showSnackBar(SnackBar(content: Text('Déjà en cours : $name')));
+      return;
+    }
+    if (running != null) {
       messenger.showSnackBar(const SnackBar(content: Text('Fermeture du jeu en cours...')));
       await _run(state.ssh, 'curl -s http://127.0.0.1:1234/emukill');
       await Future.delayed(const Duration(seconds: 2));
@@ -155,10 +172,39 @@ class PinnedGamesSection extends StatefulWidget {
 }
 
 class _PinnedGamesSectionState extends State<PinnedGamesSection> {
+  // Chemin du jeu en cours sur Batocera (vérifié toutes les 5 s) : sa tuile
+  // est grisée et marquée « en cours » au lieu de relancer le jeu.
+  String? _runningPath;
+  Timer? _poll;
+  bool _polling = false;
+
   @override
   void initState() {
     super.initState();
     PinnedGames.load().then((_) { if (mounted) setState(() {}); });
+    _refreshRunning();
+    _poll = Timer.periodic(const Duration(seconds: 5), (_) => _refreshRunning());
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _refreshRunning() async {
+    if (_polling || !mounted) return;
+    if (PinnedGames.items.value.isEmpty) return;
+    _polling = true;
+    try {
+      final ssh = context.read<AppState>().ssh;
+      if (!ssh.isConnected) return;
+      final path = await _runningGamePath(ssh);
+      if (mounted && path != _runningPath) setState(() => _runningPath = path);
+    } catch (_) {
+    } finally {
+      _polling = false;
+    }
   }
 
   @override
@@ -206,6 +252,7 @@ class _PinnedGamesSectionState extends State<PinnedGamesSection> {
 
   Widget _tile(Map<String, String> g) {
     final accent = Theme.of(context).colorScheme.primary;
+    final isRunning = (_runningPath ?? '').isNotEmpty && _runningPath == g['path'];
     return Material(
       color: AppColors.surface,
       shape: RoundedRectangleBorder(
@@ -214,7 +261,13 @@ class _PinnedGamesSectionState extends State<PinnedGamesSection> {
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => launchGameByPath(context, g['path']!, g['name'] ?? ''),
+        onTap: isRunning
+            ? null
+            : () async {
+                await launchGameByPath(context, g['path']!, g['name'] ?? '');
+                // Le jeu met quelques secondes à démarrer
+                Future.delayed(const Duration(seconds: 6), _refreshRunning);
+              },
         onLongPress: () async {
           final ok = await showDialog<bool>(
             context: context,
@@ -249,7 +302,18 @@ class _PinnedGamesSectionState extends State<PinnedGamesSection> {
                 ],
               ),
             ),
-            Icon(Icons.play_circle_fill_rounded, color: accent, size: 26),
+            if (isRunning)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                decoration: BoxDecoration(
+                  color: AppColors.success.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Text('En cours',
+                    style: TextStyle(color: AppColors.success, fontSize: 10.5, fontWeight: FontWeight.w700)),
+              )
+            else
+              Icon(Icons.play_circle_fill_rounded, color: accent, size: 26),
           ]),
         ),
       ),

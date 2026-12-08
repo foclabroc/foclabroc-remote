@@ -12,6 +12,25 @@ import 'game_detail_screen.dart';
 import '../theme/app_theme.dart';
 import '../utils/cheevos.dart';
 
+const _libraryScript = r'''
+import json, gzip, base64, time, urllib.request, urllib.parse
+def get(p):
+    with urllib.request.urlopen('http://127.0.0.1:1234' + p, timeout=30) as r:
+        return json.loads(r.read().decode('utf-8', 'replace'))
+systems = get('/systems')
+games = {}
+for s in systems:
+    if s.get('visible') != 'true':
+        continue
+    try:
+        games[s['name']] = get('/systems/%s/games' % urllib.parse.quote(s['name']))
+    except Exception:
+        games[s['name']] = None
+    time.sleep(0.03)
+data = json.dumps({'systems': systems, 'games': games}).encode('utf-8')
+print('FOC_LIB_B64' + base64.b64encode(gzip.compress(data)).decode('ascii'))
+''';
+
 class GamesScreen extends StatefulWidget {
   const GamesScreen({super.key});
 
@@ -33,6 +52,14 @@ class _GamesScreenState extends State<GamesScreen> {
   final Set<String> _collectionSystems = {};
   bool _loadingAllGames = false;
   bool _loadingRandom = false;
+  // Offline library: copy (systems, games, logos) kept on the phone,
+  // refreshed on every (re)connection to Batocera and shown read-only when
+  // the app is not connected.
+  Future<void>? _libraryRefresh;
+  DateTime? _snapshotDate;
+  DateTime? _lastRefresh;
+  bool _loadingSnapshot = false;
+  bool _wasConnected = false;
 
   @override
   void initState() {
@@ -40,13 +67,29 @@ class _GamesScreenState extends State<GamesScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final state = context.read<AppState>();
       state.addListener(_onConnectionChange);
-      if (state.isConnected && _systems.isEmpty) _loadSystems();
+      _wasConnected = state.isConnected;
+      if (state.isConnected) {
+        if (_systems.isEmpty) _loadSystems();
+      } else {
+        _loadSnapshot();
+      }
     });
   }
 
   void _onConnectionChange() {
-    final state = context.read<AppState>();
-    if (state.isConnected && _systems.isEmpty && !_loadingSystems) _loadSystems();
+    if (!mounted) return;
+    final connected = context.read<AppState>().isConnected;
+    if (connected == _wasConnected) return;
+    _wasConnected = connected;
+    if (connected) {
+      // (Re)connection: back to live data + offline copy refreshed
+      final recent = _lastRefresh != null &&
+          DateTime.now().difference(_lastRefresh!) < const Duration(minutes: 1);
+      if (!_loadingSystems && !(recent && _systems.isNotEmpty)) _loadSystems();
+    } else {
+      if (_systems.isEmpty || _allGames.isEmpty) _loadSnapshot();
+      setState(() {});
+    }
   }
 
   @override
@@ -142,6 +185,15 @@ class _GamesScreenState extends State<GamesScreen> {
       final key = md5.convert(utf8.encode(path)).toString();
       final cacheFile = File('${cacheFolder.path}/$key');
       final mtimeFile = File('${cacheFolder.path}/$key.mtime');
+      // Offline: serve the cache as is (without checking or deleting it)
+      if (!mounted) return null;
+      if (!context.read<AppState>().isConnected) {
+        if (await cacheFile.exists() && await cacheFile.length() > 100) {
+          final cached = await cacheFile.readAsBytes();
+          if (_isValidImage(cached)) return cached;
+        }
+        return null;
+      }
 
       // Check cache: size OK AND (if validateMtime) remote mtime == stored mtime
       if (await cacheFile.exists()) {
@@ -222,16 +274,11 @@ class _GamesScreenState extends State<GamesScreen> {
   Future<void> _loadSystems() async {
     setState(() => _loadingSystems = true);
     try {
-      // Clear in-memory game cache to force fresh fetch.
-      // ES serves from its memory; to pick up gamelist.xml changes, the
-      // pending scraps dialog at startup triggers reloadgames when relevant,
-      // without interrupting the user.
-      _allGames = [];
       final raw = await _execDirect('curl -s http://127.0.0.1:1234/systems');
       final list = jsonDecode(raw) as List;
 final systems = list
           .map((s) => s as Map<String, dynamic>)
-          .where((s) => s['visible'] == 'true' && s['name'] != 'all' && s['name'] != 'recordings' && s['name'] != 'imageviewer' && s['name'] != 'favorites' && s['name'] != 'recent' && s['name'] != 'flatpak' && s['name'] != 'odcommander')
+          .where(_keepSystem)
           .toList();
       systems.sort((a, b) => (a['fullname'] ?? '').toString()
           .compareTo((b['fullname'] ?? '').toString()));
@@ -246,32 +293,11 @@ final systems = list
           ..addAll(collections);
         _loadingSystems = false;
       });
+      _refreshLibrary();
       await _loadLogos(systems);
-      _loadGameCounts(systems);
+      _saveSnapshotLogos();
     } catch (_) {
       setState(() => _loadingSystems = false);
-    }
-  }
-
-  Future<void> _loadGameCounts(List<Map<String, dynamic>> systems) async {
-    // Si les jeux sont déjà en cache, on compte directement sans SSH
-    if (_allGames.isNotEmpty) {
-      _computeCountsFromCache();
-      return;
-    }
-    // Sinon on charge depuis l'API système par système
-    for (final sys in systems) {
-      if (!mounted) break;
-      try {
-        final sysName = sys['name'].toString();
-        final raw = await _execDirect(
-          "curl -s http://127.0.0.1:1234/systems/$sysName/games | python3 -c \"import json,sys; d=json.load(sys.stdin); print(len([g for g in d if g.get('hidden') != 'true']))\""
-        );
-        final count = int.tryParse(raw.trim());
-        if (count != null && mounted) {
-          setState(() => _gameCounts[sys['name'].toString()] = count);
-        }
-      } catch (_) {}
     }
   }
 
@@ -320,29 +346,73 @@ final systems = list
     return File('${dir.path}/batocera_all_games_cache.json');
   }
 
-  Future<void> _loadAllGames() async {
-    if (_loadingAllGames || _allGames.isNotEmpty) return;
-    setState(() => _loadingAllGames = true);
+  // ─── Offline library ──────────────────────────────────────────────────────
 
-    // Essaie de charger depuis le cache d'abord
+  static const _hiddenSystems = {
+    'all', 'recordings', 'imageviewer', 'favorites', 'recent', 'flatpak', 'odcommander',
+  };
+
+  static bool _keepSystem(Map<String, dynamic> s) =>
+      s['visible'] == 'true' && !_hiddenSystems.contains(s['name']);
+
+  Future<Directory> _snapshotDir() async {
+    final base = await getApplicationSupportDirectory();
+    final dir = Directory('${base.path}/library_offline');
+    if (!await dir.exists()) await dir.create(recursive: true);
+    return dir;
+  }
+
+  String _logoKey(String sys) => md5.convert(utf8.encode(sys)).toString();
+
+  Future<void> _loadAllGames() async {
+    if (_allGames.isNotEmpty) return;
+    if (context.read<AppState>().isConnected) {
+      await _refreshLibrary();
+    } else {
+      await _loadSnapshot();
+    }
+  }
+
+  Future<void> _refreshLibrary() =>
+      _libraryRefresh ??= _doRefreshLibrary().whenComplete(() => _libraryRefresh = null);
+
+  /// All games of all systems in ONE command (Python script on Batocera,
+  /// gzip + base64 output).
+  Future<List<Map<String, dynamic>>?> _fetchLibrary() async {
     try {
-      final cacheFile = await _getCacheFile();
-      if (await cacheFile.exists()) {
-        final cached = jsonDecode(await cacheFile.readAsString()) as List;
-        if (cached.isNotEmpty) {
-          final games = cached.map((g) => g as Map<String, dynamic>).toList();
-          if (mounted) {
-            setState(() { _allGames = games; _loadingAllGames = false; });
-            _computeCountsFromCache();
-          }
-          return;
+      final b64 = base64Encode(utf8.encode(_libraryScript));
+      final out = await _execDirect("echo '$b64' | base64 -d | python3 -");
+      final i = out.indexOf('FOC_LIB_B64');
+      if (i < 0) return null;
+      final raw = gzip.decode(base64Decode(out.substring(i + 'FOC_LIB_B64'.length).trim()));
+      final data = jsonDecode(utf8.decode(raw, allowMalformed: true)) as Map<String, dynamic>;
+      final systems = (data['systems'] as List)
+          .map((s) => Map<String, dynamic>.from(s as Map))
+          .where(_keepSystem)
+          .toList();
+      final games = data['games'] as Map<String, dynamic>;
+      final all = <Map<String, dynamic>>[];
+      for (final s in systems) {
+        final list = games[s['name']];
+        if (list is! List) continue;
+        for (final g in list) {
+          final m = Map<String, dynamic>.from(g as Map);
+          if (m['hidden'] == 'true') continue;
+          m['_systemName'] = s['name'];
+          m['_systemFullname'] = s['fullname'] ?? s['name'];
+          all.add(m);
         }
       }
-    } catch (_) {}
+      return all;
+    } catch (_) {
+      return null;
+    }
+  }
 
-    // Pas de cache — charge depuis l'API
+  /// Fallback: one ES API call per system.
+  Future<List<Map<String, dynamic>>> _fetchGamesPerSystem() async {
     final all = <Map<String, dynamic>>[];
-    for (final sys in _systems) {
+    for (final sys in List<Map<String, dynamic>>.from(_systems)) {
       if (!mounted) break;
       try {
         final raw = await _execDirect('curl -s http://127.0.0.1:1234/systems/${sys['name']}/games');
@@ -355,18 +425,116 @@ final systems = list
       } catch (_) {}
       await Future.delayed(const Duration(milliseconds: 100));
     }
-    all.sort((a, b) => (a['name'] ?? '').toString().compareTo((b['name'] ?? '').toString()));
+    return all;
+  }
 
-    // Sauvegarde le cache
-    try {
-      final cacheFile = await _getCacheFile();
-      await cacheFile.writeAsString(jsonEncode(all));
-    } catch (_) {}
-
-    if (mounted) {
-      setState(() { _allGames = all; _loadingAllGames = false; });
-      _computeCountsFromCache();
+  Future<void> _doRefreshLibrary() async {
+    if (_allGames.isEmpty && mounted) setState(() => _loadingAllGames = true);
+    final all = await _fetchLibrary() ?? await _fetchGamesPerSystem();
+    if (!mounted) return;
+    if (all.isEmpty) {
+      // Failure: keep the previous copy
+      setState(() => _loadingAllGames = false);
+      return;
     }
+    all.sort((a, b) => (a['name'] ?? '').toString().compareTo((b['name'] ?? '').toString()));
+    setState(() {
+      _allGames = all;
+      _loadingAllGames = false;
+    });
+    _computeCountsFromCache();
+    _lastRefresh = DateTime.now();
+    await _saveSnapshot();
+  }
+
+  Future<void> _saveSnapshot() async {
+    if (_systems.isEmpty || _allGames.isEmpty) return;
+    try {
+      final dir = await _snapshotDir();
+      final now = DateTime.now();
+      final tmp = File('${dir.path}/library.json.tmp');
+      await tmp.writeAsString(jsonEncode({
+        'version': 1,
+        'date': now.toIso8601String(),
+        'systems': _systems,
+        'games': _allGames,
+      }));
+      await tmp.rename('${dir.path}/library.json');
+      _snapshotDate = now;
+    } catch (_) {}
+  }
+
+  Future<void> _saveSnapshotLogos() async {
+    try {
+      final dir = Directory('${(await _snapshotDir()).path}/logos');
+      if (!await dir.exists()) await dir.create(recursive: true);
+      for (final e in Map<String, Uint8List>.from(_logoCache).entries) {
+        await File('${dir.path}/${_logoKey(e.key)}').writeAsBytes(e.value);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _loadSnapshot() async {
+    if (_loadingSnapshot) return;
+    _loadingSnapshot = true;
+    try {
+      final dir = await _snapshotDir();
+      final f = File('${dir.path}/library.json');
+      if (!await f.exists()) return;
+      final data = jsonDecode(await f.readAsString()) as Map<String, dynamic>;
+      final systems = (data['systems'] as List).map((s) => Map<String, dynamic>.from(s as Map)).toList();
+      final games = (data['games'] as List).map((g) => Map<String, dynamic>.from(g as Map)).toList();
+      final logos = <String, Uint8List>{};
+      for (final s in systems) {
+        final name = s['name'].toString();
+        final lf = File('${dir.path}/logos/${_logoKey(name)}');
+        if (await lf.exists()) logos[name] = await lf.readAsBytes();
+      }
+      if (!mounted) return;
+      // Connection came back meanwhile: live data wins
+      if (context.read<AppState>().isConnected && _systems.isNotEmpty) return;
+      setState(() {
+        _systems = systems;
+        _collectionSystems
+          ..clear()
+          ..addAll(systems
+              .where((s) => s['collection'] == 'true' || s['collection'] == true)
+              .map((s) => s['name'].toString()));
+        _allGames = games;
+        for (final e in logos.entries) {
+          _logoCache.putIfAbsent(e.key, () => e.value);
+        }
+        _snapshotDate = DateTime.tryParse(data['date']?.toString() ?? '');
+      });
+      _computeCountsFromCache();
+    } catch (_) {
+    } finally {
+      _loadingSnapshot = false;
+    }
+  }
+
+  Widget _offlineBanner() {
+    final d = _snapshotDate;
+    String two(int v) => v.toString().padLeft(2, '0');
+    final when = d == null ? '' : ' (${two(d.day)}/${two(d.month)} ${two(d.hour)}:${two(d.minute)})';
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppColors.warning.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.warning.withValues(alpha: 0.3)),
+      ),
+      child: Row(children: [
+        const Icon(Icons.cloud_off_rounded, color: AppColors.warning, size: 16),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text('Offline: library copy$when, read-only',
+              style: const TextStyle(color: AppColors.warning, fontSize: 11.5)),
+        ),
+      ]),
+    );
   }
 
   Future<void> _pickRandom() async {
@@ -462,7 +630,7 @@ final systems = list
                       child: Text('Library', style: Theme.of(context).textTheme.headlineMedium),
                     ),
                   ),
-                  if (state.isConnected)
+                  if (state.isConnected || _systems.isNotEmpty)
                     _loadingRandom
                         ? const SizedBox(
                             width: 18, height: 18,
@@ -538,12 +706,20 @@ final systems = list
               ),
             ),
             const SizedBox(height: 8),
+            if (!state.isConnected && _systems.isNotEmpty) _offlineBanner(),
             Expanded(
-              child: !state.isConnected
+              child: !state.isConnected && _systems.isEmpty
                   ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
                       Icon(Icons.wifi_off_rounded, size: 48, color: Colors.white.withValues(alpha: 0.1)),
                       const SizedBox(height: 12),
                       Text('Not connected', style: Theme.of(context).textTheme.bodyMedium),
+                      const SizedBox(height: 6),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 32),
+                        child: Text('Connect to Batocera once: the library will stay available offline.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: Colors.white38, fontSize: 12)),
+                      ),
                     ]))
                   : _globalSearch.isNotEmpty
                       ? _buildGlobalResults(accent)
@@ -615,6 +791,7 @@ final systems = list
       ]));
     }
     final q = _globalSearch.toLowerCase();
+    final online = context.read<AppState>().isConnected;
     final results = _uniqueGames.where((g) =>
         (g['name'] ?? '').toString().toLowerCase().contains(q)).toList();
     if (results.isEmpty) {
@@ -657,7 +834,7 @@ final systems = list
                   ]),
                 ])),
                 GestureDetector(
-                  onTap: () async {
+                  onTap: !online ? null : () async {
                     final running = await _execDirect('curl -s http://127.0.0.1:1234/runningGame');
                     if (running.isNotEmpty && !running.contains('"msg"')) {
                       if (mounted) {
@@ -680,8 +857,8 @@ final systems = list
                   behavior: HitTestBehavior.opaque,
                   child: Container(
                     width: 32, height: 32,
-                    decoration: BoxDecoration(color: accent.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(8)),
-                    child: Icon(Icons.play_arrow_rounded, color: accent, size: 18),
+                    decoration: BoxDecoration(color: (online ? accent : Colors.white24).withValues(alpha: 0.15), borderRadius: BorderRadius.circular(8)),
+                    child: Icon(Icons.play_arrow_rounded, color: online ? accent : Colors.white24, size: 18),
                   ),
                 ),
               ]),
@@ -866,6 +1043,16 @@ class _GamesListScreenState extends State<_GamesListScreen> {
 
   Future<void> _loadGames() async {
     setState(() => _loading = true);
+    // Offline: games from the copy kept on the phone
+    if (!context.read<AppState>().isConnected) {
+      final games = (widget.allGames ?? const <Map<String, dynamic>>[])
+          .where((g) => g['_systemName']?.toString() == widget.systemName)
+          .toList();
+      games.sort((a, b) => (a['name'] ?? '').toString()
+          .compareTo((b['name'] ?? '').toString()));
+      setState(() { _games = games; _loading = false; _mediaFlags = const {}; });
+      return;
+    }
     try {
       final raw = await widget.execDirect(
           'curl -s http://127.0.0.1:1234/systems/${widget.systemName}/games');
@@ -970,6 +1157,7 @@ class _GamesListScreenState extends State<_GamesListScreen> {
   @override
   Widget build(BuildContext context) {
     final accent = Theme.of(context).colorScheme.primary;
+    final online = context.watch<AppState>().isConnected;
     final games = _filtered;
 
     return Scaffold(
@@ -1107,16 +1295,16 @@ class _GamesListScreenState extends State<_GamesListScreen> {
                                       ],
                                     )),
                                     GestureDetector(
-                                      onTap: () => _launchGame(game['path'] ?? ''),
+                                      onTap: online ? () => _launchGame(game['path'] ?? '') : null,
                                       behavior: HitTestBehavior.opaque,
                                       child: Container(
                                         width: 32, height: 32,
                                         decoration: BoxDecoration(
-                                          color: accent.withValues(alpha: 0.15),
+                                          color: (online ? accent : Colors.white24).withValues(alpha: 0.15),
                                           borderRadius: BorderRadius.circular(8),
                                         ),
                                         child: Icon(Icons.play_arrow_rounded,
-                                            color: accent, size: 18),
+                                            color: online ? accent : Colors.white24, size: 18),
                                       ),
                                     ),
                                   ]),

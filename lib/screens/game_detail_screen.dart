@@ -70,6 +70,8 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
     ));
   }
 
+  bool _mediaChecked = false;
+
   @override
   void initState() {
     super.initState();
@@ -86,6 +88,8 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
   /// - chemin filesystem (/usr/ ou /userdata/) → `test -f`
   /// - route API (/systems/...) → `curl -sI` + test taille Content-Length > 0
   Future<void> _checkMediaAvailability() async {
+    if (!context.read<AppState>().isConnected) return;
+    _mediaChecked = true;
     final game = widget.game;
     final res = await checkMediaAvailable(context.read<AppState>().ssh, {
       'map': game['map']?.toString(),
@@ -922,6 +926,14 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
     // positif cliquable pendant le chargement).
     final hasManual = _manualAvailable ?? false;
     final hasMap = _mapAvailable ?? false;
+    final online = context.watch<AppState>().isConnected;
+    final raOn = hasRA && online;
+    if (online && !_mediaChecked) {
+      _mediaChecked = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _checkMediaAvailability();
+      });
+    }
 
     return Scaffold(
       backgroundColor: AppColors.bg,
@@ -939,14 +951,14 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
               tooltip: 'Jeu aléatoire',
             ),
           PinGameButton(game: game),
-          if (hasRA)
+          if (raOn)
             IconButton(
               icon: const Icon(Icons.emoji_events_rounded, color: AppColors.warning, size: 20),
               onPressed: _openAchievements,
             ),
           IconButton(
             icon: const Icon(Icons.refresh_rounded, color: Colors.white54, size: 20),
-            onPressed: _refreshImages,
+            onPressed: online ? _refreshImages : null,
             tooltip: 'Actualiser les médias',
           ),
         ],
@@ -1092,11 +1104,22 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                   const SizedBox(height: 16),
 
                   // Boutons
+                  if (!online) ...[
+                    const Row(children: [
+                      Icon(Icons.cloud_off_rounded, color: AppColors.warning, size: 15),
+                      SizedBox(width: 6),
+                      Expanded(
+                        child: Text('Hors ligne : lecture seule (lancement et modifications indisponibles)',
+                            style: TextStyle(color: AppColors.warning, fontSize: 11.5)),
+                      ),
+                    ]),
+                    const SizedBox(height: 10),
+                  ],
                   Row(children: [
                     Expanded(
                       flex: 2,
                       child: ElevatedButton.icon(
-                        onPressed: () async {
+                        onPressed: !online ? null : () async {
                           final state = context.read<AppState>();
                           final gamePath = game['path']?.toString() ?? '';
                           try {
@@ -1200,16 +1223,16 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton.icon(
-                      onPressed: hasRA
+                      onPressed: raOn
                           ? _openAchievements
                           : () => _showUnavailable('Succès'),
                       icon: Icon(Icons.emoji_events_rounded, size: 18,
-                          color: hasRA ? AppColors.warning : Colors.white24),
+                          color: raOn ? AppColors.warning : Colors.white24),
                       label: Text('Succès RetroAchievements',
-                          style: TextStyle(color: hasRA ? AppColors.warning : Colors.white24)),
+                          style: TextStyle(color: raOn ? AppColors.warning : Colors.white24)),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: hasRA ? AppColors.warning : Colors.white24,
-                        side: BorderSide(color: hasRA ? AppColors.warning : Colors.white12),
+                        foregroundColor: raOn ? AppColors.warning : Colors.white24,
+                        side: BorderSide(color: raOn ? AppColors.warning : Colors.white12),
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
@@ -1221,13 +1244,13 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton.icon(
-                      onPressed: _editMetadata,
-                      icon: const Icon(Icons.edit_note_rounded, size: 18, color: AppColors.accent),
-                      label: const Text('Éditer métadonnées',
-                          style: TextStyle(color: AppColors.accent)),
+                      onPressed: online ? _editMetadata : null,
+                      icon: Icon(Icons.edit_note_rounded, size: 18, color: online ? AppColors.accent : Colors.white24),
+                      label: Text('Éditer métadonnées',
+                          style: TextStyle(color: online ? AppColors.accent : Colors.white24)),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.accent,
-                        side: const BorderSide(color: AppColors.accent),
+                        foregroundColor: online ? AppColors.accent : Colors.white24,
+                        side: BorderSide(color: online ? AppColors.accent : Colors.white12),
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
@@ -1239,13 +1262,13 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton.icon(
-                      onPressed: _editMedia,
-                      icon: const Icon(Icons.image_rounded, size: 18, color: AppColors.accent),
-                      label: const Text('Éditer médias',
-                          style: TextStyle(color: AppColors.accent)),
+                      onPressed: online ? _editMedia : null,
+                      icon: Icon(Icons.image_rounded, size: 18, color: online ? AppColors.accent : Colors.white24),
+                      label: Text('Éditer médias',
+                          style: TextStyle(color: online ? AppColors.accent : Colors.white24)),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.accent,
-                        side: const BorderSide(color: AppColors.accent),
+                        foregroundColor: online ? AppColors.accent : Colors.white24,
+                        side: BorderSide(color: online ? AppColors.accent : Colors.white12),
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
