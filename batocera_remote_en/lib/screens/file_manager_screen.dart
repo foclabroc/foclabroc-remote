@@ -13,6 +13,7 @@ import '../widgets/back_handler.dart';
 import '../widgets/in_app_file_picker.dart';
 import '../theme/app_theme.dart';
 import '../widgets/ui_kit.dart';
+import '../services/media_server.dart';
 
 /// Thrown from a transfer's (download or upload) `onProgress` callback to
 /// interrupt it immediately (as soon as the next packet arrives) when the
@@ -1303,19 +1304,26 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
         context: context,
         useRootNavigator: true,
         barrierDismissible: false,
-        builder: (_) => const Center(child: Card(
-          child: Padding(padding: EdgeInsets.all(28),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.movie_rounded, color: Colors.purpleAccent, size: 32),
-              SizedBox(height: 16),
-              CircularProgressIndicator(color: Colors.purpleAccent),
-              SizedBox(height: 12),
-              Text('Loading...', style: TextStyle(fontSize: 12, color: Colors.white70)),
-            ]),
-          ),
-        )),
+        builder: (_) => const SkeletonLoadingCard(label: 'Loading…'),
       );
       try {
+        // Temporary HTTP server: streaming playback, no download
+        final srv = MediaServer.instance;
+        if (srv.ready && MediaServer.servable(item.fullPath)) {
+          final controller = VideoPlayerController.networkUrl(srv.fileUrl(item.fullPath));
+          try {
+            await controller.initialize().timeout(const Duration(seconds: 20));
+            if (!mounted) { controller.dispose(); return; }
+            Navigator.of(context, rootNavigator: true).pop();
+            Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => _FmVideoPlayer(title: item.name, preloadedController: controller),
+            ));
+            return;
+          } catch (_) {
+            controller.dispose();
+            if (!mounted) return;
+          }
+        }
         await state.ssh.downloadFileToDisk(item.fullPath, localFile.path);
         if (!mounted) return;
 
@@ -2388,7 +2396,6 @@ class _FmPdfViewerState extends State<_FmPdfViewer> {
 
   @override
   Widget build(BuildContext context) {
-    final accent = Theme.of(context).colorScheme.primary;
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: AppBar(
@@ -2416,7 +2423,7 @@ class _FmPdfViewerState extends State<_FmPdfViewer> {
           onPageChanged: (p, t) => setState(() { _current = p ?? 0; _total = t ?? 0; }),
           onViewCreated: (c) => _ctrl = c,
         ),
-        if (!_ready) Center(child: CircularProgressIndicator(color: accent)),
+        if (!_ready) const Center(child: SkeletonDocument(width: 220)),
       ]),
     );
   }
@@ -2513,7 +2520,7 @@ class _FmVideoPlayerState extends State<_FmVideoPlayer> {
                 const SizedBox(height: 8),
               ]),
             )
-          : Center(child: CircularProgressIndicator(color: accent)),
+          : const Center(child: SkeletonVideo(width: 300)),
     );
   }
 }

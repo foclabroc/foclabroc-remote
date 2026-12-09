@@ -847,3 +847,81 @@ class SkeletonGrid extends StatelessWidget {
     );
   }
 }
+
+/// Aperçu fantôme d'une vidéo (cadre 16:9 avec bouton lecture).
+class SkeletonVideo extends StatelessWidget {
+  final double width;
+  const SkeletonVideo({super.key, this.width = 240});
+
+  @override
+  Widget build(BuildContext context) {
+    return Shimmer(
+      child: Container(
+        width: width,
+        height: width * 9 / 16,
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.06),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        alignment: Alignment.center,
+        child: Icon(Icons.play_circle_outline_rounded, size: width / 5, color: Colors.white.withValues(alpha: 0.16)),
+      ),
+    );
+  }
+}
+
+/// Aperçu fantôme d'un document (page avec lignes de texte).
+class SkeletonDocument extends StatelessWidget {
+  final double width;
+  const SkeletonDocument({super.key, this.width = 150});
+
+  @override
+  Widget build(BuildContext context) {
+    final lines = [1.0, 0.92, 0.97, 0.6, 0.0, 0.95, 0.88, 0.93, 0.7, 0.0, 0.9, 0.5];
+    return Shimmer(
+      child: Container(
+        width: width,
+        height: width * 1.38,
+        padding: EdgeInsets.all(width * 0.1),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.06),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SkeletonBox(width: width * 0.5, height: width * 0.07, radius: 3),
+          SizedBox(height: width * 0.08),
+          for (final l in lines)
+            Padding(
+              padding: EdgeInsets.only(bottom: width * 0.045),
+              child: l == 0
+                  ? SizedBox(height: width * 0.03)
+                  : SkeletonBox(width: width * 0.8 * l, height: width * 0.035, radius: 2),
+            ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Fenêtre de chargement d'un média : aperçu fantôme + libellé.
+class SkeletonLoadingCard extends StatelessWidget {
+  final bool document;
+  final String label;
+  const SkeletonLoadingCard({super.key, required this.label, this.document = false});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(22, 22, 22, 16),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            document ? const SkeletonDocument() : const SkeletonVideo(),
+            const SizedBox(height: 14),
+            Text(label, style: const TextStyle(fontSize: 12.5, color: Colors.white70)),
+          ]),
+        ),
+      ),
+    );
+  }
+}

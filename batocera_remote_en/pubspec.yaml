@@ -1,6 +1,6 @@
 name: batocera_remote
 description: Télécommande Android pour Batocera Linux
-version: 3.39.0+69
+version: 3.40.0+70
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -19,6 +19,7 @@ dependencies:
   crypto: ^3.0.3
   video_player: ^2.8.0
   wakelock_plus: ^1.1.4
+  flutter_foreground_task: ^10.0.0
   flutter_svg: ^2.0.0
   permission_handler: ^11.3.0
   sensors_plus: ^7.1.0

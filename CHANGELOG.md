@@ -4,6 +4,30 @@ Historique complet des versions depuis la création du projet.
 
 ---
 
+## v3.40.0+70 — Décembre 2026
+
+### ✨ Chargements « fantômes » plus visibles
+- Formes grises animées aussi sur les **tuiles des systèmes** (logo et nombre de jeux pendant leur chargement), sur le **total de « Tous les jeux »** et sur la **fiche d'un jeu** (logo, jaquette et screenshot en cours de chargement). Avant, elles n'apparaissaient que quand la liste entière était vide, donc presque jamais grâce à la copie gardée sur le téléphone
+- **Vidéos, manuels et plans** : pendant le téléchargement, un aperçu fantôme remplace le rond de chargement (cadre vidéo 16:9 avec bouton lecture, ou page de document avec lignes de texte), puis dans le lecteur vidéo et la visionneuse PDF tant qu'ils s'ouvrent. Fiche d'un jeu, Jeu en cours (manuel) et Fichiers
+
+### ⚡ Fluidité
+- **Défilement des systèmes saccadé** les premières secondes : les logos SVG sont maintenant convertis une seule fois en image (au lieu d'être redessinés à chaque apparition d'une tuile), les logos arrivent par lots (un rafraîchissement de la grille par lot au lieu d'un par logo), les logos PNG sont décodés à la taille d'affichage, et le petit rond animé « nombre de jeux » de chaque tuile est remplacé par une forme grise
+
+### ✨ Transferts rapides : serveur HTTP temporaire sur Batocera
+- Les **fichiers** ne passent plus par SSH (déchiffré en Dart, lent et qui pouvait figer l'appli) mais par un **petit serveur web temporaire** lancé par l'appli sur Batocera à la connexion : le réseau natif d'Android va à la vitesse du Wi-Fi. SSH reste utilisé pour les commandes et les envois vers Batocera
+- **Vidéos en streaming** : lecture quasi immédiate, sans téléchargement préalable, avec avance/recul (fiche d'un jeu, Fichiers)
+- **Images, manuels, plans, captures, téléchargements de Fichiers** : beaucoup plus rapides ; la vérification « image à jour ? » du cache est une simple requête au lieu d'une commande SSH
+- Sécurité : **lecture seule**, limité à `/userdata` et `/usr/share/emulationstation`, **jeton aléatoire** à chaque connexion, arrêt à la déconnexion (ou tout seul après 30 min sans requête). Les fichiers transitent en clair sur le réseau local (jaquettes, vidéos, manuels : aucun mot de passe)
+- Serveur injoignable (réseau invité, pare-feu…) → l'appli repasse automatiquement par SSH, comme avant
+
+### ✨ « Mettre en cache tous les médias » refait (Système → Application)
+- Passe par le serveur temporaire : Batocera **lit les images directement sur le disque** (via les gamelist, sans solliciter EmulationStation image par image) et envoie tout **d'un seul flux** ; réception dans un isolate (interface fluide, Annuler immédiat)
+- **Compressé (équilibré)** ou **Original**, avec le poids de chacun. La compression tourne en parallèle sur tous les cœurs de Batocera et les versions compressées sont **gardées sur Batocera** (`/userdata/system/.cache/foclabroc-remote/img`) : les fois suivantes, seules les nouvelles images sont recompressées
+- Continue en **arrière-plan** (service Android au premier plan avec notification de progression), reprend là où il s'était arrêté s'il est interrompu
+- Test sur 1 200 images : 1 s en original, 51 s en compressé sur 2 cœurs la première fois, 0,6 s ensuite (cache Batocera)
+
+---
+
 ## v3.39.0+69 — Décembre 2026
 
 ### 🐛 Correction

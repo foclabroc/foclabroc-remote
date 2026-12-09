@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:typed_data';
 import 'dart:convert';
 import 'package:dartssh2/dartssh2.dart';
+import 'media_server.dart';
 
 class SshService {
   SSHClient? _client;
@@ -14,14 +15,6 @@ class SshService {
   SSHClient? get client => _client;
   String get host => _host;
 
-  // Credentials of the current connection (to open a 2nd connection in an
-  // isolate, e.g. media caching without freezing the UI)
-  int _port = 22;
-  String _user = '';
-  String _pass = '';
-  ({String host, int port, String user, String pass}) get credentials =>
-      (host: _host, port: _port, user: _user, pass: _pass);
-
   Future<bool> connect({
     required String host,
     required int port,
@@ -30,9 +23,6 @@ class SshService {
   }) async {
     try {
       _host = host;
-      _port = port;
-      _user = username;
-      _pass = password;
       final socket = await SSHSocket.connect(host, port,
           timeout: const Duration(seconds: 5)); // réduit de 10s à 5s
       _client = SSHClient(
@@ -303,6 +293,11 @@ class SshService {
   // ─── Téléchargement SFTP ────────────────────────────────────────────────────
 
   Future<Uint8List> downloadFile(String remotePath) async {
+    // Temporary HTTP server available: much faster than SFTP
+    if (MediaServer.servable(remotePath) && MediaServer.instance.ready) {
+      final b = await MediaServer.instance.getBytes(MediaServer.instance.fileUrl(remotePath));
+      if (b != null) return b;
+    }
     if (_client == null || !_connected) {
       throw Exception('Not connected');
     }
@@ -338,6 +333,13 @@ class SshService {
   // closed (before: never closed → 1 channel leaked per file).
   Future<void> downloadFileToDisk(String remotePath, String localPath,
       {void Function(int bytes)? onProgress, SftpClient? sftp}) async {
+    // Temporary HTTP server available: much faster than SFTP
+    if (sftp == null && MediaServer.servable(remotePath) && MediaServer.instance.ready) {
+      final ok = await MediaServer.instance.downloadTo(
+          MediaServer.instance.fileUrl(remotePath), File(localPath),
+          onProgress: onProgress == null ? null : (got, _) => onProgress(got));
+      if (ok) return;
+    }
     if (_client == null || !_connected) throw Exception('Not connected');
     final ownsSftp = sftp == null;
     SftpClient? sftpClient;

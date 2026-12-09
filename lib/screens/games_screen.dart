@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
@@ -15,8 +16,9 @@ import '../utils/cheevos.dart';
 import '../widgets/ui_kit.dart';
 import '../utils/image_cache_dir.dart';
 import '../services/machine_store.dart';
-import '../services/media_precache.dart';
 import '../widgets/machine_picker.dart';
+import '../services/media_server.dart';
+import '../services/media_precache.dart';
 
 const _libraryScript = r'''
 import json, gzip, base64, time, urllib.request, urllib.parse
@@ -91,6 +93,12 @@ Widget _highlightName(String name, String q, TextStyle style) {
 Future<T?> _pushClean<T extends Object?>(BuildContext context, Route<T> route) {
   FocusManager.instance.primaryFocus?.unfocus();
   return Navigator.of(context).push(route);
+}
+
+/// Route d'une image de jeu (compressible), pas d'un manuel / vidéo / plan.
+bool _isImageRoute(String route) {
+  final last = route.split('/').last;
+  return const {'image', 'thumbnail', 'wheel', 'marquee', 'titleshot', 'fanart', 'boxback', 'cartridge', 'mix'}.contains(last);
 }
 
 const _kHiddenSystems = {
@@ -301,6 +309,12 @@ class _GamesScreenState extends State<GamesScreen> {
   /// Renvoie -1 si impossible à déterminer.
   Future<int> _remoteMTime(String path) async {
     try {
+      // Serveur HTTP temporaire : simple requête HEAD (sinon commande SSH)
+      if (MediaServer.instance.ready) {
+        final mt = await MediaServer.instance.lastModified(MediaServer.instance.urlFor(path));
+        if (mt > 0) return mt;
+      }
+      if (!mounted) return -1;
       final state = context.read<AppState>();
       // Chemin filesystem direct → stat
       if (path.startsWith('/usr/') || path.startsWith('/userdata/') || path.startsWith('/tmp/')) {
@@ -395,16 +409,20 @@ class _GamesScreenState extends State<GamesScreen> {
         // Chemin filesystem → SFTP direct
         result = await state.ssh.downloadFile(path);
       } else {
-        // Route API ES → curl
-        final url = 'http://127.0.0.1:1234$path';
-        // Médias compressés activés : Batocera envoie directement la version légère
-        squeezed = validateMtime && await MediaPrecache.compressEnabled();
-        final session = await state.ssh.client!.execute(squeezed
-            ? MediaPrecache.compressedFetchCommand(path)
-            : 'curl -s --max-time 8 "$url"');
-        final bytes = await session.stdout.fold<List<int>>([], (a, b) => a..addAll(b));
-        await session.done;
-        result = Uint8List.fromList(bytes);
+        // Route API ES → serveur HTTP temporaire (rapide), sinon curl via SSH.
+        // Médias compressés activés : Batocera envoie directement la version légère.
+        squeezed = validateMtime && _isImageRoute(path) && await MediaPrecache.compressEnabled();
+        final viaHttp = await MediaServer.instance.getBytes(MediaServer.instance.esUrl(path, compress: squeezed));
+        if (viaHttp != null) {
+          result = viaHttp;
+        } else {
+          squeezed = false;
+          final url = 'http://127.0.0.1:1234$path';
+          final session = await state.ssh.client!.execute('curl -s --max-time 8 "$url"');
+          final bytes = await session.stdout.fold<List<int>>([], (a, b) => a..addAll(b));
+          await session.done;
+          result = Uint8List.fromList(bytes);
+        }
       }
 
       if (result.length > 100) {
@@ -741,8 +759,8 @@ final systems = list
   }
 
   /// Efface du cache uniquement les logos des systèmes (pour reprendre ceux
-  /// du thème actuel). Les médias des jeux (« Mettre en cache tous les
-  /// médias ») restent : avant, tout le cache d'images était effacé.
+  /// du thème actuel). Les médias des jeux restent en cache : avant, tout
+  /// le cache d'images était effacé.
   Future<void> _clearLogoCache() async {
     try {
       final folder = await imageCacheDir();
@@ -765,49 +783,52 @@ final systems = list
     } catch (_) {}
   }
 
+  bool _logosLoading = false;
+
   Future<void> _loadLogos(List<Map<String, dynamic>> systems) async {
-    const batchSize = 5;
+    if (mounted) setState(() => _logosLoading = true);
+    try {
+    // Logos regroupés : un seul rafraîchissement par lot (avant : un par logo,
+    // soit des dizaines de reconstructions de la grille pendant le défilement)
+    const batchSize = 8;
     for (int i = 0; i < systems.length; i += batchSize) {
       if (!mounted) return;
       final batch = systems.skip(i).take(batchSize).toList();
+      final found = <String, Uint8List>{};
       await Future.wait(batch.map((sys) async {
         final sysName = sys['name']?.toString() ?? '';
         if (sysName.isEmpty) return;
-
         final sysNameL = sysName.toLowerCase();
 
-        // 1) Tente d'abord les chemins API ES (priorité au logo du thème actuel)
-        // Sans validation mtime : si l'API répond, on prend ; sinon fallback.
+        Future<bool> take(Uint8List? bytes) async {
+          if (bytes == null) return false;
+          found[sysName] = _isSvgBytes(bytes) ? (await _rasterizeSvg(bytes) ?? bytes) : bytes;
+          return true;
+        }
+
         final apiPaths = <String>[
           if ((sys['logo']?.toString() ?? '').isNotEmpty) sys['logo'].toString(),
           '/systems/$sysName/logo',
         ];
         for (final logoPath in apiPaths) {
-          final bytes = await _fetchImageNoMtime(logoPath);
-          if (mounted && bytes != null) {
-            setState(() => _logoCache[sysName] = bytes);
-            return;
-          }
+          if (await take(await _fetchImageNoMtime(logoPath))) return;
         }
-
-        // 2) Si l'API n'a rien donné ET qu'on a déjà un cache mémoire → on garde l'ancien
         if (_logoCache.containsKey(sysName)) return;
-
-        // 3) Sinon fallback sur les fichiers du thème par défaut (es-theme-carbon)
         final fsPaths = <String>[
           '/usr/share/emulationstation/themes/es-theme-carbon/art/logos/$sysNameL.svg',
           '/usr/share/emulationstation/themes/es-theme-carbon/art/logos/$sysNameL.png',
         ];
         for (final logoPath in fsPaths) {
-          final bytes = await _fetchImageNoMtime(logoPath);
-          if (mounted && bytes != null) {
-            setState(() => _logoCache[sysName] = bytes);
-            break;
-          }
+          if (await take(await _fetchImageNoMtime(logoPath))) break;
         }
       }));
+      if (mounted && found.isNotEmpty) setState(() => _logoCache.addAll(found));
+    }
+    } finally {
+      if (mounted) setState(() => _logosLoading = false);
     }
   }
+
 
   @override
   Widget build(BuildContext context) {
@@ -959,6 +980,7 @@ final systems = list
                                         logo: _logoCache[sysName],
                                         accent: accent,
                                         gameCount: _gameCounts[sysName],
+                                        logoLoading: _logosLoading,
                                         onTap: () => _pushClean(context, MaterialPageRoute(
                                           builder: (_) => _GamesListScreen(
                                             systemName: sysName,
@@ -1028,7 +1050,7 @@ final systems = list
                 ]),
               ),
               if (!ready)
-                const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.textMuted))
+                const Shimmer(child: SkeletonBox(width: 76, height: 30, radius: 8))
               else
                 Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
                   Text('$_uniqueTotal',
@@ -1157,6 +1179,35 @@ final systems = list
 
 bool _isSvgBytes(Uint8List bytes) => bytes.isNotEmpty && bytes[0] == 0x3C;
 
+/// Logo SVG → image PNG (une seule fois, au chargement). Dessiner le SVG à
+/// chaque apparition d'une tuile faisait saccader le défilement des systèmes.
+Future<Uint8List?> _rasterizeSvg(Uint8List svg, {double maxW = 360, double maxH = 130}) async {
+  try {
+    final info = await vg.loadPicture(SvgBytesLoader(svg), null);
+    final src = info.size;
+    if (src.width <= 0 || src.height <= 0) {
+      info.picture.dispose();
+      return null;
+    }
+    final k = min(maxW / src.width, maxH / src.height);
+    final w = max(1, (src.width * k).round());
+    final h = max(1, (src.height * k).round());
+    final rec = ui.PictureRecorder();
+    ui.Canvas(rec)
+      ..scale(k)
+      ..drawPicture(info.picture);
+    final pic = rec.endRecording();
+    final img = await pic.toImage(w, h);
+    final data = await img.toByteData(format: ui.ImageByteFormat.png);
+    img.dispose();
+    pic.dispose();
+    info.picture.dispose();
+    return data?.buffer.asUint8List();
+  } catch (_) {
+    return null;
+  }
+}
+
 // ─── System Card ──────────────────────────────────────────────────────────────
 
 class _SystemCard extends StatelessWidget {
@@ -1165,6 +1216,7 @@ class _SystemCard extends StatelessWidget {
   final VoidCallback onTap;
   final Color accent;
   final int? gameCount;
+  final bool logoLoading;
 
   const _SystemCard({
     super.key,
@@ -1173,6 +1225,7 @@ class _SystemCard extends StatelessWidget {
     required this.onTap,
     required this.accent,
     this.gameCount,
+    this.logoLoading = false,
   });
 
   @override
@@ -1203,8 +1256,12 @@ class _SystemCard extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(10, 10, 10, 6),
                 child: Center(
                   child: logo != null
-                      ? (_isSvgBytes(logo!) ? SizedBox(width: 100, height: 36, child: ClipRect(child: SvgPicture.memory(logo!, fit: BoxFit.contain, allowDrawingOutsideViewBox: false))) : Image.memory(logo!, fit: BoxFit.contain))
-                      : Text(
+                      ? (_isSvgBytes(logo!)
+                          ? SizedBox(width: 100, height: 36, child: ClipRect(child: SvgPicture.memory(logo!, fit: BoxFit.contain, allowDrawingOutsideViewBox: false)))
+                          : Image.memory(logo!, fit: BoxFit.contain, cacheWidth: 360, gaplessPlayback: true, filterQuality: FilterQuality.medium))
+                      : logoLoading
+                          ? const Shimmer(child: SkeletonBox(width: 84, height: 30, radius: 8))
+                          : Text(
                           name.toString().toUpperCase(),
                           style: const TextStyle(color: AppColors.text, fontSize: 11,
                               fontWeight: FontWeight.w800, letterSpacing: 0.5),
@@ -1221,7 +1278,7 @@ class _SystemCard extends StatelessWidget {
               color: Colors.black.withValues(alpha: 0.35),
               alignment: Alignment.center,
               child: gameCount == null
-                  ? const SizedBox(width: 10, height: 10, child: CircularProgressIndicator(strokeWidth: 1.5, color: AppColors.textMuted))
+                  ? const Shimmer(child: SkeletonBox(width: 46, height: 10, radius: 5))
                   : Text.rich(
                       TextSpan(children: [
                         TextSpan(text: '$gameCount ',

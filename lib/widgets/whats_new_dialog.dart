@@ -10,7 +10,7 @@ class WhatsNewDialog extends StatefulWidget {
   const WhatsNewDialog({super.key});
 
   /// Change à chaque nouvelle liste de nouveautés.
-  static const version = '3.36';
+  static const version = '3.40';
   static const _prefKey = 'whats_new_hidden_version';
 
   /// Affiche le message si l'utilisateur ne l'a pas masqué pour cette version.
@@ -37,8 +37,10 @@ class _WhatsNewDialogState extends State<WhatsNewDialog> {
   bool _hide = false;
 
   static const _items = <(IconData, Color, String, String)>[
-    (Icons.compress_rounded, AppColors.success, 'Médias compressés',
-        'Système → Mettre en cache tous les médias : version compressée (environ 4 à 5 fois plus légère) ou originale, au choix.'),
+    (Icons.bolt_rounded, AppColors.warning, 'Transferts rapides',
+        'Images, manuels et fichiers bien plus rapides ; vidéos en streaming, sans attendre le téléchargement.'),
+    (Icons.download_for_offline_rounded, UiColors.info, 'Mise en cache des médias',
+        'Système → Mettre en cache tous les médias : refait, bien plus rapide, compressé ou original, continue en arrière-plan.'),
     (Icons.keyboard_rounded, AppColors.accent, 'Recherche pendant la frappe',
         'Les résultats s\'affichent enfin pendant que le clavier est ouvert.'),
     (Icons.search_rounded, AppColors.success, 'Recherche instantanée',

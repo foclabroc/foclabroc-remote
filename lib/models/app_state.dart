@@ -6,6 +6,7 @@ import '../services/pending_scrap_service.dart';
 import '../services/metadata_service.dart';
 import '../services/media_service.dart';
 import '../services/machine_store.dart';
+import '../services/media_server.dart';
 
 enum ConnectionStatus { disconnected, connecting, connected, error }
 
@@ -213,6 +214,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   /// Identifie la Batocera connectée : ses données (cache, bibliothèque,
   /// historique…) sont rangées à part de celles des autres machines.
   Future<void> _registerMachine() async {
+    MediaServer.instance.start(_ssh);
     try {
       final id = await MachineStore.resolveId(_ssh);
       if (id == null) return;
@@ -351,6 +353,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> disconnect() async {
     _userDisconnected = true;
+    await MediaServer.instance.stop();
     await _ssh.disconnect();
     _status = ConnectionStatus.disconnected;
     _roms = [];

@@ -14,6 +14,7 @@ import '../utils/cheevos.dart';
 import '../utils/media_check.dart';
 import '../widgets/running_extras.dart';
 import 'game_detail_screen.dart';
+import '../services/media_server.dart';
 
 class RunningGameScreen extends StatefulWidget {
   /// Onglet visible ? Sans ça, les mesures tournaient en continu (jusqu'à une
@@ -193,6 +194,12 @@ class _RunningGameScreenState extends State<RunningGameScreen> {
   Future<Uint8List?> _fetchImageDirect(String path) async {
     try {
       if (path.isEmpty || path == 'null') return null;
+      // Serveur HTTP temporaire (rapide), sinon curl + SFTP
+      if (!path.startsWith('http') && MediaServer.instance.ready) {
+        final b = await MediaServer.instance.getBytes(MediaServer.instance.urlFor(path));
+        if (b != null && b.length > 100) return b;
+      }
+      if (!mounted) return null;
       final state = context.read<AppState>();
       final url = path.startsWith('http') ? path : 'http://127.0.0.1:1234$path';
       final tmp = '/tmp/img_${DateTime.now().millisecondsSinceEpoch}';
@@ -342,21 +349,7 @@ class _RunningGameScreenState extends State<RunningGameScreen> {
       context: context,
       useRootNavigator: true,
       barrierDismissible: false,
-      builder: (_) => const Center(
-        child: Card(
-          child: Padding(
-            padding: EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                CircularProgressIndicator(),
-                SizedBox(height: 16),
-                Text('Chargement du manuel...'),
-              ],
-            ),
-          ),
-        ),
-      ),
+      builder: (_) => const SkeletonLoadingCard(label: 'Chargement du manuel...', document: true),
     );
 
     try {
@@ -1370,7 +1363,6 @@ class _PdfViewerScreenState extends State<_PdfViewerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final accent = Theme.of(context).colorScheme.primary;
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: AppBar(
@@ -1419,7 +1411,7 @@ class _PdfViewerScreenState extends State<_PdfViewerScreen> {
             ),
           ),
           if (!_isReady)
-            Center(child: CircularProgressIndicator(color: accent)),
+            const Center(child: SkeletonDocument(width: 220)),
         ],
       ),
     );

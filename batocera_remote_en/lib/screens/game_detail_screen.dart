@@ -21,6 +21,7 @@ import '../widgets/running_extras.dart';
 import '../widgets/quick_access.dart';
 import '../utils/image_cache_dir.dart';
 import '../widgets/ui_kit.dart';
+import '../services/media_server.dart';
 
 class GameDetailScreen extends StatefulWidget {
   final Map<String, dynamic> game;
@@ -752,18 +753,39 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
       context: context,
       useRootNavigator: true,
       barrierDismissible: false,
-      builder: (_) => const Center(child: Card(
-        child: Padding(padding: EdgeInsets.all(28),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.movie_rounded, color: Colors.purpleAccent, size: 32),
-            SizedBox(height: 16),
-            CircularProgressIndicator(color: Colors.purpleAccent),
-            SizedBox(height: 12),
-            Text('Loading...', style: TextStyle(fontSize: 12, color: Colors.white70)),
-          ]),
-        ),
-      )),
+      builder: (_) => const SkeletonLoadingCard(label: 'Loading…'),
     );
+
+    // Temporary HTTP server: streaming playback, no prior download
+    // (seeking works when the file is read from disk)
+    final srv = MediaServer.instance;
+    if (srv.ready) {
+      VideoPlayerController? controller;
+      try {
+        final rom = widget.game['path']?.toString() ?? '';
+        final gm = rom.isEmpty ? null : srv.gameMediaUrl(rom, 'video');
+        final url = (gm != null && await srv.exists(gm)) ? gm : srv.esUrl(path);
+        controller = VideoPlayerController.networkUrl(url);
+        await controller.initialize().timeout(const Duration(seconds: 20));
+        if (!mounted) {
+          controller.dispose();
+          return;
+        }
+        Navigator.of(context, rootNavigator: true).pop();
+        Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(
+          builder: (_) => _VideoPlayerScreen(
+            filePath: '',
+            title: widget.game['name']?.toString() ?? '',
+            preloadedController: controller,
+          ),
+        ));
+        return;
+      } catch (_) {
+        controller?.dispose();
+        if (!mounted) return;
+        // streaming failed → regular download below
+      }
+    }
 
     try {
       final state = context.read<AppState>();
@@ -843,15 +865,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
       context: context,
       useRootNavigator: true,
       barrierDismissible: false,
-      builder: (_) => const Center(child: Card(
-        child: Padding(padding: EdgeInsets.all(24),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            CircularProgressIndicator(),
-            SizedBox(height: 16),
-            Text('Loading...'),
-          ]),
-        ),
-      )),
+      builder: (_) => const SkeletonLoadingCard(label: 'Loading…', document: true),
     );
 
     try {
@@ -1016,8 +1030,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                                           style: TextStyle(color: Colors.white38, fontSize: 11)),
                                     ],
                                   )
-                                : const SizedBox(width: 14, height: 14,
-                                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white24)),
+                                : const Shimmer(child: SkeletonBox(width: 140, height: 34, radius: 8)),
                           ),
                   ),
                 ]),
@@ -1335,7 +1348,6 @@ class _PdfViewerScreenState extends State<_PdfViewerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final accent = Theme.of(context).colorScheme.primary;
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: AppBar(
@@ -1374,7 +1386,7 @@ class _PdfViewerScreenState extends State<_PdfViewerScreen> {
           onPageChanged: (page, total) => setState(() { _currentPage = page ?? 0; _totalPages = total ?? 0; }),
           onViewCreated: (controller) => _controller = controller,
         ),
-        if (!_isReady) Center(child: CircularProgressIndicator(color: accent)),
+        if (!_isReady) const Center(child: SkeletonDocument(width: 220)),
       ]),
     );
   }
@@ -1476,7 +1488,7 @@ class _VideoPlayerScreenState extends State<_VideoPlayerScreen> {
                 const SizedBox(height: 8),
               ]),
             )
-          : Center(child: CircularProgressIndicator(color: accent)),
+          : const Center(child: SkeletonVideo(width: 300)),
     );
   }
 }
@@ -1497,6 +1509,9 @@ class _MediaPlaceholder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!tried) {
+      return const Shimmer(child: SkeletonBox(height: double.infinity, radius: 10));
+    }
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(10),

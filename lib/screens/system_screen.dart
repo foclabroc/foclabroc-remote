@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../models/app_state.dart';
-import '../services/media_precache.dart';
 import '../theme/app_theme.dart';
 import '../widgets/quick_access.dart';
 import '../widgets/ui_kit.dart';
 import '../utils/image_cache_dir.dart';
+import '../services/media_precache.dart';
+import '../services/background_keepalive.dart';
 
 class SystemScreen extends StatelessWidget {
   const SystemScreen({super.key});
@@ -590,6 +591,7 @@ Future<void> _precacheMedia(BuildContext context, AppState state) async {
   );
   if (ok != true || !context.mounted) return;
   await MediaPrecache.setCompress(squeeze);
+  if (!context.mounted) return;
 
   // 2) Téléchargement avec progression (annulable)
   final progress = ValueNotifier<PrecacheProgress>(const PrecacheProgress(0, 0, 0));
@@ -637,16 +639,22 @@ Future<void> _precacheMedia(BuildContext context, AppState state) async {
       ),
     ),
   );
+  // Service au premier plan : le transfert continue si l'appli passe en arrière-plan
+  await BackgroundKeepAlive.start(channelName: 'Transferts', title: 'Mise en cache des médias', text: 'Préparation…');
   int added = 0;
   try {
-    added = await pre.run((p) => progress.value = p, compress: squeeze);
+    added = await pre.run((p) {
+      progress.value = p;
+      if (p.total > 0) BackgroundKeepAlive.update('${p.done} / ${p.total} · ${_fmtBytes(p.bytes)}');
+    }, compress: squeeze);
   } catch (_) {}
+  await BackgroundKeepAlive.stop();
   if (nav.mounted) nav.pop();
   progress.dispose();
   messenger.showSnackBar(SnackBar(
     content: Text(
       pre.stalled
-          ? 'Batocera ne répond plus (EmulationStation ?) : arrêt, $added fichiers ajoutés. Relance plus tard pour continuer.'
+          ? 'Transfert interrompu ($added fichiers ajoutés). Vérifie la connexion puis relance : la mise en cache reprendra là où elle s\'est arrêtée.'
           : cancelled
           ? 'Mise en cache annulée ($added fichiers ajoutés)'
           : added == 0
