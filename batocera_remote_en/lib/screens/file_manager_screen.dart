@@ -1881,7 +1881,7 @@ class _FileManagerScreenState extends State<FileManagerScreen> {
                           ),
                         ]))
                       : _loading && _items.isEmpty
-                          ? Center(child: CircularProgressIndicator(color: accent))
+                          ? const SkeletonList()
                           : _items.isEmpty
                               ? Center(child: Text('Empty folder', style: Theme.of(context).textTheme.bodyMedium))
                               : ListView.builder(

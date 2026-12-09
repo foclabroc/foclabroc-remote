@@ -4,6 +4,25 @@ Historique complet des versions depuis la création du projet.
 
 ---
 
+## v3.41.0+71 — Décembre 2026
+
+### 🐛 Corrections
+- **Changement de Batocera** : l'ancien serveur temporaire est oublié dès la nouvelle connexion (avant, pendant ~2 s, des images pouvaient venir de la machine précédente et être mises en cache pour la nouvelle)
+- **Connexion automatique qui tournait indéfiniment** au démarrage : délai maximal sur l'authentification SSH (10 s) et sur l'identification de la machine (8 s), qui ne peut plus bloquer la connexion ; le serveur temporaire est lancé 2 s après la connexion (script envoyé par SFTP au lieu d'une commande SSH de 20 Ko)
+- **Lenteurs / appli qui ne répond plus** :
+  - fond « ambiance » sans filtre de flou (il était recalculé à chaque image affichée pendant le défilement) : image minuscule agrandie avec lissage, même rendu
+  - serveur temporaire : jusqu'à 3 requêtes à la fois vers EmulationStation (au lieu d'une seule) et vérification « image à jour ? » sans attendre le contenu ; délais plus courts avant de repasser par SSH si le serveur ne répond pas
+  - compression des médias en priorité basse sur Batocera, avec un cœur laissé libre (Batocera reste réactif pendant la mise en cache)
+
+### 🔄 Changements
+- **Compression uniquement pour « Mettre en cache tous les médias »** : en naviguant dans la Bibliothèque, les images sont de nouveau affichées en qualité d'origine
+- **Chargements « fantômes » animés partout**, sans ralentir : une seule pulsation douce commune à toute l'appli (active seulement tant qu'un fantôme est affiché), au lieu d'un reflet animé par élément. Ajoutés aussi au Gestionnaire de fichiers (dossier en cours de lecture), au sélecteur de fichiers, aux vignettes de la galerie de captures, au Pad virtuel (démarrage de l'écran) et aux listes de jeux épinglables
+
+### ✨ Nouveauté
+- **Système → Transferts rapides** : indique si le serveur temporaire est actif (ON, avec son port) ou si les transferts passent par SSH ; un appui relance le serveur et dit s'il est joignable depuis le téléphone
+
+---
+
 ## v3.40.0+70 — Décembre 2026
 
 ### ✨ Chargements « fantômes » plus visibles

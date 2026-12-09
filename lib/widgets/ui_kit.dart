@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart' show Ticker;
 import '../theme/app_theme.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -606,7 +608,7 @@ Color systemTint(String name) {
 
 /// Fond flouté tiré de l'image d'un jeu (jaquette ou screenshot), assombri
 /// vers le bas pour garder le texte lisible. Image décodée en tout petit
-/// puis floutée : quasi gratuit à l'affichage.
+/// puis agrandie avec lissage : quasi gratuit à l'affichage.
 class AmbientBackdrop extends StatelessWidget {
   final Uint8List? image;
   final Widget child;
@@ -625,17 +627,17 @@ class AmbientBackdrop extends StatelessWidget {
                 ? const SizedBox.expand(key: ValueKey('none'))
                 : SizedBox.expand(
                     key: ValueKey(img.length ^ img.hashCode),
+                    // Image décodée en minuscule puis agrandie avec lissage : rendu
+                    // flou sans filtre de flou (qui était recalculé à chaque image
+                    // affichée pendant le défilement et faisait ramer)
                     child: Opacity(
                       opacity: opacity,
-                      child: ImageFiltered(
-                        imageFilter: ui.ImageFilter.blur(sigmaX: 28, sigmaY: 28, tileMode: TileMode.clamp),
-                        child: Image.memory(img,
-                            fit: BoxFit.cover,
-                            cacheWidth: 64,
-                            filterQuality: FilterQuality.low,
-                            gaplessPlayback: true,
-                            errorBuilder: (_, __, ___) => const SizedBox.shrink()),
-                      ),
+                      child: Image.memory(img,
+                          fit: BoxFit.cover,
+                          cacheWidth: 20,
+                          filterQuality: FilterQuality.high,
+                          gaplessPlayback: true,
+                          errorBuilder: (_, __, ___) => const SizedBox.shrink()),
                     ),
                   ),
           ),
@@ -700,47 +702,58 @@ class AmbientColor {
 
 // ─── Chargements « fantômes » ──────────────────────────────────────────────
 
-/// Reflet animé qui balaie ses enfants (formes grises de chargement).
-class Shimmer extends StatefulWidget {
+/// Pulsation commune à tous les chargements « fantômes » : UNE seule horloge
+/// pour toute l'appli (et seulement tant qu'un fantôme est affiché), au lieu
+/// d'une animation + d'un masque par élément, qui faisaient ramer.
+class SkeletonPulse {
+  SkeletonPulse._();
+  static final ValueNotifier<double> value = _PulseNotifier();
+}
+
+class _PulseNotifier extends ValueNotifier<double> {
+  _PulseNotifier() : super(0);
+  Ticker? _ticker;
+  int _listeners = 0;
+
+  @override
+  void addListener(VoidCallback listener) {
+    super.addListener(listener);
+    if (_listeners++ == 0) {
+      _ticker ??= Ticker((elapsed) {
+        // va-et-vient doux de 0 à 1 en 1,4 s
+        final t = (elapsed.inMilliseconds % 1400) / 1400;
+        value = 0.5 - 0.5 * math.cos(t * 2 * math.pi);
+      });
+      if (!_ticker!.isActive) _ticker!.start();
+    }
+  }
+
+  @override
+  void removeListener(VoidCallback listener) {
+    super.removeListener(listener);
+    if (--_listeners <= 0) {
+      _listeners = 0;
+      _ticker?.stop();
+    }
+  }
+}
+
+/// Fait « respirer » ses enfants (formes grises de chargement).
+class Shimmer extends StatelessWidget {
   final Widget child;
   const Shimmer({super.key, required this.child});
 
   @override
-  State<Shimmer> createState() => _ShimmerState();
-}
-
-class _ShimmerState extends State<Shimmer> with SingleTickerProviderStateMixin {
-  late final AnimationController _c =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 1300))..repeat();
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _c,
-      child: widget.child,
-      builder: (context, child) {
-        final t = _c.value * 2.4 - 1.2;
-        return ShaderMask(
-          blendMode: BlendMode.srcATop,
-          shaderCallback: (rect) => LinearGradient(
-            begin: Alignment(t - 0.6, -0.3),
-            end: Alignment(t + 0.6, 0.3),
-            colors: const [Color(0x00FFFFFF), Color(0x1FFFFFFF), Color(0x00FFFFFF)],
-          ).createShader(rect),
-          child: child,
-        );
-      },
+    return ValueListenableBuilder<double>(
+      valueListenable: SkeletonPulse.value,
+      child: child,
+      builder: (_, v, c) => Opacity(opacity: 0.55 + 0.45 * v, child: c),
     );
   }
 }
 
-/// Forme grise de chargement.
+/// Forme grise de chargement (animée).
 class SkeletonBox extends StatelessWidget {
   final double? width;
   final double height;
@@ -749,12 +762,15 @@ class SkeletonBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.07),
-        borderRadius: BorderRadius.circular(radius),
+    return ValueListenableBuilder<double>(
+      valueListenable: SkeletonPulse.value,
+      builder: (_, v, __) => Container(
+        width: width,
+        height: height,
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.05 + 0.07 * v),
+          borderRadius: BorderRadius.circular(radius),
+        ),
       ),
     );
   }
@@ -769,8 +785,7 @@ class SkeletonList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Shimmer(
-      child: ListView.builder(
+    return ListView.builder(
         physics: const NeverScrollableScrollPhysics(),
         padding: padding,
         itemCount: count,
@@ -798,8 +813,7 @@ class SkeletonList extends StatelessWidget {
             ]),
           );
         },
-      ),
-    );
+      );
   }
 }
 
@@ -819,8 +833,7 @@ class SkeletonGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Shimmer(
-      child: GridView.builder(
+    return GridView.builder(
         physics: const NeverScrollableScrollPhysics(),
         padding: padding,
         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
@@ -843,8 +856,7 @@ class SkeletonGrid extends StatelessWidget {
             SkeletonBox(width: 48, height: 9),
           ]),
         ),
-      ),
-    );
+      );
   }
 }
 
@@ -855,12 +867,13 @@ class SkeletonVideo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Shimmer(
-      child: Container(
+    return ValueListenableBuilder<double>(
+      valueListenable: SkeletonPulse.value,
+      builder: (_, v, __) => Container(
         width: width,
         height: width * 9 / 16,
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.06),
+          color: Colors.white.withValues(alpha: 0.05 + 0.07 * v),
           borderRadius: BorderRadius.circular(12),
         ),
         alignment: Alignment.center,
@@ -878,13 +891,12 @@ class SkeletonDocument extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final lines = [1.0, 0.92, 0.97, 0.6, 0.0, 0.95, 0.88, 0.93, 0.7, 0.0, 0.9, 0.5];
-    return Shimmer(
-      child: Container(
+    return Container(
         width: width,
         height: width * 1.38,
         padding: EdgeInsets.all(width * 0.1),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.06),
+          color: Colors.white.withValues(alpha: 0.04),
           borderRadius: BorderRadius.circular(8),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -898,8 +910,7 @@ class SkeletonDocument extends StatelessWidget {
                   : SkeletonBox(width: width * 0.8 * l, height: width * 0.035, radius: 2),
             ),
         ]),
-      ),
-    );
+      );
   }
 }
 

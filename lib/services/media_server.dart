@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'ssh_service.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -37,9 +38,10 @@ PID_FILE = '/tmp/foc_http.pid'
 ROOTS = ('/userdata/', '/usr/share/emulationstation/')
 CACHE = '/userdata/system/.cache/foclabroc-remote/img'
 HIDDEN = {'all', 'recordings', 'imageviewer', 'favorites', 'recent', 'flatpak', 'odcommander'}
-ES_LOCK = threading.Lock()   # EmulationStation gère mal les requêtes simultanées
+ES_LOCK = threading.BoundedSemaphore(3)   # EmulationStation : 3 requêtes à la fois au plus
 last_hit = [time.time()]
 FF = shutil.which('ffmpeg')
+NICE = shutil.which('nice')
 VF = "scale='min(1080,iw)':'min(1080,ih)':force_original_aspect_ratio=decrease,scale=trunc(iw/2)*2:trunc(ih/2)*2"
 
 def compress(data):
@@ -53,7 +55,9 @@ def compress(data):
         alpha = ct in (4, 6) or (ct == 3 and b'tRNS' in data[:8192])
     enc = ['-c:v', 'png', '-pred', 'mixed'] if alpha else ['-c:v', 'mjpeg', '-q:v', '4', '-pix_fmt', 'yuvj420p']
     try:
-        p = subprocess.run([FF, '-v', 'error', '-threads', '1', '-i', 'pipe:0', '-vf', VF, '-frames:v', '1'] + enc +
+        # Priorité basse : Batocera (jeux, EmulationStation, SSH) reste réactif
+        pre = [NICE, '-n', '19'] if NICE else []
+        p = subprocess.run(pre + [FF, '-v', 'error', '-threads', '1', '-i', 'pipe:0', '-vf', VF, '-frames:v', '1'] + enc +
                            ['-f', 'image2pipe', 'pipe:1'],
                            input=data, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=40)
         out = p.stdout
@@ -86,15 +90,16 @@ def compressed_file(fp):
         pass
     return out
 
-def es_get(route, timeout=20):
+def es_get(route, timeout=15):
     with ES_LOCK:
         with urllib.request.urlopen('http://127.0.0.1:1234' + route, timeout=timeout) as r:
             return r.read(), r.headers.get('Last-Modified'), r.headers.get('Content-Type')
 
 def es_head(route):
+    # GET dont on ne lit que les en-têtes (EmulationStation ne gère pas
+    # forcément HEAD) ; la connexion est fermée sans lire le contenu
     with ES_LOCK:
-        req = urllib.request.Request('http://127.0.0.1:1234' + route, method='HEAD')
-        with urllib.request.urlopen(req, timeout=10) as r:
+        with urllib.request.urlopen('http://127.0.0.1:1234' + route, timeout=5) as r:
             return r.headers.get('Last-Modified')
 
 def es_json(route):
@@ -250,6 +255,8 @@ class H(BaseHTTPRequestHandler):
                     if data[:2] == b'\xff\xd8':
                         ct = 'image/jpeg'
                 return self._send(200, data, ct or 'application/octet-stream', {'Last-Modified': lm} if lm else None)
+            if op == 'size':
+                return self._size(squeeze)
             if op == 'precache':
                 return self._precache(q.get('keys', [''])[0], squeeze)
             if op == 'quit':
@@ -264,6 +271,37 @@ class H(BaseHTTPRequestHandler):
             except Exception:
                 return
         return self._send(404)
+
+    # ── Poids des médias (screenshot, boîtier, logo) + estimation compressée ──
+    def _size(self, squeeze):
+        import random
+        systems = [s for s in es_json('/systems')
+                   if s.get('visible') == 'true' and s.get('name') not in HIDDEN
+                   and s.get('collection') not in ('true', True)]
+        seen = set(); total = 0
+        for s in systems:
+            for rom, m in gamelist_for(s['name']).items():
+                for fp in (m.get('image'), m.get('thumbnail'), m.get('wheel') or m.get('marquee')):
+                    if not fp or fp in seen:
+                        continue
+                    try:
+                        total += os.path.getsize(fp)
+                        seen.add(fp)
+                    except Exception:
+                        pass
+        est = total
+        if squeeze and FF and seen:
+            sample = random.sample(sorted(seen), min(40, len(seen)))
+            a = b = 0
+            for fp in sample:
+                try:
+                    a += os.path.getsize(fp)
+                    b += len(compressed_file(fp))
+                except Exception:
+                    pass
+            if a > 0:
+                est = int(total * b / a)
+        return self._send(200, ('FOCSIZE %d %d %d' % (len(seen), total, est)).encode(), 'text/plain')
 
     # ── Mise en cache de tous les médias : flux « FOC » ──
     def _precache(self, keys_path, squeeze):
@@ -325,7 +363,7 @@ class H(BaseHTTPRequestHandler):
             except Exception:
                 return (k, 0, None)
 
-        workers = max(2, min(6, os.cpu_count() or 2))
+        workers = max(1, min(4, (os.cpu_count() or 2) - 1))   # un cœur laissé libre
         with ThreadPoolExecutor(workers) as ex:
             q = deque()
             def emit():
@@ -387,12 +425,23 @@ class MediaServer {
   String _host = '';
   int _port = 0;
   String _token = '';
-  bool _ready = false;
+  bool _r = false;
+  bool get _ready => _r;
+  set _ready(bool v) {
+    _r = v;
+    if (active.value != v) active.value = v;
+  }
+
+  /// État affiché dans Système (serveur joignable ou repli SSH).
+  final ValueNotifier<bool> active = ValueNotifier<bool>(false);
+
+  /// Port utilisé (affichage).
+  int get port => _port;
   Future<bool>? _starting;
   DateTime _lastRestart = DateTime.fromMillisecondsSinceEpoch(0);
 
   final HttpClient _http = HttpClient()
-    ..connectionTimeout = const Duration(seconds: 4)
+    ..connectionTimeout = const Duration(seconds: 2)
     ..idleTimeout = const Duration(seconds: 20)
     ..maxConnectionsPerHost = 6
     ..autoUncompress = false;
@@ -414,10 +463,11 @@ class MediaServer {
     try {
       final rnd = Random.secure();
       final token = List.generate(16, (_) => rnd.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
-      final b64 = base64Encode(utf8.encode(_serverPy));
+      // Script envoyé par SFTP (une commande SSH de 20 Ko pouvait gêner les
+      // autres commandes lancées en même temps à la connexion)
+      await ssh.writeFileBytes('/tmp/foc_http.py', Uint8List.fromList(utf8.encode(_serverPy)));
       // Arrête l'éventuelle instance précédente (par son pid), puis démarre
-      final cmd = "echo '$b64' | base64 -d > /tmp/foc_http.py; "
-          "[ -f /tmp/foc_http.pid ] && kill \$(cat /tmp/foc_http.pid) 2>/dev/null; "
+      final cmd = "[ -f /tmp/foc_http.pid ] && kill \$(cat /tmp/foc_http.pid) 2>/dev/null; "
           "rm -f /tmp/foc_http.port /tmp/foc_http.pid; "
           "(setsid python3 /tmp/foc_http.py $token </dev/null >/dev/null 2>&1 &); "
           "i=0; while [ \$i -lt 30 ] && [ ! -s /tmp/foc_http.port ]; do sleep 0.2; i=\$((i+1)); done; "
@@ -449,6 +499,13 @@ class MediaServer {
     } catch (_) {
       return false;
     }
+  }
+
+  /// Nouvelle connexion (peut-être une autre Batocera) : on oublie l'ancien
+  /// serveur tout de suite, sinon des images pourraient venir de la mauvaise
+  /// machine pendant les 2 s avant le redémarrage.
+  void invalidate() {
+    _ready = false;
   }
 
   /// Arrêt (déconnexion volontaire).
@@ -491,10 +548,10 @@ class MediaServer {
       servable(pathOrRoute) ? fileUrl(pathOrRoute, compress: compress) : esUrl(pathOrRoute, compress: compress);
 
   /// Télécharge en mémoire. null si indisponible / absent (→ repli SSH).
-  Future<Uint8List?> getBytes(Uri uri, {Duration timeout = const Duration(seconds: 30)}) async {
+  Future<Uint8List?> getBytes(Uri uri, {Duration timeout = const Duration(seconds: 20)}) async {
     if (!_ready) return null;
     try {
-      final req = await _http.getUrl(uri).timeout(const Duration(seconds: 6));
+      final req = await _http.getUrl(uri).timeout(const Duration(seconds: 3));
       final res = await req.close().timeout(timeout);
       if (res.statusCode != 200) {
         await res.drain<void>();

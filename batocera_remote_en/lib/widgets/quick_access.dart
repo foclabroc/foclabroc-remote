@@ -862,7 +862,7 @@ class _ThemeSheetState extends State<_ThemeSheet> {
   }
 
   Widget _installedGrid(ScrollController scroll) {
-    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_loading) return const SkeletonGrid(count: 9, padding: EdgeInsets.fromLTRB(4, 4, 4, 16));
     if (_error != null) {
       return Center(child: Text(_error!, style: const TextStyle(color: AppColors.textSecondary)));
     }
@@ -881,7 +881,7 @@ class _ThemeSheetState extends State<_ThemeSheet> {
   }
 
   Widget _catalogGrid() {
-    if (_catalogLoading) return const Center(child: CircularProgressIndicator());
+    if (_catalogLoading) return const SkeletonGrid(count: 9, padding: EdgeInsets.fromLTRB(4, 4, 4, 16));
     if (_catalogError != null || _catalog.isEmpty) {
       return Center(
         child: Padding(

@@ -36,7 +36,7 @@ class SshService {
           mac: [SSHMacType.hmacSha1, SSHMacType.hmacSha256],
         ),
       );
-      await _client!.authenticated;
+      await _client!.authenticated.timeout(const Duration(seconds: 10));
       _connected = true;
       _startKeepAlive();
       return true;

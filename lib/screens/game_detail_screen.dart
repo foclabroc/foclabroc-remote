@@ -1037,7 +1037,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                                           style: TextStyle(color: Colors.white38, fontSize: 11)),
                                     ],
                                   )
-                                : const Shimmer(child: SkeletonBox(width: 140, height: 34, radius: 8)),
+                                : const SkeletonBox(width: 140, height: 34, radius: 8),
                           ),
                   ),
                 ]),
@@ -1517,7 +1517,7 @@ class _MediaPlaceholder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!tried) {
-      return const Shimmer(child: SkeletonBox(height: double.infinity, radius: 10));
+      return const SkeletonBox(height: double.infinity, radius: 10);
     }
     return Container(
       decoration: BoxDecoration(

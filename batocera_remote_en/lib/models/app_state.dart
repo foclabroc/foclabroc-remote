@@ -183,6 +183,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
 
     // Déconnecte proprement l'ancienne session
+    MediaServer.instance.invalidate();
     try { await _ssh.disconnect(); } catch (_) {}
 
     // Tente de reconnecter
@@ -194,8 +195,9 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
         password: _password,
       );
       if (ok) {
-        await _registerMachine();
+        await _registerMachine().timeout(const Duration(seconds: 8), onTimeout: () {});
         _status = ConnectionStatus.connected;
+        _startMediaServerSoon();
         notifyListeners();
         await refreshSystemInfo();
         await refreshVolume();
@@ -213,8 +215,15 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Identifies the connected Batocera: its data (cache, library,
   /// history…) is stored apart from other machines.
+  /// Temporary HTTP server (fast transfers), started a bit after connecting
+  /// so it doesn't slow down the first commands.
+  void _startMediaServerSoon() {
+    Future.delayed(const Duration(seconds: 2), () {
+      if (_status == ConnectionStatus.connected && _ssh.isConnected) MediaServer.instance.start(_ssh);
+    });
+  }
+
   Future<void> _registerMachine() async {
-    MediaServer.instance.start(_ssh);
     try {
       final id = await MachineStore.resolveId(_ssh);
       if (id == null) return;
@@ -246,6 +255,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> _autoConnect() async {
     if (_status == ConnectionStatus.connecting || _status == ConnectionStatus.connected) return;
+    MediaServer.instance.invalidate();
     _status = ConnectionStatus.connecting;
     notifyListeners();
     try {
@@ -255,8 +265,9 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
         username: _username,
         password: _password,
       );
-      if (ok) await _registerMachine();
+      if (ok) await _registerMachine().timeout(const Duration(seconds: 8), onTimeout: () {});
       _status = ok ? ConnectionStatus.connected : ConnectionStatus.disconnected;
+      if (ok) _startMediaServerSoon();
       if (ok) {
         await refreshSystemInfo();
         await refreshVolume();
@@ -329,6 +340,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
 
     // Close any previous session (another machine)
+    MediaServer.instance.invalidate();
     try { await _ssh.disconnect(); } catch (_) {}
 
     final ok = await _ssh.connect(
@@ -340,8 +352,9 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
     if (ok) {
       await _savePrefs(name: name);
-      await _registerMachine();
+      await _registerMachine().timeout(const Duration(seconds: 8), onTimeout: () {});
       _status = ConnectionStatus.connected;
+      _startMediaServerSoon();
       await refreshSystemInfo();
       await refreshVolume();
     } else {

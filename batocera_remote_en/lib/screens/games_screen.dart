@@ -18,7 +18,6 @@ import '../utils/image_cache_dir.dart';
 import '../services/machine_store.dart';
 import '../widgets/machine_picker.dart';
 import '../services/media_server.dart';
-import '../services/media_precache.dart';
 
 const _libraryScript = r'''
 import json, gzip, base64, time, urllib.request, urllib.parse
@@ -93,12 +92,6 @@ Widget _highlightName(String name, String q, TextStyle style) {
 Future<T?> _pushClean<T extends Object?>(BuildContext context, Route<T> route) {
   FocusManager.instance.primaryFocus?.unfocus();
   return Navigator.of(context).push(route);
-}
-
-/// Route of a game image (compressible), not a manual / video / map.
-bool _isImageRoute(String route) {
-  final last = route.split('/').last;
-  return const {'image', 'thumbnail', 'wheel', 'marquee', 'titleshot', 'fanart', 'boxback', 'cartridge', 'mix'}.contains(last);
 }
 
 const _kHiddenSystems = {
@@ -401,20 +394,17 @@ class _GamesScreenState extends State<GamesScreen> {
       if (!mounted) return null;
       final state = context.read<AppState>();
       Uint8List result;
-      var squeezed = false;
 
       if (path.startsWith('/usr/') || path.startsWith('/userdata/')) {
         // Filesystem path → SFTP direct
         result = await state.ssh.downloadFile(path);
       } else {
         // ES API route → temporary HTTP server (fast), otherwise curl over SSH.
-        // Compressed media on: Batocera sends the light version directly.
-        squeezed = validateMtime && _isImageRoute(path) && await MediaPrecache.compressEnabled();
-        final viaHttp = await MediaServer.instance.getBytes(MediaServer.instance.esUrl(path, compress: squeezed));
+        // Always original quality (compression is only for full media caching).
+        final viaHttp = await MediaServer.instance.getBytes(MediaServer.instance.esUrl(path));
         if (viaHttp != null) {
           result = viaHttp;
         } else {
-          squeezed = false;
           final url = 'http://127.0.0.1:1234$path';
           final session = await state.ssh.client!.execute('curl -s --max-time 8 "$url"');
           final bytes = await session.stdout.fold<List<int>>([], (a, b) => a..addAll(b));
@@ -439,7 +429,6 @@ class _GamesScreenState extends State<GamesScreen> {
         }
         if (_isValidImage(result)) {
           await cacheFile.writeAsBytes(result);
-          if (squeezed) MediaPrecache.markCompressed([key]);
           // Save mtime for future validation
           if (validateMtime) {
             final mt = await _remoteMTime(path);
@@ -1048,7 +1037,7 @@ final systems = list
                 ]),
               ),
               if (!ready)
-                const Shimmer(child: SkeletonBox(width: 76, height: 30, radius: 8))
+                const SkeletonBox(width: 76, height: 30, radius: 8)
               else
                 Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
                   Text('$_uniqueTotal',
@@ -1258,7 +1247,7 @@ class _SystemCard extends StatelessWidget {
                           ? SizedBox(width: 100, height: 36, child: ClipRect(child: SvgPicture.memory(logo!, fit: BoxFit.contain, allowDrawingOutsideViewBox: false)))
                           : Image.memory(logo!, fit: BoxFit.contain, cacheWidth: 360, gaplessPlayback: true, filterQuality: FilterQuality.medium))
                       : logoLoading
-                          ? const Shimmer(child: SkeletonBox(width: 84, height: 30, radius: 8))
+                          ? const SkeletonBox(width: 84, height: 30, radius: 8)
                           : Text(
                           name.toString().toUpperCase(),
                           style: const TextStyle(color: AppColors.text, fontSize: 11,
@@ -1276,7 +1265,7 @@ class _SystemCard extends StatelessWidget {
               color: Colors.black.withValues(alpha: 0.35),
               alignment: Alignment.center,
               child: gameCount == null
-                  ? const Shimmer(child: SkeletonBox(width: 46, height: 10, radius: 5))
+                  ? const SkeletonBox(width: 46, height: 10, radius: 5)
                   : Text.rich(
                       TextSpan(children: [
                         TextSpan(text: '$gameCount ',

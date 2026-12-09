@@ -1114,7 +1114,7 @@ print("\n")
                                             ),
                                           ),
                                           child: ((_gameInfo.containsKey('image') && !_imageTried) || (_gameInfo.containsKey('wheel') && !_wheelTried))
-                                              ? const Shimmer(child: SizedBox.expand(child: ColoredBox(color: Color(0x10FFFFFF))))
+                                              ? const SkeletonBox(height: double.infinity, radius: 0)
                                               : null,
                                         ),
                                       const DecoratedBox(

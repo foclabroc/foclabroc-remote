@@ -7,6 +7,7 @@ import '../widgets/quick_access.dart';
 import '../widgets/ui_kit.dart';
 import '../utils/image_cache_dir.dart';
 import '../services/media_precache.dart';
+import '../services/media_server.dart';
 import '../services/background_keepalive.dart';
 
 class SystemScreen extends StatelessWidget {
@@ -175,6 +176,35 @@ class SystemScreen extends StatelessWidget {
                     // ── Application ─────────────────────────────────────
                     const SectionLabel('Application', icon: Icons.phone_android_rounded),
                     GroupCard(children: [
+                      ValueListenableBuilder<bool>(
+                        valueListenable: MediaServer.instance.active,
+                        builder: (context, on, _) => RowTile(
+                          icon: Icons.bolt_rounded,
+                          color: on ? AppColors.success : AppColors.textMuted,
+                          iconSize: 36,
+                          title: 'Fast transfers',
+                          subtitle: on ? 'Active · temporary server (port ${MediaServer.instance.port})' : 'Inactive · transfers over SSH (tap to restart)',
+                          trailing: StatusPill(label: on ? 'ON' : 'SSH', color: on ? AppColors.success : AppColors.textMuted),
+                          onTap: !state.isConnected || on
+                              ? null
+                              : () async {
+                                  final messenger = ScaffoldMessenger.of(context);
+                                  messenger.showSnackBar(const SnackBar(
+                                    content: Text('Restarting the server…', style: TextStyle(color: Colors.white)),
+                                    backgroundColor: AppColors.surface,
+                                    behavior: SnackBarBehavior.floating,
+                                    duration: Duration(seconds: 2),
+                                  ));
+                                  final ok = await MediaServer.instance.start(state.ssh);
+                                  messenger.showSnackBar(SnackBar(
+                                    content: Text(ok ? 'Temporary server active ✓' : 'Server unreachable from the phone: transfers over SSH',
+                                        style: const TextStyle(color: Colors.white)),
+                                    backgroundColor: ok ? AppColors.surface : AppColors.danger,
+                                    behavior: SnackBarBehavior.floating,
+                                  ));
+                                },
+                        ),
+                      ),
                       RowTile(
                         icon: Icons.download_for_offline_rounded,
                         color: UiColors.info,
@@ -560,7 +590,7 @@ Future<void> _precacheMedia(BuildContext context, AppState state) async {
                       onTap: () => setD(() => squeeze = false),
                     ),
                     const SizedBox(height: 8),
-                    Text('The same setting applies to images shown once connected.',
+                    Text('Compression only applies to this caching: while browsing, images stay in original quality.',
                         style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5, height: 1.35)),
                   ]);
           }

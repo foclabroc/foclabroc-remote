@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../theme/app_theme.dart';
+import 'ui_kit.dart';
 
 /// Résultat d'une sélection : chemin local + extension (en minuscules sans
 /// le point).
@@ -510,7 +511,7 @@ class _InAppFilePickerState extends State<InAppFilePicker> {
 
   Widget _buildDirView() {
     if (_loading) {
-      return const Center(child: CircularProgressIndicator(color: AppColors.accent));
+      return const SkeletonList();
     }
     if (_error != null) {
       return Center(child: Text(_error!, style: const TextStyle(color: AppColors.danger)));

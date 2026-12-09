@@ -463,7 +463,7 @@ class _KeyboardSectionState extends State<_KeyboardSection> {
           accentColor: const Color(0xFF8BE9FD),
         ),
         if (session.starting)
-          const Expanded(child: Center(child: CircularProgressIndicator(color: Color(0xFF8BE9FD), strokeWidth: 2)))
+          const Expanded(child: Center(child: SkeletonVideo(width: 300)))
         else if (session.error != null)
           Expanded(child: _ErrorView(error: session.error!, accentColor: const Color(0xFF8BE9FD)))
         else
@@ -609,7 +609,7 @@ class _PadSection extends StatelessWidget {
     return Column(
       children: [
         if (session.starting)
-          const Expanded(child: Center(child: CircularProgressIndicator(color: AppColors.success, strokeWidth: 2)))
+          const Expanded(child: Center(child: SkeletonVideo(width: 300)))
         else if (session.error != null)
           Expanded(child: _ErrorView(error: session.error!, accentColor: AppColors.success))
         else

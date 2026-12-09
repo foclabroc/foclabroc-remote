@@ -605,12 +605,9 @@ class _ShotTile extends StatelessWidget {
               color: Colors.black,
               child: thumb != null
                   ? Image.memory(thumb!, fit: BoxFit.cover, cacheWidth: 480, gaplessPlayback: true)
-                  : Center(
-                      child: failed
-                          ? const Icon(Icons.broken_image_outlined, color: AppColors.textMuted)
-                          : SizedBox(width: 18, height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: accent)),
-                    ),
+                  : failed
+                      ? const Center(child: Icon(Icons.broken_image_outlined, color: AppColors.textMuted))
+                      : const SkeletonBox(height: double.infinity, radius: 0),
             ),
           ),
           Padding(
