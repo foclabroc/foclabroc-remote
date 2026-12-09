@@ -645,7 +645,9 @@ Future<void> _precacheMedia(BuildContext context, AppState state) async {
   progress.dispose();
   messenger.showSnackBar(SnackBar(
     content: Text(
-      cancelled
+      pre.stalled
+          ? 'Batocera ne répond plus (EmulationStation ?) : arrêt, $added fichiers ajoutés. Relance plus tard pour continuer.'
+          : cancelled
           ? 'Mise en cache annulée ($added fichiers ajoutés)'
           : added == 0
               ? 'Tous les médias étaient déjà en cache'

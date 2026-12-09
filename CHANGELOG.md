@@ -4,6 +4,14 @@ Historique complet des versions depuis la création du projet.
 
 ---
 
+## v3.37.0+67 — Décembre 2026
+
+### 🐛 Correction
+- **Mise en cache compressée bloquée** (ex. 37 / 29 296) : les images étaient demandées à EmulationStation plusieurs à la fois, ce qu'il gère mal. Les téléchargements se font de nouveau un par un ; seule la compression (ffmpeg, 1 cœur chacun) tourne en parallèle
+- Si Batocera / EmulationStation ne répond plus pendant la mise en cache, elle s'arrête d'elle-même avec un message (au lieu de rester figée) ; relancer reprend là où ça s'est arrêté. Un média simplement absent ne compte pas comme un blocage
+
+---
+
 ## v3.36.0+66 — Décembre 2026
 
 ### ✨ Nouveauté

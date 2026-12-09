@@ -38,7 +38,7 @@ def compress(data):
     else:
         enc = ['-c:v', 'mjpeg', '-q:v', '4', '-pix_fmt', 'yuvj420p']
     try:
-        p = subprocess.run([FF, '-v', 'error', '-i', 'pipe:0', '-vf', VF, '-frames:v', '1'] + enc +
+        p = subprocess.run([FF, '-v', 'error', '-threads', '1', '-i', 'pipe:0', '-vf', VF, '-frames:v', '1'] + enc +
                            ['-f', 'image2pipe', 'pipe:1'],
                            input=data, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=40)
         out = p.stdout
@@ -62,8 +62,9 @@ except Exception:
 ''';
 
 const _script = r'''
-import sys, os, json, hashlib, urllib.request, urllib.parse, random
+import sys, os, json, hashlib, urllib.request, urllib.error, urllib.parse, random
 from concurrent.futures import ThreadPoolExecutor
+from collections import deque
 from email.utils import parsedate_to_datetime
 ''' + _compressPy + r'''
 mode = sys.argv[1]
@@ -148,34 +149,59 @@ for s in systems:
             jobs.append((r, k))
 out = sys.stdout.buffer
 out.write(('FOCTOTAL %d\n' % len(jobs)).encode()); out.flush()
-def work(job):
-    r, k = job
-    try:
-        with urllib.request.urlopen('http://127.0.0.1:1234' + r, timeout=20) as resp:
-            data = resp.read()
-            lm = resp.headers.get('Last-Modified')
-        mt = 1
-        if lm:
+def fetch(r):
+    with urllib.request.urlopen('http://127.0.0.1:1234' + r, timeout=20) as resp:
+        data = resp.read()
+        lm = resp.headers.get('Last-Modified')
+    mt = 1
+    if lm:
+        try:
+            mt = int(parsedate_to_datetime(lm).timestamp())
+        except Exception:
+            pass
+    return mt, data
+# EmulationStation ne supporte pas bien les requêtes simultanées : téléchargements
+# UN PAR UN ; seule la compression (ffmpeg) tourne en parallèle.
+workers = max(2, min(4, os.cpu_count() or 2))
+pool = ThreadPoolExecutor(workers) if squeeze else None
+q = deque()
+fails = 0
+def emit(item):
+    k, mt, data, fut = item
+    if data is None:
+        out.write(('FOCSKIP %s\n' % k).encode())
+    else:
+        if fut is not None:
             try:
-                mt = int(parsedate_to_datetime(lm).timestamp())
+                data = fut.result()
             except Exception:
                 pass
+        out.write(('FOCM %s %d %d\n' % (k, mt, len(data))).encode())
+        out.write(data)
+    out.flush()
+for r, k in jobs:
+    data = None; mt = 0
+    try:
+        mt, data = fetch(r)
+        fails = 0
         if len(data) <= 100:
-            return (k, 0, None)
-        return (k, mt, compress(data) if squeeze else data)
+            data = None
+    except urllib.error.HTTPError:
+        fails = 0  # ES a répondu (média absent) : pas un blocage
     except Exception:
-        return (k, 0, None)
-# Plusieurs images à la fois (téléchargement + compression), envoyées dans l'ordre
-workers = max(2, min(6, os.cpu_count() or 2))
-with ThreadPoolExecutor(workers) as ex:
-    for i in range(0, len(jobs), 48):
-        for k, mt, data in ex.map(work, jobs[i:i + 48]):
-            if data is None:
-                out.write(('FOCSKIP %s\n' % k).encode())
-            else:
-                out.write(('FOCM %s %d %d\n' % (k, mt, len(data))).encode())
-                out.write(data)
-            out.flush()
+        fails += 1
+    if fails >= 8:
+        # Batocera / EmulationStation ne répond plus : on arrête proprement
+        while q:
+            emit(q.popleft())
+        out.write(b'FOCERR\n'); out.flush()
+        sys.exit(0)
+    fut = pool.submit(compress, data) if (pool and data is not None) else None
+    q.append((k, mt, data, fut))
+    while q and (len(q) > workers * 2 or q[0][3] is None or q[0][3].done()):
+        emit(q.popleft())
+while q:
+    emit(q.popleft())
 out.write(b'FOCEND\n'); out.flush()
 ''';
 
@@ -190,6 +216,8 @@ class MediaPrecache {
   MediaPrecache(this.ssh);
   final SshService ssh;
   bool _cancelled = false;
+  /// Arrêt parce que Batocera / EmulationStation ne répondait plus.
+  bool stalled = false;
   dynamic _session;
 
   static Future<Directory> cacheFolder() async {
@@ -350,6 +378,10 @@ class MediaPrecache {
             } else if (parts.first == 'FOCM' && parts.length >= 4) {
               pending = (parts[1], int.tryParse(parts[2]) ?? 1, int.tryParse(parts[3]) ?? 0);
             } else if (parts.first == 'FOCEND') {
+              finished = true;
+              break;
+            } else if (parts.first == 'FOCERR') {
+              stalled = true;
               finished = true;
               break;
             }
