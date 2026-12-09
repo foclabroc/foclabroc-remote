@@ -10,7 +10,7 @@ class WhatsNewDialog extends StatefulWidget {
   const WhatsNewDialog({super.key});
 
   /// Change it with every new list of changes.
-  static const version = '3.35';
+  static const version = '3.36';
   static const _prefKey = 'whats_new_hidden_version';
 
   /// Shows the message unless the user hid it for this version.
@@ -37,6 +37,10 @@ class _WhatsNewDialogState extends State<WhatsNewDialog> {
   bool _hide = false;
 
   static const _items = <(IconData, Color, String, String)>[
+    (Icons.compress_rounded, AppColors.success, 'Compressed media',
+        'System → Cache all media: compressed version (about 4 to 5 times lighter) or original, your choice.'),
+    (Icons.keyboard_rounded, AppColors.accent, 'Search while typing',
+        'Results finally show while the keyboard is open.'),
     (Icons.search_rounded, AppColors.success, 'Instant search',
         'Results from the first letter, ignoring accents and case, with matched letters highlighted.'),
     (Icons.blur_on_rounded, UiColors.purple, 'Ambient background',

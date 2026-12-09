@@ -170,6 +170,7 @@ EmulationStation réécrit le `gamelist.xml` à la sortie de chaque jeu (pour me
 - Thème d'EmulationStation (choix et installation)
 - Redémarrage EmulationStation, reboot, arrêt
 - Logs `stderr` et `stdout` partageables
+- **🆕 Mettre en cache tous les médias** (screenshots, boîtiers, logos) pour le hors ligne, en **original** ou **compressé** (équilibré : 1080 px max, JPEG ; environ 4 à 5 fois moins de place), avec poids estimé avant de lancer
 - **Vider le cache** images et vidéos de l'application
 - **Vérification automatique des mises à jour** au démarrage (lien vers la page release GitHub)
 

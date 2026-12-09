@@ -492,10 +492,12 @@ Future<void> _precacheMedia(BuildContext context, AppState state) async {
   // 1) Avertissement + calcul du poids, puis Oui / Non
   final measureF = pre.measure();
   final localF = MediaPrecache.localCacheSize();
+  // Choix de la qualité : compressé (équilibré) ou original
+  var squeeze = true;
   final ok = await showDialog<bool>(
     context: context,
     useRootNavigator: true,
-    builder: (ctx) => AlertDialog(
+    builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
       title: const Text('Mettre en cache tous les médias ?'),
       content: FutureBuilder<List<Object?>>(
         future: Future.wait<Object?>([measureF, localF]),
@@ -528,19 +530,37 @@ Future<void> _precacheMedia(BuildContext context, AppState state) async {
               Text('Calcul du poids des médias…', style: TextStyle(color: AppColors.textSecondary)),
             ]);
           } else {
-            final m = snap.data?[0] as (int, int)?;
+            final m = snap.data?[0] as (int, int, int)?;
             final local = (snap.data?[1] as int?) ?? 0;
             body = m == null
                 ? const Text('Impossible de calculer le poids (Batocera ne répond pas ?).',
                     style: TextStyle(color: AppColors.danger))
-                : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     Text('Poids actuel des médias de la bibliothèque :',
                         style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
-                    const SizedBox(height: 4),
-                    Text(_fmtBytes(m.$2),
-                        style: const TextStyle(color: AppColors.text, fontSize: 24, fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 2),
                     Text('${m.$1} fichiers · déjà en cache sur le téléphone : ${_fmtBytes(local)}',
                         style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
+                    const SizedBox(height: 10),
+                    _QualityOption(
+                      selected: squeeze,
+                      title: 'Compressé (équilibré)',
+                      subtitle: '1080 px max · JPEG · recommandé',
+                      size: '≈ ${_fmtBytes(m.$3)}',
+                      note: m.$3 < m.$2 ? 'soit environ ${(100 - m.$3 * 100 / (m.$2 == 0 ? 1 : m.$2)).round()} % de place en moins' : null,
+                      onTap: () => setD(() => squeeze = true),
+                    ),
+                    const SizedBox(height: 8),
+                    _QualityOption(
+                      selected: !squeeze,
+                      title: 'Original',
+                      subtitle: 'Qualité d\'origine, aucun redimensionnement',
+                      size: _fmtBytes(m.$2),
+                      onTap: () => setD(() => squeeze = false),
+                    ),
+                    const SizedBox(height: 8),
+                    Text('Le même réglage s\'applique aux images affichées une fois connecté.',
+                        style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5, height: 1.35)),
                   ]);
           }
           return SingleChildScrollView(
@@ -556,7 +576,7 @@ Future<void> _precacheMedia(BuildContext context, AppState state) async {
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Non')),
-        FutureBuilder<(int, int)?>(
+        FutureBuilder<(int, int, int)?>(
           future: measureF,
           builder: (_, snap) => ElevatedButton(
             onPressed: snap.connectionState == ConnectionState.done && snap.data != null
@@ -566,9 +586,10 @@ Future<void> _precacheMedia(BuildContext context, AppState state) async {
           ),
         ),
       ],
-    ),
+    )),
   );
   if (ok != true || !context.mounted) return;
+  await MediaPrecache.setCompress(squeeze);
 
   // 2) Téléchargement avec progression (annulable)
   final progress = ValueNotifier<PrecacheProgress>(const PrecacheProgress(0, 0, 0));
@@ -618,7 +639,7 @@ Future<void> _precacheMedia(BuildContext context, AppState state) async {
   );
   int added = 0;
   try {
-    added = await pre.run((p) => progress.value = p);
+    added = await pre.run((p) => progress.value = p, compress: squeeze);
   } catch (_) {}
   if (nav.mounted) nav.pop();
   progress.dispose();
@@ -633,4 +654,52 @@ Future<void> _precacheMedia(BuildContext context, AppState state) async {
     backgroundColor: AppColors.surface,
     behavior: SnackBarBehavior.floating,
   ));
+}
+
+class _QualityOption extends StatelessWidget {
+  final bool selected;
+  final String title;
+  final String subtitle;
+  final String size;
+  final String? note;
+  final VoidCallback onTap;
+  const _QualityOption({
+    required this.selected,
+    required this.title,
+    required this.subtitle,
+    required this.size,
+    this.note,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = selected ? AppColors.accent : AppColors.border;
+    return Material(
+      color: selected ? AppColors.accent.withValues(alpha: 0.10) : Colors.white.withValues(alpha: 0.03),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: c)),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(10, 10, 12, 10),
+          child: Row(children: [
+            Icon(selected ? Icons.radio_button_checked_rounded : Icons.radio_button_unchecked_rounded,
+                color: selected ? AppColors.accent : AppColors.textMuted, size: 20),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, style: const TextStyle(color: AppColors.text, fontSize: 13.5, fontWeight: FontWeight.w700)),
+                Text(subtitle, style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5)),
+                if (note != null)
+                  Text(note!, style: const TextStyle(color: AppColors.success, fontSize: 11.5, fontWeight: FontWeight.w600)),
+              ]),
+            ),
+            const SizedBox(width: 8),
+            Text(size, style: const TextStyle(color: AppColors.text, fontSize: 15, fontWeight: FontWeight.w800)),
+          ]),
+        ),
+      ),
+    );
+  }
 }

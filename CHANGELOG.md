@@ -4,6 +4,18 @@ Historique complet des versions depuis la création du projet.
 
 ---
 
+## v3.36.0+66 — Décembre 2026
+
+### ✨ Nouveauté
+- **Médias compressés** : « Mettre en cache tous les médias » propose **Compressé (équilibré)** ou **Original**, avec le poids de chacun (le compressé est estimé en compressant un échantillon de ta bibliothèque) et le pourcentage gagné. Compression faite sur Batocera avec ffmpeg avant l'envoi (transfert plus court) : image ramenée à 1080 px maximum, JPEG qualité ~80 ; les images avec transparence (logos, boîtiers 3D) restent en PNG redimensionné ; l'original est gardé quand la compression ne gagne rien. Plusieurs images traitées en parallèle. Les originaux sur Batocera ne sont jamais modifiés
+- Le réglage choisi s'applique aussi à l'affichage une fois connecté : les nouvelles images téléchargées en naviguant sont elles aussi compressées. Relancer la mise en cache en mode compressé remplace les images déjà en cache en version légère
+- Message « Quoi de neuf ? » mis à jour
+
+### 🐛 Correction
+- **Clavier ouvert : zone vide sous la recherche** (Bibliothèque et tous les onglets). La hauteur du clavier était retirée deux fois de l'écran : la liste des résultats existait mais n'avait plus de place, elle n'apparaissait qu'une fois le clavier fermé. La recherche s'affiche maintenant en direct pendant la frappe
+
+---
+
 ## v3.35.0+65 — Décembre 2026
 
 ### ✨ Nouveauté

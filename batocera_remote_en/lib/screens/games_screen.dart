@@ -15,6 +15,7 @@ import '../utils/cheevos.dart';
 import '../widgets/ui_kit.dart';
 import '../utils/image_cache_dir.dart';
 import '../services/machine_store.dart';
+import '../services/media_precache.dart';
 import '../widgets/machine_picker.dart';
 
 const _libraryScript = r'''
@@ -379,6 +380,7 @@ class _GamesScreenState extends State<GamesScreen> {
       if (!mounted) return null;
       final state = context.read<AppState>();
       Uint8List result;
+      var squeezed = false;
 
       if (path.startsWith('/usr/') || path.startsWith('/userdata/')) {
         // Filesystem path → SFTP direct
@@ -386,7 +388,11 @@ class _GamesScreenState extends State<GamesScreen> {
       } else {
         // ES API route → curl
         final url = 'http://127.0.0.1:1234$path';
-        final session = await state.ssh.client!.execute('curl -s --max-time 8 "$url"');
+        // Compressed media on: Batocera sends the light version directly
+        squeezed = validateMtime && await MediaPrecache.compressEnabled();
+        final session = await state.ssh.client!.execute(squeezed
+            ? MediaPrecache.compressedFetchCommand(path)
+            : 'curl -s --max-time 8 "$url"');
         final bytes = await session.stdout.fold<List<int>>([], (a, b) => a..addAll(b));
         await session.done;
         result = Uint8List.fromList(bytes);
@@ -408,6 +414,7 @@ class _GamesScreenState extends State<GamesScreen> {
         }
         if (_isValidImage(result)) {
           await cacheFile.writeAsBytes(result);
+          if (squeezed) MediaPrecache.markCompressed([key]);
           // Save mtime for future validation
           if (validateMtime) {
             final mt = await _remoteMTime(path);

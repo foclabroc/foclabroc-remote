@@ -24,7 +24,7 @@ import '../models/ui_state.dart';
 import '../widgets/update_installer.dart';
 import '../widgets/whats_new_dialog.dart';
 
-const kAppVersion = '3.35-EN';
+const kAppVersion = '3.36-EN';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -317,13 +317,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         Column(children: [
           // Tabs: the banner (below) handles the bottom inset itself
           Expanded(
-            child: MediaQuery.removePadding(
-              context: context,
-              removeBottom: showBanner,
-              child: Stack(children: List.generate(_tabs.length, (i) => Offstage(
-                offstage: _index != i,
-                child: _buildScreen(i),
-              ))),
+            // Builder: the MediaQuery must come from BELOW the Scaffold (which has
+            // already removed the keyboard height). With the one above, the
+            // keyboard was counted twice: the area under the search went blank.
+            child: Builder(
+              builder: (ctx) => MediaQuery.removePadding(
+                context: ctx,
+                removeBottom: showBanner,
+                child: Stack(children: List.generate(_tabs.length, (i) => Offstage(
+                  offstage: _index != i,
+                  child: _buildScreen(i),
+                ))),
+              ),
             ),
           ),
 

@@ -24,7 +24,7 @@ import '../models/ui_state.dart';
 import '../widgets/update_installer.dart';
 import '../widgets/whats_new_dialog.dart';
 
-const kAppVersion = '3.35-FR';
+const kAppVersion = '3.36-FR';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -319,13 +319,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         Column(children: [
           // Onglets : la bannière (en dessous) gère elle-même la marge basse
           Expanded(
-            child: MediaQuery.removePadding(
-              context: context,
-              removeBottom: showBanner,
-              child: Stack(children: List.generate(_tabs.length, (i) => Offstage(
-                offstage: _index != i,
-                child: _buildScreen(i),
-              ))),
+            // Builder : le MediaQuery doit venir de SOUS le Scaffold (qui a déjà
+            // retiré la hauteur du clavier). Avec celui d'au-dessus, le clavier
+            // était compté deux fois : la zone sous la recherche devenait vide.
+            child: Builder(
+              builder: (ctx) => MediaQuery.removePadding(
+                context: ctx,
+                removeBottom: showBanner,
+                child: Stack(children: List.generate(_tabs.length, (i) => Offstage(
+                  offstage: _index != i,
+                  child: _buildScreen(i),
+                ))),
+              ),
             ),
           ),
 

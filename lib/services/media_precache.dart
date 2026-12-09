@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'ssh_service.dart';
 import '../utils/image_cache_dir.dart';
 
@@ -16,9 +17,55 @@ import '../utils/image_cache_dir.dart';
 // Aucun texte ici : identique en FR et en EN.
 // ═══════════════════════════════════════════════════════════════════════════
 
+// Compression « équilibrée » (côté Batocera, avec ffmpeg) : image ramenée à
+// 1080 px maximum, JPEG qualité ~80 ; PNG gardé (redimensionné) s'il a de la
+// transparence (logos, boîtiers 3D). On garde l'original si ça ne gagne rien.
+const _compressPy = r'''
+import subprocess, shutil
+FF = shutil.which('ffmpeg')
+VF = "scale='min(1080,iw)':'min(1080,ih)':force_original_aspect_ratio=decrease,scale=trunc(iw/2)*2:trunc(ih/2)*2"
+def compress(data):
+    if not FF or len(data) < 2048:
+        return data
+    if data[:1] == b'<' or (data[:4] == b'RIFF' and data[8:12] == b'WEBP'):
+        return data
+    alpha = False
+    if data[:8] == b'\x89PNG\r\n\x1a\n' and len(data) > 26:
+        ct = data[25]
+        alpha = ct in (4, 6) or (ct == 3 and b'tRNS' in data[:8192])
+    if alpha:
+        enc = ['-c:v', 'png', '-pred', 'mixed']
+    else:
+        enc = ['-c:v', 'mjpeg', '-q:v', '4', '-pix_fmt', 'yuvj420p']
+    try:
+        p = subprocess.run([FF, '-v', 'error', '-i', 'pipe:0', '-vf', VF, '-frames:v', '1'] + enc +
+                           ['-f', 'image2pipe', 'pipe:1'],
+                           input=data, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=40)
+        out = p.stdout
+        if p.returncode == 0 and len(out) > 100 and len(out) < len(data) * 0.9:
+            return out
+    except Exception:
+        pass
+    return data
+''';
+
+/// Récupère une image de l'API ES, compressée (pour l'affichage en ligne).
+const _fetchPy = r'''
+import sys, urllib.request
+''' + _compressPy + r'''
+try:
+    with urllib.request.urlopen('http://127.0.0.1:1234' + sys.argv[1], timeout=8) as r:
+        d = r.read()
+    sys.stdout.buffer.write(compress(d) if len(d) > 100 else d)
+except Exception:
+    pass
+''';
+
 const _script = r'''
-import sys, os, json, hashlib, urllib.request, urllib.parse
+import sys, os, json, hashlib, urllib.request, urllib.parse, random
+from concurrent.futures import ThreadPoolExecutor
 from email.utils import parsedate_to_datetime
+''' + _compressPy + r'''
 mode = sys.argv[1]
 HIDDEN = {'all', 'recordings', 'imageviewer', 'favorites', 'recent', 'flatpak', 'odcommander'}
 def get(p):
@@ -58,8 +105,24 @@ if mode == 'size':
                     except Exception:
                         pass
             break
-    print('FOCSIZE %d %d' % (len(seen), total))
+    # Estimation compressée : on compresse un échantillon et on applique le ratio
+    est = total
+    if FF and seen:
+        sample = random.sample(sorted(seen), min(40, len(seen)))
+        a = b = 0
+        for fp in sample:
+            try:
+                d = open(fp, 'rb').read()
+            except Exception:
+                continue
+            a += len(d)
+            b += len(compress(d))
+        if a > 0:
+            est = int(total * b / a)
+    print('FOCSIZE %d %d %d' % (len(seen), total, est))
     sys.exit(0)
+
+squeeze = len(sys.argv) > 3 and sys.argv[3] == 'c'
 
 cached = set()
 try:
@@ -85,7 +148,8 @@ for s in systems:
             jobs.append((r, k))
 out = sys.stdout.buffer
 out.write(('FOCTOTAL %d\n' % len(jobs)).encode()); out.flush()
-for r, k in jobs:
+def work(job):
+    r, k = job
     try:
         with urllib.request.urlopen('http://127.0.0.1:1234' + r, timeout=20) as resp:
             data = resp.read()
@@ -97,13 +161,21 @@ for r, k in jobs:
             except Exception:
                 pass
         if len(data) <= 100:
-            out.write(('FOCSKIP %s\n' % k).encode())
-        else:
-            out.write(('FOCM %s %d %d\n' % (k, mt, len(data))).encode())
-            out.write(data)
+            return (k, 0, None)
+        return (k, mt, compress(data) if squeeze else data)
     except Exception:
-        out.write(('FOCSKIP %s\n' % k).encode())
-    out.flush()
+        return (k, 0, None)
+# Plusieurs images à la fois (téléchargement + compression), envoyées dans l'ordre
+workers = max(2, min(6, os.cpu_count() or 2))
+with ThreadPoolExecutor(workers) as ex:
+    for i in range(0, len(jobs), 48):
+        for k, mt, data in ex.map(work, jobs[i:i + 48]):
+            if data is None:
+                out.write(('FOCSKIP %s\n' % k).encode())
+            else:
+                out.write(('FOCM %s %d %d\n' % (k, mt, len(data))).encode())
+                out.write(data)
+            out.flush()
 out.write(b'FOCEND\n'); out.flush()
 ''';
 
@@ -122,6 +194,59 @@ class MediaPrecache {
 
   static Future<Directory> cacheFolder() async {
     return imageCacheDir();
+  }
+
+  // ── Réglage « médias compressés » (mise en cache ET affichage en ligne) ──
+  static const _prefCompress = 'media_compress';
+  static bool? _compress;
+
+  static Future<bool> compressEnabled() async {
+    if (_compress != null) return _compress!;
+    final prefs = await SharedPreferences.getInstance();
+    return _compress = prefs.getBool(_prefCompress) ?? false;
+  }
+
+  static Future<void> setCompress(bool on) async {
+    _compress = on;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_prefCompress, on);
+  }
+
+  // Liste des images du cache déjà compressées (une clé par ligne)
+  static Future<File> _indexFile() async => File('${(await cacheFolder()).path}/compressed.idx');
+
+  static Future<Set<String>> _loadIndex() async {
+    try {
+      final f = await _indexFile();
+      if (await f.exists()) {
+        return (await f.readAsString()).split('\n').where((l) => l.length == 32).toSet();
+      }
+    } catch (_) {}
+    return <String>{};
+  }
+
+  static Future<void> markCompressed(Iterable<String> keys) async {
+    if (keys.isEmpty) return;
+    try {
+      await (await _indexFile()).writeAsString('${keys.join('\n')}\n', mode: FileMode.append);
+    } catch (_) {}
+  }
+
+  static Future<void> _unmarkCompressed(Set<String> keys) async {
+    if (keys.isEmpty) return;
+    try {
+      final idx = await _loadIndex();
+      idx.removeAll(keys);
+      await (await _indexFile()).writeAsString(idx.isEmpty ? '' : '${idx.join('\n')}\n');
+    } catch (_) {}
+  }
+
+  /// Commande SSH qui renvoie une image de l'API ES déjà compressée.
+  static String compressedFetchCommand(String route) {
+    final b64 = base64Encode(utf8.encode(_fetchPy));
+    final r = route.replaceAll("'", "'\\''");
+    return "[ -f /tmp/foc_imgc1.py ] || echo '$b64' | base64 -d > /tmp/foc_imgc1.py; "
+        "python3 /tmp/foc_imgc1.py '$r' 2>/dev/null";
   }
 
   /// Taille actuelle du cache d'images sur le téléphone (octets).
@@ -150,14 +275,15 @@ class MediaPrecache {
     return utf8.decode(bytes, allowMalformed: true);
   }
 
-  /// Poids des médias de la bibliothèque sur Batocera : (fichiers, octets).
-  Future<(int, int)?> measure() async {
+  /// Poids des médias de la bibliothèque sur Batocera :
+  /// (fichiers, octets d'origine, octets estimés une fois compressés).
+  Future<(int, int, int)?> measure() async {
     try {
       await _installScript();
       final out = await _exec('python3 /tmp/foc_precache.py size 2>/dev/null');
-      final m = RegExp(r'FOCSIZE (\d+) (\d+)').firstMatch(out);
+      final m = RegExp(r'FOCSIZE (\d+) (\d+) (\d+)').firstMatch(out);
       if (m == null) return null;
-      return (int.parse(m.group(1)!), int.parse(m.group(2)!));
+      return (int.parse(m.group(1)!), int.parse(m.group(2)!), int.parse(m.group(3)!));
     } catch (_) {
       return null;
     }
@@ -171,19 +297,25 @@ class MediaPrecache {
   }
 
   /// Télécharge les médias absents du cache. Renvoie le nombre de fichiers ajoutés.
-  Future<int> run(void Function(PrecacheProgress) onProgress) async {
+  /// [compress] : images compressées ; celles déjà en cache mais pas encore
+  /// compressées sont alors retéléchargées (et remplacées) en version légère.
+  Future<int> run(void Function(PrecacheProgress) onProgress, {bool compress = false}) async {
     final folder = await cacheFolder();
     // Clés déjà en cache → Batocera ne les renvoie pas
-    final keys = <String>[];
+    final existing = <String>{};
     await for (final e in folder.list()) {
       final name = e.uri.pathSegments.isNotEmpty ? e.uri.pathSegments.last : '';
-      if (e is File && name.length == 32 && !name.contains('.')) keys.add(name);
+      if (e is File && name.length == 32 && !name.contains('.')) existing.add(name);
     }
+    final index = await _loadIndex();
+    final keys = compress ? existing.intersection(index) : existing;
     await _installScript();
     await ssh.writeFileBytes('/tmp/foc_cached_keys.txt', Uint8List.fromList(utf8.encode(keys.join('\n'))));
     if (_cancelled) return 0;
 
-    final session = await ssh.client!.execute('python3 /tmp/foc_precache.py run /tmp/foc_cached_keys.txt 2>/dev/null');
+    final session = await ssh.client!
+        .execute('python3 /tmp/foc_precache.py run /tmp/foc_cached_keys.txt${compress ? ' c' : ''} 2>/dev/null');
+    final written = <String>{};
     _session = session;
     var data = Uint8List(0);
     var off = 0;
@@ -232,6 +364,7 @@ class MediaPrecache {
               await File('${folder.path}/${p.$1}.mtime').writeAsString('${p.$2 > 0 ? p.$2 : 1}');
               added++;
               bytes += p.$3;
+              written.add(p.$1);
             } catch (_) {}
             done++;
             onProgress(PrecacheProgress(done, total, bytes));
@@ -243,6 +376,11 @@ class MediaPrecache {
       try {
         session.close();
       } catch (_) {}
+      if (compress) {
+        await markCompressed(written.difference(index));
+      } else {
+        await _unmarkCompressed(written.intersection(index));
+      }
       _exec('rm -f /tmp/foc_precache.py /tmp/foc_cached_keys.txt').ignore();
     }
     return added;
