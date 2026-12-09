@@ -4,6 +4,23 @@ Historique complet des versions depuis la création du projet.
 
 ---
 
+## v3.42.0+72 — Décembre 2026
+
+### ✨ Fiche d'un jeu : jeu suivant / précédent
+- **Balayer vers la gauche / la droite** sur la fiche passe au jeu suivant / précédent **de la liste d'où tu viens** (liste d'un système, résultats de recherche, Historique, classement par temps de jeu), avec une animation de glissement
+- Petites **flèches discrètes** à gauche et à droite (appuyer fait la même chose) ; masquées en début / fin de liste et pour un jeu tiré au hasard ou le jeu en cours
+
+### ✨ Chargements plus animés
+- Les formes grises sont maintenant traversées par un **reflet lumineux** qui balaie l'écran en continu (au lieu d'une simple pulsation). Toujours une seule animation commune, dessinée en dégradé : aucun coût supplémentaire
+
+### ⚡ Historique beaucoup plus rapide
+- **Affichage immédiat** : la dernière copie gardée sur le téléphone s'affiche tout de suite (même connecté), puis la version à jour la remplace dès qu'elle arrive (bouton Actualiser animé pendant ce temps). Les formes grises n'apparaissent plus que s'il n'y a encore rien à montrer
+- **Lecture côté Batocera 3× plus rapide** : 3 systèmes interrogés à la fois au lieu d'un par un, et seuls les jeux déjà lancés sont gardés en mémoire
+- **Logos des systèmes** par le serveur temporaire (avant : une commande SSH par logo)
+- Si l'actualisation échoue, la liste affichée reste (au lieu d'un message d'erreur)
+
+---
+
 ## v3.41.0+71 — Décembre 2026
 
 ### 🐛 Corrections

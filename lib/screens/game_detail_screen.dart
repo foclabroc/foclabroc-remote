@@ -30,6 +30,11 @@ class GameDetailScreen extends StatefulWidget {
   final List<Map<String, dynamic>>? allGames;
   final Future<Uint8List?> Function(String)? getSystemLogo;
 
+  /// Liste affichée d'où vient la fiche (balayer = jeu suivant / précédent).
+  final List<Map<String, dynamic>>? playlist;
+  final int? index;
+  final Uint8List? Function(Map<String, dynamic> game)? logoOf;
+
   const GameDetailScreen({
     super.key,
     required this.game,
@@ -37,6 +42,9 @@ class GameDetailScreen extends StatefulWidget {
     this.systemLogo,
     this.allGames,
     this.getSystemLogo,
+    this.playlist,
+    this.index,
+    this.logoOf,
   });
 
   @override
@@ -57,6 +65,62 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
   bool? _mapAvailable;
   bool? _manualAvailable;
   bool? _videoAvailable;
+
+  // ── Jeu suivant / précédent de la liste (balayage ou flèches) ──
+  bool get _hasPrev => widget.playlist != null && (widget.index ?? 0) > 0;
+  bool get _hasNext =>
+      widget.playlist != null && widget.index != null && widget.index! < widget.playlist!.length - 1;
+
+  void _go(int delta) {
+    final list = widget.playlist;
+    final i = widget.index;
+    if (list == null || i == null) return;
+    final ni = i + delta;
+    if (ni < 0 || ni >= list.length) return;
+    final g = list[ni];
+    final sys = g['_systemName']?.toString() ?? '';
+    Navigator.of(context).pushReplacement(PageRouteBuilder(
+      transitionDuration: const Duration(milliseconds: 260),
+      reverseTransitionDuration: const Duration(milliseconds: 220),
+      pageBuilder: (_, __, ___) => GameDetailScreen(
+        game: g,
+        fetchImage: widget.fetchImage,
+        systemLogo: widget.logoOf?.call(g) ?? (sys == _resolveSystemName() ? _sysLogo : null),
+        allGames: widget.allGames,
+        getSystemLogo: widget.getSystemLogo,
+        playlist: list,
+        index: ni,
+        logoOf: widget.logoOf,
+      ),
+      transitionsBuilder: (_, anim, __, child) => SlideTransition(
+        position: Tween(begin: Offset(delta > 0 ? 1 : -1, 0), end: Offset.zero)
+            .animate(CurvedAnimation(parent: anim, curve: Curves.easeOutCubic)),
+        child: child,
+      ),
+    ));
+  }
+
+  Widget _navArrow(bool next) => Positioned(
+        top: 0,
+        bottom: 0,
+        left: next ? null : 2,
+        right: next ? 2 : null,
+        child: Center(
+          child: Material(
+            color: Colors.black.withValues(alpha: 0.28),
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: () => _go(next ? 1 : -1),
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: Icon(next ? Icons.chevron_right_rounded : Icons.chevron_left_rounded,
+                    size: 24, color: Colors.white.withValues(alpha: 0.65)),
+              ),
+            ),
+          ),
+        ),
+      );
 
   void _pickRandom() {
     final all = widget.allGames;
@@ -990,7 +1054,17 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
           ),
         ],
       ),
-      body: AmbientBackdrop(
+      body: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onHorizontalDragEnd: widget.playlist == null
+            ? null
+            : (d) {
+                final v = d.primaryVelocity ?? 0;
+                if (v < -350 && _hasNext) _go(1);
+                if (v > 350 && _hasPrev) _go(-1);
+              },
+        child: Stack(children: [
+        AmbientBackdrop(
         image: _thumbBytes ?? _imageBytes,
         opacity: 0.45,
         child: SingleChildScrollView(
@@ -1309,6 +1383,10 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
           ],
         ),
       ),
+      ),
+        if (_hasPrev) _navArrow(false),
+        if (_hasNext) _navArrow(true),
+        ]),
       ),
     );
   }

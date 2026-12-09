@@ -47,6 +47,7 @@ Historique complet : [CHANGELOG.md](CHANGELOG.md)
 - **🆕 Carte d'état** : machine, IP, version de Batocera, température CPU et espace disque
 - **🆕 Jeux épinglés** (4 max) en vignettes colorées : lancement en un geste, pastille « EN COURS » sur le jeu déjà lancé (il n'est plus relancé)
 - **Détection automatique des scraps en attente** à la connexion avec proposition de finalisation
+- **🆕 Fiche d'un jeu : balayer à gauche / à droite** (ou petites flèches) pour passer au jeu suivant / précédent de la liste
 - **🆕 Transferts rapides** : images, vidéos (en streaming), manuels et fichiers passent par un petit serveur web temporaire en lecture seule lancé sur Batocera (jeton aléatoire, arrêté à la déconnexion) ; repli automatique sur SSH s'il est injoignable
 
 ### 🕹️ Pad virtuel

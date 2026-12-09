@@ -1107,6 +1107,9 @@ final systems = list
                 fetchImage: _fetchImage,
                 systemLogo: _logoCache[game['_systemName']?.toString() ?? ''],
                 allGames: _allGames,
+                playlist: results,
+                index: i,
+                logoOf: (g) => _logoCache[g['_systemName']?.toString() ?? ''],
               ),
             )).then((_) {
               if (mounted) setState(() {});
@@ -1567,7 +1570,9 @@ class _GamesListScreenState extends State<_GamesListScreen> {
                                   // Inject _systemName once on the original map so
                                   // mutations in GameDetailScreen propagate back
                                   // to our cached _games list (same reference).
-                                  game['_systemName'] = widget.systemName;
+                                  for (final g in games) {
+                                    g['_systemName'] = widget.systemName;
+                                  }
                                   _pushClean(context, 
                                     MaterialPageRoute(
                                       builder: (_) => GameDetailScreen(
@@ -1575,6 +1580,9 @@ class _GamesListScreenState extends State<_GamesListScreen> {
                                         fetchImage: widget.fetchImage,
                                         systemLogo: widget.systemLogo,
                                         allGames: widget.allGames,
+                                        playlist: games,
+                                        index: i,
+                                        logoOf: (_) => widget.systemLogo,
                                       ),
                                     ),
                                   ).then((_) {

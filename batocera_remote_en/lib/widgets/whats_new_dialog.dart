@@ -10,7 +10,7 @@ class WhatsNewDialog extends StatefulWidget {
   const WhatsNewDialog({super.key});
 
   /// Change it with every new list of changes.
-  static const version = '3.40';
+  static const version = '3.42';
   static const _prefKey = 'whats_new_hidden_version';
 
   /// Shows the message unless the user hid it for this version.
@@ -37,6 +37,8 @@ class _WhatsNewDialogState extends State<WhatsNewDialog> {
   bool _hide = false;
 
   static const _items = <(IconData, Color, String, String)>[
+    (Icons.swipe_rounded, UiColors.purple, 'Next / previous game',
+        'On a game page, swipe left or right (or tap the small arrows) to move to the next game of the list.'),
     (Icons.bolt_rounded, AppColors.warning, 'Fast transfers',
         'Images, manuals and files much faster; videos stream right away, no waiting for the download.'),
     (Icons.download_for_offline_rounded, UiColors.info, 'Media caching',

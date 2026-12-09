@@ -11,6 +11,7 @@ import 'retro_recap_screen.dart';
 import '../utils/cheevos.dart';
 import 'game_detail_screen.dart';
 import '../services/machine_store.dart';
+import '../services/media_server.dart';
 import '../widgets/machine_picker.dart';
 
 /// Historique des parties : derniers jeux lancés, tous systèmes confondus,
@@ -41,24 +42,29 @@ class HistoryScreen extends StatefulWidget {
 /// et interroge l'API locale d'ES) : seuls les jeux déjà lancés reviennent.
 const _historyScript = r'''
 import json, urllib.request, urllib.parse
+from concurrent.futures import ThreadPoolExecutor
 def get(p):
     with urllib.request.urlopen('http://127.0.0.1:1234' + p, timeout=15) as r:
         return json.loads(r.read().decode('utf-8', 'replace'))
-out = []
-for s in get('/systems'):
-    if s.get('visible') != 'true' or s.get('collection') == 'true' \
-            or s.get('groupsystem') == 'true' or s.get('gamesystem') == 'false':
-        continue
+systems = [s for s in get('/systems')
+           if not (s.get('visible') != 'true' or s.get('collection') == 'true' or s.get('groupsystem') == 'true' or s.get('gamesystem') == 'false')]
+def played(g):
+    lp = str(g.get('lastplayed', ''))
+    return len(lp) >= 15 and lp[:8].isdigit() and g.get('hidden') != 'true'
+def games_of(s):
     try:
-        games = get('/systems/%s/games' % urllib.parse.quote(s['name']))
+        return s, [g for g in get('/systems/%s/games' % urllib.parse.quote(s['name'])) if played(g)]
     except Exception:
-        continue
+        return s, []
+out = []
+# 3 systèmes lus à la fois (EmulationStation n'aime pas davantage)
+with ThreadPoolExecutor(3) as ex:
+    results = list(ex.map(games_of, systems))
+for s, games in results:
     for g in games:
-        lp = str(g.get('lastplayed', ''))
-        if len(lp) >= 15 and lp[:8].isdigit() and g.get('hidden') != 'true':
-            g['_systemName'] = s['name']
-            g['_systemFullname'] = s.get('fullname') or s['name']
-            out.append(g)
+        g['_systemName'] = s['name']
+        g['_systemFullname'] = s.get('fullname') or s['name']
+        out.append(g)
 out.sort(key=lambda g: g['lastplayed'], reverse=True)
 print(json.dumps(out[:200]))
 ''';
@@ -77,6 +83,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
     try {
       if (path.startsWith('/userdata/') || path.startsWith('/usr/')) {
         return await ssh.downloadFile(path);
+      }
+      if (!path.startsWith('http')) {
+        final b = await MediaServer.instance.getBytes(MediaServer.instance.esUrl(path));
+        if (b != null && b.length > 100) return b;
       }
       final client = ssh.client;
       if (client == null) return null;
@@ -147,11 +157,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
         final lf = File('${dir.path}/logos/${_logoFile(n)}');
         if (await lf.exists()) logos[n] = await lf.readAsBytes();
       }
-      if (!mounted || context.read<AppState>().isConnected || machine != MachineStore.activeId) return;
+      // Connected: the copy is only shown while waiting for the fresh version
+      if (!mounted || machine != MachineStore.activeId) return;
+      if (context.read<AppState>().isConnected && _games.isNotEmpty) return;
       setState(() {
         _games = list;
         _error = null;
-        _loading = false;
         _cacheDate = DateTime.tryParse(content.substring(0, nl));
         for (final e in logos.entries) {
           _logos.putIfAbsent(e.key, () => e.value);
@@ -224,6 +235,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       return;
     }
     setState(() { _loading = true; _error = null; });
+    if (_games.isEmpty) _loadCache();
     try {
       final b64 = base64.encode(utf8.encode(_historyScript));
       final session = await state.ssh.client!
@@ -238,7 +250,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       _loadLogos();
     } catch (e) {
       if (!mounted) return;
-      setState(() { _loading = false; _error = 'Could not read the history (EmulationStation not responding?).'; });
+      setState(() { _loading = false; _error = _games.isEmpty ? 'Could not read the history (EmulationStation not responding?).' : null; });
     }
   }
 
@@ -354,7 +366,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
     final content = !connected && _games.isEmpty
         ? _empty(Icons.link_off_rounded, 'Not connected')
-        : _loading
+        : _loading && _games.isEmpty
           ? const SkeletonList()
           : _error != null
               ? _empty(Icons.error_outline_rounded, _error!)
@@ -483,7 +495,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
           )
         else
           GroupCard(children: [
-            for (final g in sorted) _tile(g, _parse(g['lastplayed']?.toString())),
+            for (final g in sorted) _tile(g, _parse(g['lastplayed']?.toString()), sorted),
           ]),
       ],
     );
@@ -587,7 +599,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
         rows.add(SectionLabel(label, padding: const EdgeInsets.fromLTRB(4, 16, 4, 8)));
         lastLabel = label;
       }
-      group.add(_tile(g, d));
+      group.add(_tile(g, d, games));
     }
     flush();
     return RefreshIndicator(
@@ -599,7 +611,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
   }
 
-  Widget _tile(Map<String, dynamic> game, DateTime? played) {
+  Widget _tile(Map<String, dynamic> game, DateTime? played, List<Map<String, dynamic>> playlist) {
     final sys = game['_systemName']?.toString() ?? '';
     final logo = widget.systemLogos[sys] ?? _logos[sys];
     final count = int.tryParse('${game['playcount'] ?? 0}') ?? 0;
@@ -618,6 +630,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
           fetchImage: _fetch,
           systemLogo: logo,
           allGames: widget.allGames,
+          playlist: playlist,
+          index: playlist.indexWhere((g) => identical(g, game)),
+          logoOf: (g) {
+            final s = g['_systemName']?.toString() ?? '';
+            return widget.systemLogos[s] ?? _logos[s];
+          },
         ),
       )),
       child: Padding(

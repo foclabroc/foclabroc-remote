@@ -720,9 +720,8 @@ class _PulseNotifier extends ValueNotifier<double> {
     super.addListener(listener);
     if (_listeners++ == 0) {
       _ticker ??= Ticker((elapsed) {
-        // va-et-vient doux de 0 à 1 en 1,4 s
-        final t = (elapsed.inMilliseconds % 1400) / 1400;
-        value = 0.5 - 0.5 * math.cos(t * 2 * math.pi);
+        // phase de 0 à 1 en 1,3 s (le reflet traverse les formes grises)
+        value = (elapsed.inMilliseconds % 1300) / 1300;
       });
       if (!_ticker!.isActive) _ticker!.start();
     }
@@ -748,9 +747,24 @@ class Shimmer extends StatelessWidget {
     return ValueListenableBuilder<double>(
       valueListenable: SkeletonPulse.value,
       child: child,
-      builder: (_, v, c) => Opacity(opacity: 0.55 + 0.45 * v, child: c),
+      builder: (_, v, c) => Opacity(opacity: 0.6 + 0.4 * (0.5 - 0.5 * math.cos(v * 2 * math.pi)), child: c),
     );
   }
+}
+
+/// Dégradé « reflet » qui traverse une forme grise selon la phase [t] (0 → 1).
+/// Toutes les formes partagent la même phase : le reflet balaie l'écran d'un
+/// seul mouvement, sans masque ni calque coûteux.
+LinearGradient skeletonSweep(double t, {double base = 0.06, double shine = 0.17}) {
+  final x = -2.2 + 4.4 * t;
+  final b = Colors.white.withValues(alpha: base);
+  final h = Colors.white.withValues(alpha: shine);
+  return LinearGradient(
+    begin: Alignment(x - 1.1, -0.3),
+    end: Alignment(x + 1.1, 0.3),
+    colors: [b, b, h, b, b],
+    stops: const [0, 0.38, 0.5, 0.62, 1],
+  );
 }
 
 /// Forme grise de chargement (animée).
@@ -768,7 +782,7 @@ class SkeletonBox extends StatelessWidget {
         width: width,
         height: height,
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.05 + 0.07 * v),
+          gradient: skeletonSweep(v),
           borderRadius: BorderRadius.circular(radius),
         ),
       ),
@@ -873,7 +887,7 @@ class SkeletonVideo extends StatelessWidget {
         width: width,
         height: width * 9 / 16,
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.05 + 0.07 * v),
+          gradient: skeletonSweep(v, base: 0.05, shine: 0.15),
           borderRadius: BorderRadius.circular(12),
         ),
         alignment: Alignment.center,
