@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:typed_data';
+import 'package:dartssh2/dartssh2.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'ssh_service.dart';
 import '../utils/image_cache_dir.dart';
@@ -317,8 +319,11 @@ class MediaPrecache {
     }
   }
 
+  void Function()? _cancelWorker;
+
   void cancel() {
     _cancelled = true;
+    _cancelWorker?.call();
     try {
       _session?.close();
     } catch (_) {}
@@ -327,6 +332,10 @@ class MediaPrecache {
   /// Télécharge les médias absents du cache. Renvoie le nombre de fichiers ajoutés.
   /// [compress] : images compressées ; celles déjà en cache mais pas encore
   /// compressées sont alors retéléchargées (et remplacées) en version légère.
+  ///
+  /// Le transfert tourne dans un isolate, sur une 2e connexion SSH : le
+  /// déchiffrement SSH (en Dart) de centaines de Mo bloquait sinon l'interface
+  /// (appli figée, bouton Annuler inutilisable, puis plantage).
   Future<int> run(void Function(PrecacheProgress) onProgress, {bool compress = false}) async {
     final folder = await cacheFolder();
     // Clés déjà en cache → Batocera ne les renvoie pas
@@ -341,29 +350,116 @@ class MediaPrecache {
     await ssh.writeFileBytes('/tmp/foc_cached_keys.txt', Uint8List.fromList(utf8.encode(keys.join('\n'))));
     if (_cancelled) return 0;
 
-    final session = await ssh.client!
-        .execute('python3 /tmp/foc_precache.py run /tmp/foc_cached_keys.txt${compress ? ' c' : ''} 2>/dev/null');
-    final written = <String>{};
-    _session = session;
+    final c = ssh.credentials;
+    final fromWorker = ReceivePort();
+    final done = Completer<Map>();
+    SendPort? toWorker;
+    fromWorker.listen((msg) {
+      if (msg is SendPort) {
+        toWorker = msg;
+        if (_cancelled) msg.send('cancel');
+      } else if (msg is List && msg.length == 3) {
+        onProgress(PrecacheProgress(msg[0] as int, msg[1] as int, msg[2] as int));
+      } else if (msg is Map && !done.isCompleted) {
+        done.complete(msg);
+      } else if ((msg == null || (msg is List && msg.length == 2)) && !done.isCompleted) {
+        done.complete(const {}); // isolate terminé / planté sans résultat
+      }
+    });
+    _cancelWorker = () => toWorker?.send('cancel');
+    Isolate? iso;
+    Map result = const {};
+    try {
+      iso = await Isolate.spawn(_precacheWorker, <String, Object>{
+        'port': fromWorker.sendPort,
+        'host': c.host,
+        'sshPort': c.port,
+        'user': c.user,
+        'pass': c.pass,
+        'folder': folder.path,
+        'cmd': 'python3 /tmp/foc_precache.py run /tmp/foc_cached_keys.txt${compress ? ' c' : ''} 2>/dev/null',
+      }, onExit: fromWorker.sendPort, onError: fromWorker.sendPort);
+      // onExit / onError arrivent comme null / List : on attend le résultat (Map)
+      result = await done.future.timeout(const Duration(hours: 6), onTimeout: () => const {});
+    } catch (_) {
+    } finally {
+      _cancelWorker = null;
+      fromWorker.close();
+      iso?.kill(priority: Isolate.beforeNextEvent);
+      _exec('rm -f /tmp/foc_precache.py /tmp/foc_cached_keys.txt').ignore();
+    }
+    stalled = result['stalled'] == true;
+    final written = ((result['written'] as List?) ?? const []).cast<String>().toSet();
+    if (compress) {
+      await markCompressed(written.difference(index));
+    } else {
+      await _unmarkCompressed(written.intersection(index));
+    }
+    return (result['added'] as int?) ?? 0;
+  }
+}
+
+// ─── Transfert dans un isolate (2e connexion SSH, interface libre) ──────────
+
+Future<void> _precacheWorker(Map<String, Object> a) async {
+  final port = a['port'] as SendPort;
+  final cmdPort = ReceivePort();
+  port.send(cmdPort.sendPort);
+  var cancelled = false;
+  SSHClient? client;
+  SSHSession? session;
+  cmdPort.listen((m) {
+    if (m == 'cancel') {
+      cancelled = true;
+      try {
+        session?.close();
+      } catch (_) {}
+    }
+  });
+
+  final folder = a['folder'] as String;
+  final written = <String>[];
+  var total = 0, done = 0, added = 0, bytes = 0;
+  var stalled = false;
+  var lastSent = DateTime.fromMillisecondsSinceEpoch(0);
+  void progress({bool force = false}) {
+    final now = DateTime.now();
+    if (!force && now.difference(lastSent).inMilliseconds < 150) return;
+    lastSent = now;
+    port.send([done, total, bytes]);
+  }
+
+  try {
+    final socket = await SSHSocket.connect(a['host'] as String, a['sshPort'] as int,
+        timeout: const Duration(seconds: 8));
+    client = SSHClient(
+      socket,
+      username: a['user'] as String,
+      onPasswordRequest: () => a['pass'] as String,
+      algorithms: const SSHAlgorithms(
+        kex: [SSHKexType.x25519],
+        cipher: [SSHCipherType.aes128ctr, SSHCipherType.aes256ctr],
+        mac: [SSHMacType.hmacSha1, SSHMacType.hmacSha256],
+      ),
+    );
+    await client.authenticated;
+    if (cancelled) throw 'cancel';
+    session = await client.execute(a['cmd'] as String);
+
     var data = Uint8List(0);
     var off = 0;
-    var total = 0, done = 0, added = 0, bytes = 0;
     (String, int, int)? pending; // clé, mtime, taille
-    BytesBuilder? body; // contenu du média en cours de réception
+    BytesBuilder? body;
     var finished = false;
 
-    // IMPORTANT : le flux SSH ne doit jamais être mis en pause. dartssh2 ne
-    // renvoie plus de « fenêtre » si elle tombe à 0 pendant une pause : Batocera
-    // reste alors bloqué après ~2 Mo (bug de la mise en cache figée). Les
-    // morceaux reçus vont donc dans une file locale, traitée à notre rythme.
+    // Le flux SSH n'est jamais mis en pause (bug de fenêtre dartssh2 : blocage
+    // à ~2 Mo) : les morceaux passent par une file locale.
     final inbox = StreamController<Uint8List>();
     final sub = session.stdout.listen(inbox.add,
         onError: (_) => inbox.close(), onDone: () => inbox.close(), cancelOnError: true);
-
     try {
       await for (final chunk in inbox.stream) {
-        if (_cancelled) break;
-        // Ajoute le morceau reçu au tampon (sans recopier ce qui est déjà lu)
+        if (cancelled) break;
         if (off >= data.length) {
           data = chunk;
         } else {
@@ -373,7 +469,6 @@ class MediaPrecache {
             ..setRange(rest, rest + chunk.length, chunk);
         }
         off = 0;
-
         while (true) {
           if (pending == null) {
             final nl = data.indexOf(10, off);
@@ -383,13 +478,13 @@ class MediaPrecache {
             final parts = line.split(' ');
             if (parts.first == 'FOCTOTAL' && parts.length > 1) {
               total = int.tryParse(parts[1]) ?? 0;
-              onProgress(PrecacheProgress(done, total, bytes));
+              progress(force: true);
             } else if (parts.first == 'FOCSKIP') {
               done++;
-              onProgress(PrecacheProgress(done, total, bytes));
+              progress();
             } else if (parts.first == 'FOCM' && parts.length >= 4) {
               pending = (parts[1], int.tryParse(parts[2]) ?? 1, int.tryParse(parts[3]) ?? 0);
-              body = BytesBuilder(copy: false);
+              body = BytesBuilder();
             } else if (parts.first == 'FOCEND') {
               finished = true;
               break;
@@ -411,14 +506,14 @@ class MediaPrecache {
             body = null;
             pending = null;
             try {
-              await File('${folder.path}/${p.$1}').writeAsBytes(bytesOut, flush: false);
-              await File('${folder.path}/${p.$1}.mtime').writeAsString('${p.$2 > 0 ? p.$2 : 1}');
+              File('$folder/${p.$1}').writeAsBytesSync(bytesOut);
+              File('$folder/${p.$1}.mtime').writeAsStringSync('${p.$2 > 0 ? p.$2 : 1}');
               added++;
               bytes += p.$3;
               written.add(p.$1);
             } catch (_) {}
             done++;
-            onProgress(PrecacheProgress(done, total, bytes));
+            progress();
           }
         }
         if (finished) break;
@@ -427,16 +522,17 @@ class MediaPrecache {
       try {
         await sub.cancel();
       } catch (_) {}
-      try {
-        session.close();
-      } catch (_) {}
-      if (compress) {
-        await markCompressed(written.difference(index));
-      } else {
-        await _unmarkCompressed(written.intersection(index));
-      }
-      _exec('rm -f /tmp/foc_precache.py /tmp/foc_cached_keys.txt').ignore();
     }
-    return added;
+  } catch (_) {
+  } finally {
+    try {
+      session?.close();
+    } catch (_) {}
+    try {
+      client?.close();
+    } catch (_) {}
+    progress(force: true);
+    port.send(<String, Object>{'added': added, 'stalled': stalled, 'written': written});
+    cmdPort.close();
   }
 }

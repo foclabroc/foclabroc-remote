@@ -4,6 +4,13 @@ Historique complet des versions depuis la création du projet.
 
 ---
 
+## v3.39.0+69 — Décembre 2026
+
+### 🐛 Correction
+- **Appli figée puis plantage pendant la mise en cache des médias** (Annuler inutilisable, compteur bloqué alors que les données arrivaient) : le déchiffrement SSH, fait en Dart, de centaines de Mo occupait entièrement l'interface. Le transfert tourne maintenant dans un **isolate séparé, sur sa propre connexion SSH** : l'interface reste fluide, la progression s'affiche en continu et Annuler répond tout de suite. Les fichiers sont écrits directement par cet isolate
+
+---
+
 ## v3.38.0+68 — Décembre 2026
 
 ### 🐛 Corrections

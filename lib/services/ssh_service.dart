@@ -14,6 +14,14 @@ class SshService {
   SSHClient? get client => _client;
   String get host => _host;
 
+  // Identifiants de la connexion en cours (pour ouvrir une 2e connexion dans un
+  // isolate, ex. mise en cache des médias sans bloquer l'interface)
+  int _port = 22;
+  String _user = '';
+  String _pass = '';
+  ({String host, int port, String user, String pass}) get credentials =>
+      (host: _host, port: _port, user: _user, pass: _pass);
+
   Future<bool> connect({
     required String host,
     required int port,
@@ -22,6 +30,9 @@ class SshService {
   }) async {
     try {
       _host = host;
+      _port = port;
+      _user = username;
+      _pass = password;
       final socket = await SSHSocket.connect(host, port,
           timeout: const Duration(seconds: 5)); // réduit de 10s à 5s
       _client = SSHClient(
