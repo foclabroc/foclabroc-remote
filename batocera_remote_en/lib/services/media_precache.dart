@@ -349,17 +349,29 @@ class MediaPrecache {
     var off = 0;
     var total = 0, done = 0, added = 0, bytes = 0;
     (String, int, int)? pending; // clé, mtime, taille
+    BytesBuilder? body; // contenu du média en cours de réception
     var finished = false;
 
+    // IMPORTANT : le flux SSH ne doit jamais être mis en pause. dartssh2 ne
+    // renvoie plus de « fenêtre » si elle tombe à 0 pendant une pause : Batocera
+    // reste alors bloqué après ~2 Mo (bug de la mise en cache figée). Les
+    // morceaux reçus vont donc dans une file locale, traitée à notre rythme.
+    final inbox = StreamController<Uint8List>();
+    final sub = session.stdout.listen(inbox.add,
+        onError: (_) => inbox.close(), onDone: () => inbox.close(), cancelOnError: true);
+
     try {
-      await for (final chunk in session.stdout) {
+      await for (final chunk in inbox.stream) {
         if (_cancelled) break;
-        // Ajoute le morceau reçu au tampon
-        final rest = data.length - off;
-        final nb = Uint8List(rest + chunk.length)
-          ..setRange(0, rest, data, off)
-          ..setRange(rest, rest + chunk.length, chunk);
-        data = nb;
+        // Ajoute le morceau reçu au tampon (sans recopier ce qui est déjà lu)
+        if (off >= data.length) {
+          data = chunk;
+        } else {
+          final rest = data.length - off;
+          data = Uint8List(rest + chunk.length)
+            ..setRange(0, rest, data, off)
+            ..setRange(rest, rest + chunk.length, chunk);
+        }
         off = 0;
 
         while (true) {
@@ -377,6 +389,7 @@ class MediaPrecache {
               onProgress(PrecacheProgress(done, total, bytes));
             } else if (parts.first == 'FOCM' && parts.length >= 4) {
               pending = (parts[1], int.tryParse(parts[2]) ?? 1, int.tryParse(parts[3]) ?? 0);
+              body = BytesBuilder(copy: false);
             } else if (parts.first == 'FOCEND') {
               finished = true;
               break;
@@ -387,12 +400,18 @@ class MediaPrecache {
             }
           } else {
             final p = pending;
-            if (data.length - off < p.$3) break;
-            final body = Uint8List.sublistView(data, off, off + p.$3);
-            off += p.$3;
+            final need = p.$3 - body!.length;
+            final avail = data.length - off;
+            if (avail <= 0) break;
+            final take = avail < need ? avail : need;
+            body.add(Uint8List.sublistView(data, off, off + take));
+            off += take;
+            if (body.length < p.$3) break;
+            final bytesOut = body.takeBytes();
+            body = null;
             pending = null;
             try {
-              await File('${folder.path}/${p.$1}').writeAsBytes(body, flush: false);
+              await File('${folder.path}/${p.$1}').writeAsBytes(bytesOut, flush: false);
               await File('${folder.path}/${p.$1}.mtime').writeAsString('${p.$2 > 0 ? p.$2 : 1}');
               added++;
               bytes += p.$3;
@@ -405,6 +424,9 @@ class MediaPrecache {
         if (finished) break;
       }
     } finally {
+      try {
+        await sub.cancel();
+      } catch (_) {}
       try {
         session.close();
       } catch (_) {}

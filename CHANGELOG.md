@@ -4,6 +4,14 @@ Historique complet des versions depuis la création du projet.
 
 ---
 
+## v3.38.0+68 — Décembre 2026
+
+### 🐛 Corrections
+- **Mise en cache des médias figée vers 3 Mo** (vraie cause trouvée) : pendant l'écriture d'un fichier sur le téléphone, la réception SSH était mise en pause ; la bibliothèque SSH (dartssh2) ne relance alors plus l'envoi si sa « fenêtre » de 2 Mo est pleine, et Batocera attendait indéfiniment. La réception n'est plus jamais mise en pause (file d'attente locale). Les gros médias sont aussi assemblés sans recopies successives
+- **Clavier qui se rouvre tout seul** en revenant d'un système (ou d'une fiche) vers la Bibliothèque : le clavier est fermé avant d'ouvrir un écran, le champ de recherche ne reprend plus le focus au retour
+
+---
+
 ## v3.37.0+67 — Décembre 2026
 
 ### 🐛 Correction

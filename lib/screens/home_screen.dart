@@ -24,7 +24,7 @@ import '../models/ui_state.dart';
 import '../widgets/update_installer.dart';
 import '../widgets/whats_new_dialog.dart';
 
-const kAppVersion = '3.37-FR';
+const kAppVersion = '3.38-FR';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});

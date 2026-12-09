@@ -86,6 +86,13 @@ Widget _highlightName(String name, String q, TextStyle style) {
   );
 }
 
+/// Opens a screen after closing the keyboard: otherwise, on return, Flutter
+/// gives focus back to the search field and the keyboard pops up by itself.
+Future<T?> _pushClean<T extends Object?>(BuildContext context, Route<T> route) {
+  FocusManager.instance.primaryFocus?.unfocus();
+  return Navigator.of(context).push(route);
+}
+
 const _kHiddenSystems = {
   'all', 'recordings', 'imageviewer', 'favorites', 'recent', 'flatpak', 'odcommander',
 };
@@ -719,7 +726,7 @@ final systems = list
     final game = pool[Random().nextInt(pool.length)];
     setState(() => _loadingRandom = false);
 
-    Navigator.of(context).push(MaterialPageRoute(
+    _pushClean(context, MaterialPageRoute(
       builder: (_) => GameDetailScreen(
         game: game,
         fetchImage: _fetchImage,
@@ -950,7 +957,7 @@ final systems = list
                                         logo: _logoCache[sysName],
                                         accent: accent,
                                         gameCount: _gameCounts[sysName],
-                                        onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                                        onTap: () => _pushClean(context, MaterialPageRoute(
                                           builder: (_) => _GamesListScreen(
                                             systemName: sysName,
                                             fullname: sys['fullname'] ?? sysName,
@@ -1083,7 +1090,7 @@ final systems = list
         return Card(
           margin: const EdgeInsets.symmetric(vertical: 3, horizontal: 2),
           child: InkWell(
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(
+            onTap: () => _pushClean(context, MaterialPageRoute(
               builder: (_) => GameDetailScreen(
                 game: game,
                 fetchImage: _fetchImage,
@@ -1515,7 +1522,7 @@ class _GamesListScreenState extends State<_GamesListScreen> {
                                   // mutations in GameDetailScreen propagate back
                                   // to our cached _games list (same reference).
                                   game['_systemName'] = widget.systemName;
-                                  Navigator.of(context).push(
+                                  _pushClean(context, 
                                     MaterialPageRoute(
                                       builder: (_) => GameDetailScreen(
                                         game: game,
