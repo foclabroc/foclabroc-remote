@@ -4,6 +4,17 @@ Historique complet des versions depuis la création du projet.
 
 ---
 
+## v3.43.0+73 — Décembre 2026
+
+### ✨ RetroAchievements : jeux pas encore indexés dans la gamelist
+- Si la gamelist n'a pas encore le numéro RetroAchievements d'un jeu (set ajouté récemment, gamelist pas mise à jour), le bouton devient **« Chercher les succès RetroAchievements »** au lieu d'être grisé : l'appli calcule l'**empreinte de la ROM** sur Batocera (mêmes règles que RetroAchievements : en-têtes NES / SNES / Atari 7800 / Lynx / PC Engine retirés, ROM dans un .zip lue directement, nom de fichier pour l'arcade) et demande à RetroAchievements le jeu correspondant ; s'il existe, la fenêtre des succès s'ouvre
+- Jeu non reconnu (pas de succès, autre version de ROM) ou système sur disque (PS1, Saturn…) : message avec un bouton **« Site RA »** qui lance la recherche du jeu sur retroachievements.org
+
+### 🔄 Changement
+- **Fiche d'un jeu : flèches gauche / droite retirées** (elles masquaient une partie du texte) ; le balayage gauche / droite pour passer au jeu suivant / précédent reste
+
+---
+
 ## v3.42.0+72 — Décembre 2026
 
 ### ✨ Fiche d'un jeu : jeu suivant / précédent

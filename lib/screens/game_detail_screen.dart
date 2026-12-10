@@ -10,6 +10,7 @@ import 'package:flutter_pdfview/flutter_pdfview.dart';
 import 'package:video_player/video_player.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../models/app_state.dart';
 import '../services/metadata_service.dart';
 import '../widgets/metadata_editor_dialog.dart';
@@ -22,6 +23,50 @@ import '../widgets/quick_access.dart';
 import '../utils/image_cache_dir.dart';
 import '../widgets/ui_kit.dart';
 import '../services/media_server.dart';
+
+const _raHashPy = r'''
+import sys, os, hashlib, zipfile
+# Empreinte RetroAchievements d'une ROM (règles rcheevos des systèmes « cartouche »)
+path, system = sys.argv[1], sys.argv[2].lower()
+DISC = {'psx', 'ps2', 'saturn', 'segacd', 'megacd', 'pcenginecd', 'tg-cd', 'dreamcast', 'gamecube', 'wii',
+        'psp', '3do', 'neogeocd', 'pcfx', 'jaguarcd', 'naomi', 'atomiswave', 'cdi', 'amigacd32', 'cdtv'}
+ARCADE = {'mame', 'fbneo', 'neogeo', 'arcade', 'cps1', 'cps2', 'cps3', 'naomi', 'atomiswave'}
+def out(s):
+    print(s); sys.exit(0)
+base, ext = os.path.splitext(os.path.basename(path))
+if system in ARCADE:
+    out('HASH ' + hashlib.md5(base.encode('utf-8')).hexdigest())
+if system in DISC or ext.lower() in ('.m3u', '.cue', '.chd', '.iso', '.bin', '.gdi', '.cdi', '.pbp', '.7z', '.rar'):
+    out('UNSUPPORTED')
+try:
+    if ext.lower() == '.zip':
+        with zipfile.ZipFile(path) as z:
+            names = [n for n in z.namelist() if not n.endswith('/')]
+            if len(names) != 1:
+                out('UNSUPPORTED')
+            data = z.read(names[0])
+    else:
+        if os.path.getsize(path) > 64 * 1024 * 1024:
+            out('UNSUPPORTED')
+        data = open(path, 'rb').read()
+except SystemExit:
+    raise
+except Exception:
+    out('UNSUPPORTED')
+if system in ('nes', 'famicom') and data[:4] == b'NES\x1a':
+    data = data[16:]
+elif system == 'fds' and data[:4] == b'FDS\x1a':
+    data = data[16:]
+elif system in ('snes', 'sfc', 'satellaview', 'sufami', 'snes-msu1') and len(data) % 8192 == 512:
+    data = data[512:]
+elif system == 'atari7800' and data[1:10] == b'ATARI7800':
+    data = data[128:]
+elif system == 'lynx' and data[:4] == b'LYNX':
+    data = data[64:]
+elif system in ('pcengine', 'supergrafx', 'tg16') and len(data) % 131072 == 512:
+    data = data[512:]
+out('HASH ' + hashlib.md5(data).hexdigest())
+''';
 
 class GameDetailScreen extends StatefulWidget {
   final Map<String, dynamic> game;
@@ -99,28 +144,6 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
       ),
     ));
   }
-
-  Widget _navArrow(bool next) => Positioned(
-        top: 0,
-        bottom: 0,
-        left: next ? null : 2,
-        right: next ? 2 : null,
-        child: Center(
-          child: Material(
-            color: Colors.black.withValues(alpha: 0.28),
-            shape: const CircleBorder(),
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: () => _go(next ? 1 : -1),
-              child: Padding(
-                padding: const EdgeInsets.all(4),
-                child: Icon(next ? Icons.chevron_right_rounded : Icons.chevron_left_rounded,
-                    size: 24, color: Colors.white.withValues(alpha: 0.65)),
-              ),
-            ),
-          ),
-        ),
-      );
 
   void _pickRandom() {
     final all = widget.allGames;
@@ -990,9 +1013,81 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
     }
   }
 
+  // ── Jeu pas encore indexé RetroAchievements dans la gamelist : on calcule
+  //    l'empreinte de la ROM sur Batocera et on demande son numéro à RA ──
+  int? _raFoundId;
+  bool _raSearching = false;
+
+  Future<void> _findRa() async {
+    final state = context.read<AppState>();
+    final messenger = ScaffoldMessenger.of(context);
+    final client = state.ssh.client;
+    final name = widget.game['name']?.toString() ?? '';
+    void info(String msg, {bool web = false}) {
+      messenger.showSnackBar(SnackBar(
+        content: Text(msg, style: const TextStyle(color: Colors.white)),
+        backgroundColor: AppColors.surface,
+        behavior: SnackBarBehavior.floating,
+        persist: false,
+        duration: const Duration(seconds: 5),
+        action: web
+            ? SnackBarAction(
+                label: 'Site RA',
+                textColor: AppColors.warning,
+                onPressed: () => launchUrl(
+                    Uri.https('retroachievements.org', '/searchresults.php', {'s': name}),
+                    mode: LaunchMode.externalApplication),
+              )
+            : null,
+      ));
+    }
+    if (!state.isConnected || client == null) {
+      info('Connexion à Batocera requise', web: true);
+      return;
+    }
+    setState(() => _raSearching = true);
+    try {
+      final rom = widget.game['path']?.toString() ?? '';
+      final sys = _resolveSystemName();
+      final b64 = base64.encode(utf8.encode(_raHashPy));
+      String q(String v) => "'${v.replaceAll("'", r"'\''")}'";
+      final session = await client.execute('echo $b64 | base64 -d > /tmp/.foc_rahash.py; python3 /tmp/.foc_rahash.py ${q(rom)} ${q(sys)} 2>/dev/null');
+      final out = utf8.decode(await session.stdout.fold<List<int>>([], (a, b) => a..addAll(b)), allowMalformed: true).trim();
+      await session.done;
+      final m = RegExp(r'HASH ([0-9a-f]{32})').firstMatch(out);
+      if (m == null) {
+        info('Empreinte impossible à calculer pour ce système.', web: true);
+        return;
+      }
+      final http = HttpClient()..connectionTimeout = const Duration(seconds: 8);
+      try {
+        final req = await http.getUrl(Uri.https('retroachievements.org', '/dorequest.php', {'r': 'gameid', 'm': m.group(1)!}));
+        req.headers.set(HttpHeaders.userAgentHeader, 'FoclabrocRemote');
+        final res = await req.close().timeout(const Duration(seconds: 10));
+        final body = await res.transform(utf8.decoder).join();
+        final id = cheevosIdOf((jsonDecode(body) as Map)['GameID']);
+        if (!mounted) return;
+        if (id > 0) {
+          setState(() => _raFoundId = id);
+          widget.game['cheevosId'] = '$id';
+          _openAchievements();
+        } else {
+          info('Jeu non reconnu par RetroAchievements (pas de succès, ou version de ROM différente).', web: true);
+        }
+      } finally {
+        http.close(force: true);
+      }
+    } catch (_) {
+      if (mounted) info('Jeu non reconnu par RetroAchievements (pas de succès, ou version de ROM différente).', web: true);
+    } finally {
+      if (mounted) setState(() => _raSearching = false);
+    }
+  }
+
   // Succès du jeu dans l'appli (progression + liste), même sans le lancer
   void _openAchievements() {
-    final id = cheevosIdOf(widget.game['cheevosId']);
+    var id = cheevosIdOf(widget.game['cheevosId']);
+    if (id <= 0) id = _raFoundId ?? 0;
     if (id <= 0) return;
     RunningAchievementsSheet.show(
       context,
@@ -1018,7 +1113,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
     final hasManual = _manualAvailable ?? false;
     final hasMap = _mapAvailable ?? false;
     final online = context.watch<AppState>().isConnected;
-    final raOn = hasRA; // marche aussi hors ligne (compte RA mémorisé)
+    final raOn = hasRA || (_raFoundId ?? 0) > 0; // marche aussi hors ligne (compte RA mémorisé)
     if (online && !_mediaChecked) {
       _mediaChecked = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1328,14 +1423,19 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                     child: OutlinedButton.icon(
                       onPressed: raOn
                           ? _openAchievements
-                          : () => _showUnavailable('Succès'),
-                      icon: Icon(Icons.emoji_events_rounded, size: 18,
-                          color: raOn ? AppColors.warning : Colors.white24),
-                      label: Text('Succès RetroAchievements',
-                          style: TextStyle(color: raOn ? AppColors.warning : Colors.white24)),
+                          : _raSearching
+                              ? null
+                              : _findRa,
+                      icon: _raSearching
+                          ? const SizedBox(width: 16, height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white38))
+                          : Icon(raOn ? Icons.emoji_events_rounded : Icons.travel_explore_rounded, size: 18,
+                              color: raOn ? AppColors.warning : Colors.white54),
+                      label: Text(raOn ? 'Succès RetroAchievements' : _raSearching ? 'Recherche sur RetroAchievements…' : 'Chercher les succès RetroAchievements',
+                          style: TextStyle(color: raOn ? AppColors.warning : Colors.white54)),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: raOn ? AppColors.warning : Colors.white24,
-                        side: BorderSide(color: raOn ? AppColors.warning : Colors.white12),
+                        foregroundColor: raOn ? AppColors.warning : Colors.white54,
+                        side: BorderSide(color: raOn ? AppColors.warning : Colors.white24),
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
@@ -1384,8 +1484,6 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
         ),
       ),
       ),
-        if (_hasPrev) _navArrow(false),
-        if (_hasNext) _navArrow(true),
         ]),
       ),
     );
