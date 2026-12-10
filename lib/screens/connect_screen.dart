@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/app_state.dart';
@@ -5,6 +6,7 @@ import '../widgets/ui_kit.dart';
 import 'home_screen.dart' show kAppVersion;
 import '../theme/app_theme.dart';
 import '../widgets/quick_access.dart';
+import '../services/lan_discovery.dart';
 
 class ConnectScreen extends StatefulWidget {
   const ConnectScreen({super.key});
@@ -163,9 +165,25 @@ class _ConnectScreenState extends State<ConnectScreen> {
                       ),
                     ],
 
+                    if (!isConnected && state.recentHosts.isEmpty) ...[
+                      const SizedBox(height: 12),
+                      GroupCard(children: [
+                        RowTile(
+                        icon: Icons.radar_rounded,
+                        color: AppColors.success,
+                        iconSize: 40,
+                        title: 'Trouver ma Batocera automatiquement',
+                        subtitle: 'Recherche sur le Wi-Fi, sans taper d\'adresse',
+                        onTap: () => _discover(state),
+                        ),
+                      ]),
+                    ],
+
                     // Formulaire SSH — masqué si connecté
                     if (!isConnected) ...[
-                      const SectionLabel('Paramètres SSH', icon: Icons.key_rounded),
+                      SectionLabel('Paramètres SSH',
+                          icon: Icons.key_rounded,
+                          trailing: SectionAction('Rechercher', onTap: () => _discover(state))),
                       UiCard(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -352,6 +370,137 @@ class _ConnectScreenState extends State<ConnectScreen> {
         ],
       ]),
     );
+  }
+
+  // ── Recherche automatique des Batocera sur le Wi-Fi ──
+  Future<void> _discover(AppState state) async {
+    FocusScope.of(context).unfocus();
+    final hosts = <LanHost>[];
+    var done = 0, total = 0;
+    var finished = false;
+    var noNetwork = false;
+    var cancelled = false;
+    void Function(void Function())? refresh;
+    final scan = LanDiscovery.localAddress().then((me) async {
+      if (me == null) {
+        noNetwork = true;
+        return;
+      }
+      await LanDiscovery.scan(
+        cancelled: () => cancelled,
+        onProgress: (d, t) {
+          done = d;
+          total = t;
+          refresh?.call(() {});
+        },
+        onFound: (h) {
+          hosts.add(h);
+          hosts.sort((a, b) => a.batocera == b.batocera ? 0 : (a.batocera ? -1 : 1));
+          refresh?.call(() {});
+        },
+      );
+    }).whenComplete(() {
+      finished = true;
+      refresh?.call(() {});
+    });
+
+    final picked = await showModalBottomSheet<LanHost>(
+      context: context,
+      useRootNavigator: true,
+      backgroundColor: AppColors.surface,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => StatefulBuilder(builder: (ctx, setS) {
+        refresh = (fn) {
+          if (ctx.mounted) setS(fn);
+        };
+        final bat = hosts.where((h) => h.batocera).length;
+        return SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.7),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 4),
+                child: Row(children: [
+                  const Icon(Icons.radar_rounded, color: AppColors.success, size: 20),
+                  const SizedBox(width: 8),
+                  const Expanded(
+                    child: Text('Batocera sur le réseau',
+                        style: TextStyle(color: AppColors.text, fontSize: 17, fontWeight: FontWeight.w800)),
+                  ),
+                  if (bat > 0)
+                    StatusPill(label: '{n} trouvée(s)'.replaceAll('{n}', '$bat'), color: AppColors.success),
+                ]),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 6, 20, 8),
+                child: noNetwork
+                    ? const Text('Pas de réseau Wi-Fi local détecté.', style: TextStyle(color: AppColors.textMuted, fontSize: 12.5))
+                    : finished
+                        ? Text(hosts.isEmpty ? 'Aucune machine trouvée. Vérifie que le téléphone est sur le même Wi-Fi que Batocera.' : 'Touche une machine pour t\'y connecter.',
+                            style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5))
+                        : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            const Text('Recherche sur le Wi-Fi…', style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
+                            const SizedBox(height: 8),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(4),
+                              child: LinearProgressIndicator(
+                                value: total == 0 ? null : done / total,
+                                minHeight: 5,
+                                color: AppColors.success,
+                                backgroundColor: Colors.white.withValues(alpha: 0.06),
+                              ),
+                            ),
+                          ]),
+              ),
+              Flexible(
+                child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(12, 4, 12, 16), children: [
+                  for (final h in hosts)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Material(
+                        color: h.batocera ? AppColors.success.withValues(alpha: 0.10) : Colors.white.withValues(alpha: 0.04),
+                        borderRadius: BorderRadius.circular(14),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(14),
+                          onTap: () => Navigator.of(ctx).pop(h),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                            child: Row(children: [
+                              Icon(h.batocera ? Icons.sports_esports_rounded : Icons.computer_rounded,
+                                  color: h.batocera ? AppColors.success : AppColors.textMuted, size: 22),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                  Text(h.name.isNotEmpty ? h.name : (h.batocera ? 'Batocera' : 'Autre appareil SSH'),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(color: AppColors.text, fontSize: 14.5, fontWeight: FontWeight.w700)),
+                                  Text(h.batocera ? 'Batocera · ${h.ip}' : 'Autre appareil SSH · ${h.ip}',
+                                      style: const TextStyle(color: AppColors.textMuted, fontSize: 12, fontFamily: 'monospace')),
+                                ]),
+                              ),
+                              const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
+                            ]),
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (!finished && hosts.isEmpty) const SkeletonList(count: 2, leading: true, padding: EdgeInsets.zero),
+                ]),
+              ),
+            ]),
+          ),
+        );
+      }),
+    );
+    cancelled = true;
+    refresh = null;
+    unawaited(scan);
+    if (picked == null || !mounted) return;
+    _ipCtrl.text = picked.ip;
+    if (_nameCtrl.text.trim().isEmpty && picked.name.isNotEmpty) _nameCtrl.text = picked.name;
+    _connect(state);
   }
 
   Widget _recentCard(AppState state, String entry) {

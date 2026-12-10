@@ -551,7 +551,7 @@ class _InAppFilePickerState extends State<InAppFilePicker> {
         onTap: () => _enter(e.path),
         child: Column(
           children: [
-            const Expanded(
+            Expanded(
               child: Center(
                 child: Icon(Icons.folder_rounded, color: AppColors.accent, size: 48),
               ),
@@ -645,7 +645,7 @@ class _InAppFilePickerState extends State<InAppFilePicker> {
                 ),
               ),
             if (isSelected)
-              const Positioned(
+              Positioned(
                 top: 4, right: 4,
                 child: Icon(Icons.check_circle_rounded, color: AppColors.accent, size: 22),
               ),
@@ -675,7 +675,7 @@ class _InAppFilePickerState extends State<InAppFilePicker> {
   Widget _buildBody() {
     switch (_permState) {
       case _PermState.checking:
-        return const Center(
+        return Center(
           child: CircularProgressIndicator(color: AppColors.accent),
         );
       case _PermState.denied:
@@ -712,17 +712,17 @@ class _InAppFilePickerState extends State<InAppFilePicker> {
             if (_multiMode)
               TextButton.icon(
                 onPressed: _selected.isEmpty ? null : _confirmMulti,
-                icon: const Icon(Icons.check_rounded, size: 18, color: AppColors.accent),
+                icon: Icon(Icons.check_rounded, size: 18, color: AppColors.accent),
                 label: Text(
                   'OK (${_selected.length})',
-                  style: const TextStyle(color: AppColors.accent, fontSize: 13),
+                  style: TextStyle(color: AppColors.accent, fontSize: 13),
                 ),
               )
             else if (widget.pickFolderMode && _stack.isNotEmpty && _permState == _PermState.granted)
               TextButton.icon(
                 onPressed: _confirmFolder,
-                icon: const Icon(Icons.check_rounded, size: 18, color: AppColors.accent),
-                label: const Text(
+                icon: Icon(Icons.check_rounded, size: 18, color: AppColors.accent),
+                label: Text(
                   'Choose this folder',
                   style: TextStyle(color: AppColors.accent, fontSize: 13),
                 ),

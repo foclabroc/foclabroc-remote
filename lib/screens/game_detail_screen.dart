@@ -1180,10 +1180,13 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                 child: Row(children: [
                   if (_sysLogo != null)
                     Padding(
-                      padding: const EdgeInsets.all(6),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                       child: _sysLogo![0] == 0x3C
-                          ? SizedBox(width: 60, height: 40, child: SvgPicture.memory(_sysLogo!, fit: BoxFit.contain))
-                          : Image.memory(_sysLogo!, fit: BoxFit.contain, width: 60),
+                          ? SizedBox(width: 84, height: 48, child: SvgPicture.memory(_sysLogo!, fit: BoxFit.contain))
+                          : SizedBox(
+                              width: 84,
+                              height: 48,
+                              child: Image.memory(_sysLogo!, fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
                     ),
                   if (_sysLogo != null)
                     Container(width: 1, height: 40, color: Colors.white10),
@@ -1191,9 +1194,12 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                     child: _wheelBytes != null
                         ? GestureDetector(
                             onTap: () => _showMedia(_wheelBytes!),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(10),
-                              child: Image.memory(_wheelBytes!, fit: BoxFit.contain),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 6),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(6),
+                                child: Image.memory(_wheelBytes!, fit: BoxFit.contain),
+                              ),
                             ),
                           )
                         : Center(
@@ -1505,14 +1511,21 @@ class _InfoChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = color ?? Colors.white38;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(icon, size: 12, color: c),
-        const SizedBox(width: 4),
-        Flexible(child: Text(label, style: TextStyle(color: c, fontSize: 11), overflow: TextOverflow.ellipsis)),
-      ]),
+    // Suit le réglage « Taille du texte » (Paramètres) : 11 → 13 → 15 → 17
+    return ValueListenableBuilder<double>(
+      valueListenable: UiPrefs.descSize,
+      builder: (_, size, __) {
+        final fs = size - 1;
+        final c = color ?? (size > 12 ? Colors.white60 : Colors.white38);
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icon, size: fs + 1, color: c),
+            const SizedBox(width: 4),
+            Flexible(child: Text(label, style: TextStyle(color: c, fontSize: fs), overflow: TextOverflow.ellipsis)),
+          ]),
+        );
+      },
     );
   }
 }

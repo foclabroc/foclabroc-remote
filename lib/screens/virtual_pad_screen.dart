@@ -1018,7 +1018,7 @@ class _HotkeyButtonState extends State<_HotkeyButton> {
           ],
           border: Border.all(color: AppColors.accent.withValues(alpha: 0.5), width: 2),
         ),
-        child: const Icon(Icons.home_rounded, color: AppColors.accent, size: 26),
+        child: Icon(Icons.home_rounded, color: AppColors.accent, size: 26),
       ),
     );
   }

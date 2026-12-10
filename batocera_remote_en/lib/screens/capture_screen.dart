@@ -406,7 +406,7 @@ class _RecordButton extends StatelessWidget {
           ),
           alignment: Alignment.center,
           child: busy
-              ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.accent))
+              ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.accent))
               : AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
                   width: recording ? 24 : 46,

@@ -31,6 +31,59 @@ class SettingsScreen extends StatelessWidget {
                     // ── Display ─────────────────────────────────────
                     const SectionLabel('Display', icon: Icons.palette_rounded),
                     GroupCard(children: [
+                      ValueListenableBuilder<int>(
+                        valueListenable: UiPrefs.accent,
+                        builder: (context, argb, _) => Padding(
+                          padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Row(children: [
+                              Container(
+                                width: 36,
+                                height: 36,
+                                decoration: BoxDecoration(
+                                  color: Color(argb).withValues(alpha: 0.16),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Icon(Icons.color_lens_rounded, color: Color(argb), size: 20),
+                              ),
+                              const SizedBox(width: 12),
+                              const Expanded(
+                                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                  Text('Accent color',
+                                      style: TextStyle(color: AppColors.text, fontSize: 14.5, fontWeight: FontWeight.w600)),
+                                  SizedBox(height: 2),
+                                  Text('Buttons, active tab, links… across the app',
+                                      style: TextStyle(color: AppColors.textMuted, fontSize: 12, height: 1.3)),
+                                ]),
+                              ),
+                            ]),
+                            const SizedBox(height: 12),
+                            Wrap(spacing: 10, runSpacing: 10, children: [
+                              for (final c in UiPrefs.accents)
+                                GestureDetector(
+                                  onTap: () => UiPrefs.setAccent(c),
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 200),
+                                    width: 34,
+                                    height: 34,
+                                    decoration: BoxDecoration(
+                                      color: Color(c),
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                          color: c == argb ? Colors.white : Colors.transparent, width: 2.5),
+                                      boxShadow: c == argb
+                                          ? [BoxShadow(color: Color(c).withValues(alpha: 0.55), blurRadius: 10)]
+                                          : null,
+                                    ),
+                                    child: c == argb
+                                        ? const Icon(Icons.check_rounded, color: Colors.white, size: 18)
+                                        : null,
+                                  ),
+                                ),
+                            ]),
+                          ]),
+                        ),
+                      ),
                       ValueListenableBuilder<bool>(
                         valueListenable: UiPrefs.ambient,
                         builder: (context, on, _) => _OptionSwitch(
@@ -88,15 +141,15 @@ class SettingsScreen extends StatelessWidget {
                                   color: AppColors.accent.withValues(alpha: 0.14),
                                   borderRadius: BorderRadius.circular(10),
                                 ),
-                                child: const Icon(Icons.format_size_rounded, color: AppColors.accent, size: 20),
+                                child: Icon(Icons.format_size_rounded, color: AppColors.accent, size: 20),
                               ),
                               const SizedBox(width: 12),
                               const Expanded(
                                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                  Text('Description size',
+                                  Text('Text size',
                                       style: TextStyle(color: AppColors.text, fontSize: 14.5, fontWeight: FontWeight.w600)),
                                   SizedBox(height: 2),
-                                  Text('Summary text on a game page',
+                                  Text('Description and info (genre, year, play time…) on a game page',
                                       style: TextStyle(color: AppColors.textMuted, fontSize: 12, height: 1.3)),
                                 ]),
                               ),
@@ -108,6 +161,16 @@ class SettingsScreen extends StatelessWidget {
                               onChanged: UiPrefs.setDescSize,
                             ),
                             const SizedBox(height: 10),
+                            Row(children: [
+                              Icon(Icons.category_rounded, size: size, color: size > 12 ? Colors.white60 : Colors.white38),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text('Arcade / Racing · 1985 · Played 48 times',
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(color: size > 12 ? Colors.white60 : Colors.white38, fontSize: size - 1)),
+                              ),
+                            ]),
+                            const SizedBox(height: 6),
                             Text('Preview: you play a knight who must recover strange objects from another time.',
                                 style: TextStyle(
                                     color: size > 12 ? Colors.white70 : Colors.white60, fontSize: size, height: 1.6)),

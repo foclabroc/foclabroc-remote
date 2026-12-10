@@ -1027,7 +1027,7 @@ final systems = list
           child: Padding(
             padding: const EdgeInsets.fromLTRB(14, 14, 16, 14),
             child: Row(children: [
-              const IconTile(Icons.apps_rounded, Colors.white, background: AppColors.accent, size: 46, radius: 14, iconSize: 26),
+              IconTile(Icons.apps_rounded, Colors.white, background: AppColors.accent, size: 46, radius: 14, iconSize: 26),
               const SizedBox(width: 12),
               const Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

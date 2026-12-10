@@ -19,7 +19,11 @@ class AppColors {
   static const borderStrong = Color(0x24FFFFFF); // ~14 % blanc
 
   // Accent & états
-  static const accent = Color(0xFFE5383B);
+  // Couleur d'accent : choisie dans Paramètres (rouge par défaut)
+  static const accentDefault = Color(0xFFE5383B);
+  static Color _accent = accentDefault;
+  static Color get accent => _accent;
+  static set accent(Color c) => _accent = c;
   static const success = Color(0xFF3DDC84);
   static const warning = Color(0xFFFFB020);
   static const danger = Color(0xFFFF5A5F);
@@ -212,7 +216,7 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
-          borderSide: const BorderSide(color: AppColors.accent, width: 1.4),
+          borderSide: BorderSide(color: AppColors.accent, width: 1.4),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
@@ -289,7 +293,7 @@ class AppTheme {
         inactiveTrackColor: Colors.white12,
         trackHeight: 4,
       ),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(
+      progressIndicatorTheme: ProgressIndicatorThemeData(
         color: AppColors.accent,
         linearTrackColor: Colors.white10,
         circularTrackColor: Colors.transparent,
@@ -307,7 +311,7 @@ class AppTheme {
         shape: rounded(AppRadius.md),
       ),
       dividerTheme: const DividerThemeData(color: AppColors.border, thickness: 1, space: 1),
-      tabBarTheme: const TabBarThemeData(
+      tabBarTheme: TabBarThemeData(
         labelColor: AppColors.text,
         unselectedLabelColor: AppColors.textMuted,
         indicatorColor: AppColors.accent,

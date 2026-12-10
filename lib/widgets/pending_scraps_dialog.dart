@@ -20,7 +20,7 @@ class PendingScrapsDialog extends StatelessWidget {
     return AlertDialog(
       backgroundColor: AppColors.surface,
       title: Row(children: [
-        const Icon(Icons.cloud_upload_rounded, color: AppColors.accent, size: 20),
+        Icon(Icons.cloud_upload_rounded, color: AppColors.accent, size: 20),
         const SizedBox(width: 8),
         Expanded(
           child: Text(

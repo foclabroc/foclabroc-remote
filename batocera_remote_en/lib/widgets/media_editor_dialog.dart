@@ -177,7 +177,7 @@ class _MediaEditorDialogState extends State<MediaEditorDialog> {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(8),
-            borderSide: const BorderSide(color: AppColors.accent),
+            borderSide: BorderSide(color: AppColors.accent),
           ),
         ),
         child: child,
@@ -339,7 +339,7 @@ class _MediaEditorDialogState extends State<MediaEditorDialog> {
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
             tooltip: hasExisting || hasNewPick ? 'Replace' : 'Choose a file',
-            icon: const Icon(Icons.upload_file_rounded, color: AppColors.accent),
+            icon: Icon(Icons.upload_file_rounded, color: AppColors.accent),
             onPressed: () => _pickFile(tag),
           ),
         ],
@@ -356,7 +356,7 @@ class _MediaEditorDialogState extends State<MediaEditorDialog> {
       contentPadding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
       actionsPadding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
       title: Row(children: [
-        const Icon(Icons.image_rounded, color: AppColors.accent, size: 22),
+        Icon(Icons.image_rounded, color: AppColors.accent, size: 22),
         const SizedBox(width: 8),
         Expanded(
           child: Text(

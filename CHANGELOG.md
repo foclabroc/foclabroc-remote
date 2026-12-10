@@ -4,6 +4,21 @@ Historique complet des versions depuis la création du projet.
 
 ---
 
+## v3.46.0+76 — Décembre 2026
+
+### ✨ Trouver sa Batocera automatiquement
+- **Connexion → « Rechercher »** (à côté de « Paramètres SSH ») et, tant qu'aucune machine n'est enregistrée, une carte **« Trouver ma Batocera automatiquement »** : l'appli parcourt le Wi-Fi du téléphone (machines avec SSH ouvert, 64 à la fois, quelques secondes), récupère le **nom réseau** de chacune (nom Samba/NetBIOS — Batocera répond « BATOCERA » ou le nom que tu lui as donné — sinon le nom donné par la box) et met les **Batocera en tête**, en vert ; les autres appareils SSH sont listés en dessous (Batocera renommée)
+- Un appui remplit l'adresse (et le nom s'il est vide) et se connecte. Aucun identifiant n'est essayé sur les machines trouvées
+
+### ✨ Paramètres → Couleur d'accent
+- 8 couleurs au choix (rouge d'origine, orange, jaune, vert, turquoise, bleu, violet, rose) pour les boutons, l'onglet actif, les liens… dans **toute l'appli**, appliquées **instantanément** et mémorisées
+
+### 🔄 Fiche d'un jeu
+- **Paramètres → Taille du texte** (ex-« Taille des descriptions ») agrandit aussi la **ligne d'infos** sous le titre (genre, développeur, éditeur, année, nombre de parties, temps de jeu), avec un texte plus clair à partir de « Grand » ; l'aperçu montre les deux
+- **Bandeau du haut** : logo du système plus grand (84 × 48 au lieu de 60 de large), logo du jeu un peu moins haut pour mieux respirer
+
+---
+
 ## v3.45.0+75 — Décembre 2026
 
 ### ✨ Paramètres → Taille des descriptions

@@ -265,7 +265,7 @@ class _MetadataEditorDialogState extends State<MetadataEditorDialog> {
               titlePadding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
               contentPadding: const EdgeInsets.fromLTRB(8, 0, 8, 0),
               actionsPadding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-              title: const Row(children: [
+              title: Row(children: [
                 Icon(Icons.checklist_rounded,
                     color: AppColors.accent, size: 20),
                 SizedBox(width: 8),
@@ -374,7 +374,7 @@ class _MetadataEditorDialogState extends State<MetadataEditorDialog> {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(8),
-            borderSide: const BorderSide(color: AppColors.accent),
+            borderSide: BorderSide(color: AppColors.accent),
           ),
         ),
       ),
@@ -411,7 +411,7 @@ class _MetadataEditorDialogState extends State<MetadataEditorDialog> {
               titlePadding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
               contentPadding: const EdgeInsets.fromLTRB(8, 0, 8, 0),
               actionsPadding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-              title: const Row(children: [
+              title: Row(children: [
                 Icon(Icons.checklist_rounded,
                     color: AppColors.accent, size: 20),
                 SizedBox(width: 8),
@@ -528,7 +528,7 @@ class _MetadataEditorDialogState extends State<MetadataEditorDialog> {
               titlePadding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
               contentPadding: const EdgeInsets.fromLTRB(8, 0, 8, 0),
               actionsPadding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-              title: const Row(children: [
+              title: Row(children: [
                 Icon(Icons.public_rounded,
                     color: AppColors.accent, size: 20),
                 SizedBox(width: 8),
@@ -634,7 +634,7 @@ class _MetadataEditorDialogState extends State<MetadataEditorDialog> {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(8),
-            borderSide: const BorderSide(color: AppColors.accent),
+            borderSide: BorderSide(color: AppColors.accent),
           ),
         ),
         child: child,
@@ -651,7 +651,7 @@ class _MetadataEditorDialogState extends State<MetadataEditorDialog> {
       contentPadding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
       actionsPadding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
       title: Row(children: [
-        const Icon(Icons.edit_note_rounded, color: AppColors.accent, size: 22),
+        Icon(Icons.edit_note_rounded, color: AppColors.accent, size: 22),
         const SizedBox(width: 8),
         Expanded(
           child: Text(

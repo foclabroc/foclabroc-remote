@@ -25,7 +25,7 @@ import '../widgets/update_installer.dart';
 import '../widgets/whats_new_dialog.dart';
 import 'settings_screen.dart';
 
-const kAppVersion = '3.45-FR';
+const kAppVersion = '3.46-FR';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -181,7 +181,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
-        title: const Row(children: [
+        title: Row(children: [
           Icon(Icons.system_update_rounded, color: AppColors.accent),
           SizedBox(width: 10),
           Expanded(

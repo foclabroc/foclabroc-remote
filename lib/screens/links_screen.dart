@@ -34,7 +34,7 @@ class LinksScreen extends StatelessWidget {
                     tint: AppColors.accent,
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       Row(children: [
-                        const IconTile(Icons.system_update_rounded, Colors.white,
+                        IconTile(Icons.system_update_rounded, Colors.white,
                             background: AppColors.accent, size: 46, radius: 14, iconSize: 24),
                         const SizedBox(width: 12),
                         Expanded(

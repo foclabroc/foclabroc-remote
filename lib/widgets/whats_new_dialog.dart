@@ -10,7 +10,7 @@ class WhatsNewDialog extends StatefulWidget {
   const WhatsNewDialog({super.key});
 
   /// Change à chaque nouvelle liste de nouveautés.
-  static const version = '3.44';
+  static const version = '3.46';
   static const _prefKey = 'whats_new_hidden_version';
 
   /// Affiche le message si l'utilisateur ne l'a pas masqué pour cette version.
@@ -36,7 +36,11 @@ class WhatsNewDialog extends StatefulWidget {
 class _WhatsNewDialogState extends State<WhatsNewDialog> {
   bool _hide = false;
 
-  static const _items = <(IconData, Color, String, String)>[
+  static final _items = <(IconData, Color, String, String)>[
+    (Icons.radar_rounded, AppColors.success, 'Trouver sa Batocera',
+        'Connexion → Rechercher : l\'appli trouve toute seule les Batocera sur ton Wi-Fi, plus besoin de taper l\'adresse.'),
+    (Icons.color_lens_rounded, UiColors.purple, 'Couleur d\'accent',
+        'Paramètres → Couleur d\'accent : 8 couleurs au choix pour toute l\'appli.'),
     (Icons.tune_rounded, UiColors.info, 'Nouvel onglet Paramètres',
         'Menu → Paramètres : active ou coupe le fond ambiance, le contour coloré, le balayage entre jeux et les chargements animés. La mise en cache des médias et le cache y sont aussi.'),
     (Icons.swipe_rounded, UiColors.purple, 'Jeu suivant / précédent',
@@ -88,7 +92,7 @@ class _WhatsNewDialogState extends State<WhatsNewDialog> {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 6),
             child: Row(children: [
-              const IconTile(Icons.celebration_rounded, Colors.white, background: AppColors.accent, size: 42, radius: 13),
+              IconTile(Icons.celebration_rounded, Colors.white, background: AppColors.accent, size: 42, radius: 13),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

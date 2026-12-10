@@ -18,6 +18,7 @@ void main() async {
   // Empêche la mise en veille tant que l'app est ouverte
   await WakelockPlus.enable();
   await UiPrefs.load();
+  AppColors.accent = Color(UiPrefs.accent.value);
   runApp(
     ChangeNotifierProvider(
       create: (_) => AppState(),
@@ -31,13 +32,30 @@ class BatoceraRemoteApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Foclabroc Remote',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.dark(),
-      home: const SplashScreen(),
+    // Accent color changed in Settings: theme rebuilt + whole screen redrawn
+    return ValueListenableBuilder<int>(
+      valueListenable: UiPrefs.accent,
+      builder: (context, argb, _) {
+        AppColors.accent = Color(argb);
+        WidgetsBinding.instance.addPostFrameCallback((_) => _rebuildAll(context));
+        return MaterialApp(
+          title: 'Foclabroc Remote',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.dark(),
+          home: const SplashScreen(),
+        );
+      },
     );
   }
+}
+
+/// Redraws every element (those reading AppColors.accent directly).
+void _rebuildAll(BuildContext context) {
+  void mark(Element e) {
+    e.markNeedsBuild();
+    e.visitChildren(mark);
+  }
+  if (context.mounted) (context as Element).visitChildren(mark);
 }
 
 class SplashScreen extends StatefulWidget {
@@ -174,7 +192,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                         ),
                         const SizedBox(height: 4),
                         ShaderMask(
-                          shaderCallback: (bounds) => const LinearGradient(
+                          shaderCallback: (bounds) => LinearGradient(
                             colors: [AppColors.accent, Color(0xFFFF6060)],
                           ).createShader(bounds),
                           child: const Text('BATOCERA REMOTE',
@@ -205,7 +223,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                     child: LinearProgressIndicator(
                       value: _ctrl.value,
                       backgroundColor: Colors.white12,
-                      valueColor: const AlwaysStoppedAnimation(AppColors.accent),
+                      valueColor: AlwaysStoppedAnimation(AppColors.accent),
                       minHeight: 3,
                     ),
                   ),

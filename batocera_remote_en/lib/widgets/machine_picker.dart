@@ -113,7 +113,7 @@ class _MachineTile extends StatelessWidget {
                   ),
                 ]),
               ),
-              if (active) const Icon(Icons.check_circle_rounded, color: AppColors.accent, size: 20),
+              if (active) Icon(Icons.check_circle_rounded, color: AppColors.accent, size: 20),
             ]),
           ),
         ),

@@ -34,6 +34,27 @@ class UiPrefs {
     } catch (_) {}
   }
 
+  /// Couleur d'accent (valeur ARGB), choisie parmi [accents].
+  static final accent = ValueNotifier<int>(0xFFE5383B);
+  static const accents = [
+    0xFFE5383B, // rouge (d'origine)
+    0xFFFF7A1A, // orange
+    0xFFF5B700, // jaune
+    0xFF2EC27E, // vert
+    0xFF14B8C4, // turquoise
+    0xFF3B82F6, // bleu
+    0xFF8B5CF6, // violet
+    0xFFEC4899, // rose
+  ];
+
+  static Future<void> setAccent(int argb) async {
+    accent.value = argb;
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setInt('ui_accent', argb);
+    } catch (_) {}
+  }
+
   static const _keys = {
     'ui_ambient': 0,
     'ui_glow': 1,
@@ -50,6 +71,8 @@ class UiPrefs {
         final v = p.getBool(k);
         if (v != null) _all[i].value = v;
       });
+      final a = p.getInt('ui_accent');
+      if (a != null && accents.contains(a)) accent.value = a;
       final d = p.getDouble('ui_desc_size');
       if (d != null && descSizes.contains(d)) descSize.value = d;
     } catch (_) {}
