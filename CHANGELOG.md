@@ -4,6 +4,15 @@ Historique complet des versions depuis la création du projet.
 
 ---
 
+## v3.47.0+77 — Décembre 2026
+
+### ✨ Options avancées du jeu
+- Nouveau bouton **« Options avancées du jeu »** sur la fiche d'un jeu : les mêmes réglages que « Options avancées du jeu » de Batocera, **pour ce jeu uniquement**
+- **Émulateur / cœur** au choix (Auto = celui du système), puis toutes les options **propres à l'émulateur et au cœur utilisés** : ratio, shaders, décorations, rembobinage, réduction de latence, options du cœur (overclock, résolution interne…), etc. — la liste est lue dans `es_features.cfg` de la Batocera, elle suit donc sa version
+- Libellés et choix **traduits comme dans Batocera** (traductions d'EmulationStation lues sur la machine), rangés par rubrique ; « Auto » affiche la valeur héritée du système ou du réglage global
+- Écrit dans `batocera.conf` (`système["fichier"].option=valeur`, retiré en repassant sur Auto), pris en compte au **prochain lancement** ; bouton **« Tout remettre en Auto »**
+- Changer d'émulateur ou de cœur recharge aussitôt la liste des options
+
 ## v3.46.0+76 — Décembre 2026
 
 ### ✨ Trouver sa Batocera automatiquement

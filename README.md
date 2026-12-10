@@ -110,6 +110,7 @@ EmulationStation réécrit le `gamelist.xml` à la sortie de chaque jeu (pour me
   - Bouton **Lancer** (quitte le jeu en cours automatiquement avec notification)
   - **Éditer métadonnées** — 12 champs éditables (genre, langue, région, note, date, favori...)
   - **Éditer médias** — upload/suppression Logo, Jaquette, Image avec preview + undo
+  - **Options avancées du jeu** — émulateur / cœur et options propres au système, à l'émulateur et au cœur (ratio, shaders, décorations, latence, options du cœur…), pour ce jeu uniquement
   - Bouton **🔄 Refresh** (invalide le cache local + reload)
   - Visionneuse **Manuel** (PDF ou image)
   - Visionneuse **Map** (PDF ou image, zoomable)

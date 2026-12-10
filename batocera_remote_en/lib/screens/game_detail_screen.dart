@@ -15,6 +15,7 @@ import '../models/app_state.dart';
 import '../services/metadata_service.dart';
 import '../widgets/metadata_editor_dialog.dart';
 import '../widgets/media_editor_dialog.dart';
+import '../widgets/game_options_sheet.dart';
 import '../theme/app_theme.dart';
 import '../utils/cheevos.dart';
 import '../utils/media_check.dart';
@@ -1476,6 +1477,30 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                       style: OutlinedButton.styleFrom(
                         foregroundColor: online ? AppColors.accent : Colors.white24,
                         side: BorderSide(color: online ? AppColors.accent : Colors.white12),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                    ),
+                  ),
+
+                  // Advanced game options (per system / emulator / core)
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: online
+                          ? () => showGameOptions(context,
+                              ssh: context.read<AppState>().ssh,
+                              system: _resolveSystemName(),
+                              romPath: game['path']?.toString() ?? '',
+                              name: game['name']?.toString() ?? '')
+                          : null,
+                      icon: Icon(Icons.tune_rounded, size: 18, color: online ? Colors.cyanAccent : Colors.white24),
+                      label: Text('Advanced game options',
+                          style: TextStyle(color: online ? Colors.cyanAccent : Colors.white24)),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: online ? Colors.cyanAccent : Colors.white24,
+                        side: BorderSide(color: online ? Colors.cyanAccent : Colors.white12),
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
