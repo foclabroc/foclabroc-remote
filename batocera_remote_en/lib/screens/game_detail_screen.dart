@@ -1289,8 +1289,12 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
 
                   if (game['desc'] != null && game['desc'].toString().isNotEmpty) ...[
                     const SizedBox(height: 14),
-                    Text(game['desc'].toString(),
-                        style: const TextStyle(color: Colors.white60, fontSize: 12, height: 1.6)),
+                    ValueListenableBuilder<double>(
+                      valueListenable: UiPrefs.descSize,
+                      builder: (_, size, __) => Text(game['desc'].toString(),
+                          style: TextStyle(
+                              color: size > 12 ? Colors.white70 : Colors.white60, fontSize: size, height: 1.6)),
+                    ),
                   ],
 
                   const SizedBox(height: 16),

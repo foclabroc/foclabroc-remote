@@ -22,6 +22,18 @@ class UiPrefs {
   /// Reflet animé sur les formes grises de chargement.
   static final animatedLoading = ValueNotifier<bool>(true);
 
+  /// Taille du texte des descriptions (fiche d'un jeu).
+  static final descSize = ValueNotifier<double>(12);
+  static const descSizes = [12.0, 14.0, 16.0, 18.0];
+
+  static Future<void> setDescSize(double v) async {
+    descSize.value = v;
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setDouble('ui_desc_size', v);
+    } catch (_) {}
+  }
+
   static const _keys = {
     'ui_ambient': 0,
     'ui_glow': 1,
@@ -38,6 +50,8 @@ class UiPrefs {
         final v = p.getBool(k);
         if (v != null) _all[i].value = v;
       });
+      final d = p.getDouble('ui_desc_size');
+      if (d != null && descSizes.contains(d)) descSize.value = d;
     } catch (_) {}
   }
 

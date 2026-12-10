@@ -4,6 +4,13 @@ Historique complet des versions depuis la création du projet.
 
 ---
 
+## v3.45.0+75 — Décembre 2026
+
+### ✨ Paramètres → Taille des descriptions
+- Nouveau réglage **Normal / Grand / Très grand / Énorme** pour le texte de présentation sur la fiche d'un jeu (12 → 14 → 16 → 18), avec **aperçu en direct** ; à partir de « Grand », le texte est aussi un peu plus clair pour une meilleure lisibilité
+
+---
+
 ## v3.44.0+74 — Décembre 2026
 
 ### ✨ Nouvel onglet « Paramètres » (menu de gauche, section Plus)

@@ -75,6 +75,45 @@ class SettingsScreen extends StatelessWidget {
                           onChanged: (v) => UiPrefs.set(UiPrefs.animatedLoading, v),
                         ),
                       ),
+                      ValueListenableBuilder<double>(
+                        valueListenable: UiPrefs.descSize,
+                        builder: (context, size, _) => Padding(
+                          padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Row(children: [
+                              Container(
+                                width: 36,
+                                height: 36,
+                                decoration: BoxDecoration(
+                                  color: AppColors.accent.withValues(alpha: 0.14),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: const Icon(Icons.format_size_rounded, color: AppColors.accent, size: 20),
+                              ),
+                              const SizedBox(width: 12),
+                              const Expanded(
+                                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                  Text('Description size',
+                                      style: TextStyle(color: AppColors.text, fontSize: 14.5, fontWeight: FontWeight.w600)),
+                                  SizedBox(height: 2),
+                                  Text('Summary text on a game page',
+                                      style: TextStyle(color: AppColors.textMuted, fontSize: 12, height: 1.3)),
+                                ]),
+                              ),
+                            ]),
+                            const SizedBox(height: 10),
+                            SegmentedPills<double>(
+                              options: const [(12.0, 'Normal', null), (14.0, 'Large', null), (16.0, 'Larger', null), (18.0, 'Huge', null)],
+                              selected: size,
+                              onChanged: UiPrefs.setDescSize,
+                            ),
+                            const SizedBox(height: 10),
+                            Text('Preview: you play a knight who must recover strange objects from another time.',
+                                style: TextStyle(
+                                    color: size > 12 ? Colors.white70 : Colors.white60, fontSize: size, height: 1.6)),
+                          ]),
+                        ),
+                      ),
                     ]),
 
                     // ── Application ─────────────────────────────────────
