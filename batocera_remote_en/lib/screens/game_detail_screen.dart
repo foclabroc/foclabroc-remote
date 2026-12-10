@@ -23,6 +23,7 @@ import '../widgets/quick_access.dart';
 import '../utils/image_cache_dir.dart';
 import '../widgets/ui_kit.dart';
 import '../services/media_server.dart';
+import '../services/ui_prefs.dart';
 
 const _raHashPy = r'''
 import sys, os, hashlib, zipfile
@@ -1144,7 +1145,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
       ),
       body: GestureDetector(
         behavior: HitTestBehavior.translucent,
-        onHorizontalDragEnd: widget.playlist == null
+        onHorizontalDragEnd: widget.playlist == null || !UiPrefs.swipe.value
             ? null
             : (d) {
                 final v = d.primaryVelocity ?? 0;

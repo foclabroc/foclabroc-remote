@@ -10,7 +10,7 @@ class WhatsNewDialog extends StatefulWidget {
   const WhatsNewDialog({super.key});
 
   /// Change à chaque nouvelle liste de nouveautés.
-  static const version = '3.42';
+  static const version = '3.44';
   static const _prefKey = 'whats_new_hidden_version';
 
   /// Affiche le message si l'utilisateur ne l'a pas masqué pour cette version.
@@ -37,12 +37,14 @@ class _WhatsNewDialogState extends State<WhatsNewDialog> {
   bool _hide = false;
 
   static const _items = <(IconData, Color, String, String)>[
+    (Icons.tune_rounded, UiColors.info, 'Nouvel onglet Paramètres',
+        'Menu → Paramètres : active ou coupe le fond ambiance, le contour coloré, le balayage entre jeux et les chargements animés. La mise en cache des médias et le cache y sont aussi.'),
     (Icons.swipe_rounded, UiColors.purple, 'Jeu suivant / précédent',
         'Sur la fiche d\'un jeu, balaie à gauche ou à droite (ou touche les petites flèches) pour passer au jeu suivant de la liste.'),
     (Icons.bolt_rounded, AppColors.warning, 'Transferts rapides',
         'Images, manuels et fichiers bien plus rapides ; vidéos en streaming, sans attendre le téléchargement.'),
     (Icons.download_for_offline_rounded, UiColors.info, 'Mise en cache des médias',
-        'Système → Mettre en cache tous les médias : refait, bien plus rapide, compressé ou original, continue en arrière-plan.'),
+        'Paramètres → Mettre en cache tous les médias : refait, bien plus rapide, compressé ou original, continue en arrière-plan.'),
     (Icons.keyboard_rounded, AppColors.accent, 'Recherche pendant la frappe',
         'Les résultats s\'affichent enfin pendant que le clavier est ouvert.'),
     (Icons.search_rounded, AppColors.success, 'Recherche instantanée',

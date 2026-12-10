@@ -4,6 +4,19 @@ Historique complet des versions depuis la création du projet.
 
 ---
 
+## v3.44.0+74 — Décembre 2026
+
+### ✨ Nouvel onglet « Paramètres » (menu de gauche, section Plus)
+- **Affichage** — chaque option s'active / se coupe d'un appui, appliquée tout de suite et mémorisée :
+  - **Fond ambiance** : image du jeu floutée derrière la fiche d'un jeu et Jeu en cours (coupé → fond uni comme avant)
+  - **Contour aux couleurs du jeu** : halo lumineux autour du jeu dans Jeu en cours
+  - **Balayer pour changer de jeu** : gauche / droite sur la fiche = jeu suivant / précédent
+  - **Chargements animés** : reflet lumineux sur les formes grises (coupé → formes grises fixes)
+- **Application** (déplacé depuis Système) : Transferts rapides, Mettre en cache tous les médias, Vider le cache
+- Toutes les options sont activées par défaut (comportement actuel)
+
+---
+
 ## v3.43.0+73 — Décembre 2026
 
 ### ✨ RetroAchievements : jeux pas encore indexés dans la gamelist

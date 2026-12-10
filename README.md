@@ -172,9 +172,13 @@ EmulationStation réécrit le `gamelist.xml` à la sortie de chaque jeu (pour me
 - Thème d'EmulationStation (choix et installation)
 - Redémarrage EmulationStation, reboot, arrêt
 - Logs `stderr` et `stdout` partageables
-- **🆕 Mettre en cache tous les médias** (screenshots, boîtiers, logos) pour le hors ligne, en **original** ou **compressé** (1080 px max, JPEG), lu directement sur le disque de Batocera et envoyé d'un seul flux ; continue en arrière-plan
-- **Vider le cache** images et vidéos de l'application
 - **Vérification automatique des mises à jour** au démarrage (lien vers la page release GitHub)
+
+### 🎛️ Paramètres 🆕
+- **Affichage** : fond ambiance (image du jeu floutée), contour aux couleurs du jeu, balayer pour changer de jeu, chargements animés — chaque option activable / désactivable
+- **Transferts rapides** : état du serveur temporaire (ON / SSH), relance d'un appui
+- **Mettre en cache tous les médias** (screenshots, boîtiers, logos) pour le hors ligne, en **original** ou **compressé** (1080 px max, JPEG), lu directement sur le disque de Batocera et envoyé d'un seul flux ; continue en arrière-plan
+- **Vider le cache** images et vidéos de l'application
 
 ### 🍷 Wine Tools
 - **.PC Converter** — convertit un dossier `.pc` en `.wine` avec compression optionnelle

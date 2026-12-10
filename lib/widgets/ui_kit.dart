@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart' show Ticker;
+import '../services/ui_prefs.dart';
 import '../theme/app_theme.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -617,6 +618,14 @@ class AmbientBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Option « Fond ambiance » (Paramètres) : désactivée → fond uni
+    return ValueListenableBuilder<bool>(
+      valueListenable: UiPrefs.ambient,
+      builder: (context, on, _) => on ? _build() : child,
+    );
+  }
+
+  Widget _build() {
     final img = image;
     return Stack(children: [
       Positioned.fill(
@@ -711,19 +720,36 @@ class SkeletonPulse {
 }
 
 class _PulseNotifier extends ValueNotifier<double> {
-  _PulseNotifier() : super(0);
   Ticker? _ticker;
   int _listeners = 0;
+
+  _PulseNotifier() : super(0) {
+    // Option « Chargements animés » (Paramètres) : coupée → formes fixes
+    UiPrefs.animatedLoading.addListener(_sync);
+  }
+
+  void _sync() {
+    if (!UiPrefs.animatedLoading.value) {
+      _ticker?.stop();
+      value = 0; // reflet hors des formes : gris uni
+    } else if (_listeners > 0) {
+      _start();
+    }
+  }
+
+  void _start() {
+    _ticker ??= Ticker((elapsed) {
+      // phase de 0 à 1 en 1,3 s (le reflet traverse les formes grises)
+      value = (elapsed.inMilliseconds % 1300) / 1300;
+    });
+    if (!_ticker!.isActive) _ticker!.start();
+  }
 
   @override
   void addListener(VoidCallback listener) {
     super.addListener(listener);
-    if (_listeners++ == 0) {
-      _ticker ??= Ticker((elapsed) {
-        // phase de 0 à 1 en 1,3 s (le reflet traverse les formes grises)
-        value = (elapsed.inMilliseconds % 1300) / 1300;
-      });
-      if (!_ticker!.isActive) _ticker!.start();
+    if (_listeners++ == 0 && UiPrefs.animatedLoading.value) {
+      _start();
     }
   }
 

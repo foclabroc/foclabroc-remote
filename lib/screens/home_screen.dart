@@ -23,8 +23,9 @@ import '../theme/app_theme.dart';
 import '../models/ui_state.dart';
 import '../widgets/update_installer.dart';
 import '../widgets/whats_new_dialog.dart';
+import 'settings_screen.dart';
 
-const kAppVersion = '3.43-FR';
+const kAppVersion = '3.44-FR';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -59,6 +60,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _TabInfo(icon: Icons.wine_bar_rounded,       label: 'Wine Tools'),
     _TabInfo(icon: Icons.build_circle_rounded,   label: 'Foclabroc Tools'),
     _TabInfo(icon: Icons.link_rounded,               label: 'Liens utiles'),
+    _TabInfo(icon: Icons.tune_rounded,               label: 'Paramètres'),
     _TabInfo(icon: Icons.videogame_asset_rounded,    label: 'Mini jeux'),
   ];
 
@@ -278,6 +280,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       9 => const WineToolsScreen(),
       10 => const FoclabroctoolsScreen(),
       11 => const LinksScreen(),
+      12 => const SettingsScreen(),
       _ => const MiniGamesScreen(),
     }),
   );
@@ -383,7 +386,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     ('Contrôle', [0, 1, 2]),
     ('Jeux & médias', [3, 4, 5]),
     ('Outils', [6, 7, 8, 9, 10]),
-    ('Plus', [11, 12]),
+    ('Plus', [12, 11, 13]),
   ];
 
   Widget _buildDrawer(AppState state, bool connected, Color accent) {

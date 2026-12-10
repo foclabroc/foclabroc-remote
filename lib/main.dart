@@ -6,6 +6,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import 'models/app_state.dart';
 import 'screens/home_screen.dart';
 import 'theme/app_theme.dart';
+import 'services/ui_prefs.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -16,6 +17,7 @@ void main() async {
   ]);
   // Empêche la mise en veille tant que l'app est ouverte
   await WakelockPlus.enable();
+  await UiPrefs.load();
   runApp(
     ChangeNotifierProvider(
       create: (_) => AppState(),

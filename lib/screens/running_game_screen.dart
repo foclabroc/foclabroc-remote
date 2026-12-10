@@ -15,6 +15,7 @@ import '../utils/media_check.dart';
 import '../widgets/running_extras.dart';
 import 'game_detail_screen.dart';
 import '../services/media_server.dart';
+import '../services/ui_prefs.dart';
 
 class RunningGameScreen extends StatefulWidget {
   /// Onglet visible ? Sans ça, les mesures tournaient en continu (jusqu'à une
@@ -63,6 +64,7 @@ class _RunningGameScreenState extends State<RunningGameScreen> {
   @override
   void initState() {
     super.initState();
+    UiPrefs.glow.addListener(_onPrefs);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final state = context.read<AppState>();
       if (state.isConnected) {
@@ -141,8 +143,13 @@ class _RunningGameScreenState extends State<RunningGameScreen> {
     _ramUsed  = (total - available) ~/ 1024;
   }
 
+  void _onPrefs() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    UiPrefs.glow.removeListener(_onPrefs);
     _autoRefresh?.cancel();
     _timeRefresh?.cancel();
     _statsRefresh?.cancel();
@@ -1061,6 +1068,7 @@ print("\n")
         if (mounted && identical(_ambientSrc, src)) setState(() => _ambient = c);
       });
     }
+    final glow = UiPrefs.glow.value ? _ambient : null;
     return Scaffold(
       body: AmbientBackdrop(
         image: state.isConnected && hasGame ? _imageBytes : null,
@@ -1091,10 +1099,10 @@ print("\n")
                                 decoration: BoxDecoration(
                                   color: AppColors.surface.withValues(alpha: 0.85),
                                   borderRadius: BorderRadius.circular(18),
-                                  border: Border.all(color: _ambient?.withValues(alpha: 0.55) ?? AppColors.border),
+                                  border: Border.all(color: glow?.withValues(alpha: 0.55) ?? AppColors.border),
                                   boxShadow: [
-                                    if (_ambient != null)
-                                      BoxShadow(color: _ambient!.withValues(alpha: 0.28), blurRadius: 28, spreadRadius: -4),
+                                    if (glow != null)
+                                      BoxShadow(color: glow.withValues(alpha: 0.28), blurRadius: 28, spreadRadius: -4),
                                   ],
                                 ),
                                 clipBehavior: Clip.antiAlias,
