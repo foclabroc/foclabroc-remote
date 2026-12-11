@@ -4,6 +4,15 @@ Historique complet des versions depuis la création du projet.
 
 ---
 
+## v3.60.0+90 — Décembre 2026
+
+### 🔗 Rester connecté en arrière-plan
+- **Cause des déconnexions** : dès que l'appli passe en arrière-plan, Android la **gèle** et coupe son réseau ; le maintien de la connexion SSH s'arrête et la liaison finit par tomber (reconnexion au retour)
+- Nouvelle option **Paramètres → Application → « Rester connecté en arrière-plan »** (activée par défaut) : tant que l'appli est connectée, un **service Android** avec une notification discrète « Connecté à Batocera » la garde active, et la connexion SSH reste ouverte
+- Service de type « appareil connecté » (pas de limite de durée) ; il reste actif pendant les reconnexions automatiques et s'arrête à la déconnexion volontaire, si l'option est désactivée ou quand l'appli est fermée
+- La mise en cache des médias partage ce service (sa notification de progression remplace temporairement celle de la connexion)
+- Sur Android 13+, l'appli demande l'autorisation d'afficher la notification (le maintien fonctionne même si elle est refusée)
+
 ## v3.59.0+89 — Décembre 2026
 
 ### 🏷️ Scraper : média déjà présent ou nouveau

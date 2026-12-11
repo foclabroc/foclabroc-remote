@@ -209,6 +209,17 @@ class SettingsScreen extends StatelessWidget {
                     const SectionLabel('Application', icon: Icons.phone_android_rounded),
                     GroupCard(children: [
                       ValueListenableBuilder<bool>(
+                        valueListenable: UiPrefs.backgroundConnection,
+                        builder: (context, on, _) => _OptionSwitch(
+                          icon: Icons.link_rounded,
+                          color: AppColors.success,
+                          title: 'Rester connecté en arrière-plan',
+                          subtitle: 'Garde la connexion SSH quand l\'appli est en arrière-plan (notification « Connecté à Batocera »)',
+                          value: on,
+                          onChanged: (v) => UiPrefs.set(UiPrefs.backgroundConnection, v),
+                        ),
+                      ),
+                      ValueListenableBuilder<bool>(
                         valueListenable: MediaServer.instance.active,
                         builder: (context, on, _) => RowTile(
                           icon: Icons.bolt_rounded,

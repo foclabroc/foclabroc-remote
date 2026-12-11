@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/ssh_service.dart';
+import '../services/ui_prefs.dart';
+import '../services/background_keepalive.dart';
 import '../services/pending_scrap_service.dart';
 import '../services/metadata_service.dart';
 import '../services/media_service.dart';
@@ -100,10 +102,28 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     _loadPrefs();
     WidgetsBinding.instance.addObserver(this);
     _startWatchdog();
+    addListener(_syncBackground);
+    UiPrefs.backgroundConnection.addListener(_syncBackground);
+  }
+
+  // Stay connected in the background: Android service with a notification
+  // while the app is connected (or reconnecting) and the option is on.
+  bool _bgHeld = false;
+  void _syncBackground() {
+    final want = UiPrefs.backgroundConnection.value &&
+        _host.isNotEmpty &&
+        !_userDisconnected &&
+        // once active, it stays active during reconnections (no toggling)
+        (isConnected || (_bgHeld && _status != ConnectionStatus.error));
+    if (want == _bgHeld) return;
+    _bgHeld = want;
+    BackgroundKeepAlive.holdConnection(want,
+        channelName: 'Connection', title: 'Connected to Batocera', text: 'Foclabroc Remote stays connected in the background ($_host)');
   }
 
   @override
   void dispose() {
+    UiPrefs.backgroundConnection.removeListener(_syncBackground);
     _watchdog?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();

@@ -21,6 +21,8 @@ class UiPrefs {
 
   /// Reflet animé sur les formes grises de chargement.
   static final animatedLoading = ValueNotifier<bool>(true);
+  // Stay connected in the background (Android service with a notification)
+  static final backgroundConnection = ValueNotifier<bool>(true);
 
   /// Taille du texte des descriptions (fiche d'un jeu).
   static final descSize = ValueNotifier<double>(12);
@@ -60,9 +62,10 @@ class UiPrefs {
     'ui_glow': 1,
     'ui_swipe': 2,
     'ui_anim_loading': 3,
+    'ui_bg_connection': 4,
   };
 
-  static List<ValueNotifier<bool>> get _all => [ambient, glow, swipe, animatedLoading];
+  static List<ValueNotifier<bool>> get _all => [ambient, glow, swipe, animatedLoading, backgroundConnection];
 
   static Future<void> load() async {
     try {
