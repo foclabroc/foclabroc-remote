@@ -4,6 +4,14 @@ Historique complet des versions depuis la création du projet.
 
 ---
 
+## v3.54.0+84 — Décembre 2026
+
+### ✨ Options avancées du système entier
+- Nouveau bouton **⚙ (réglages)** en haut de la liste des jeux d'un système : le même écran que les options avancées d'un jeu, mais pour **tous les jeux du système**, comme « Réglages avancés du système » de Batocera
+- Émulateur / cœur par défaut du système, puis les options de l'émulateur et du cœur choisis, en catégories dépliantes ; « Auto » affiche la valeur des **réglages globaux** de Batocera
+- Écrit dans `batocera.conf` sous la forme `système.option=valeur` ; un **réglage propre à un jeu reste prioritaire**. « Tout remettre en Auto » ne touche pas aux réglages des jeux
+- Pas de bouton pour les collections (elles ne sont pas de vrais systèmes)
+
 ## v3.53.0+83 — Décembre 2026
 
 ### ⚡ Plus de temps d'attente sur un système juste après la connexion

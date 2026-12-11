@@ -18,6 +18,7 @@ import '../utils/image_cache_dir.dart';
 import '../services/machine_store.dart';
 import '../widgets/machine_picker.dart';
 import '../services/media_server.dart';
+import '../widgets/game_options_sheet.dart';
 
 const _libraryScript = r'''
 import json, gzip, base64, time, urllib.request, urllib.parse
@@ -1465,6 +1466,11 @@ class _GamesListScreenState extends State<_GamesListScreen> {
     });
   }
 
+  // Vrai système (ses ROMs sont dans /userdata/roms/<nom>/) et non une collection
+  bool get _isRealSystem =>
+      _games.isEmpty ||
+      _games.any((g) => (g['path'] ?? '').toString().startsWith('/userdata/roms/${widget.systemName}/'));
+
   bool _hasMedia(Map<String, dynamic> game, String tag, String flag) {
     if ((game[tag] ?? '').toString().isEmpty) return false;
     final flags = _mediaFlags;
@@ -1533,6 +1539,19 @@ class _GamesListScreenState extends State<_GamesListScreen> {
                 Expanded(child: Text(widget.fullname,
                     style: const TextStyle(color: AppColors.text, fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.3),
                     overflow: TextOverflow.ellipsis)),
+                // Options avancées du système entier (pas pour les collections)
+                if (online && _isRealSystem) ...[
+                  const SizedBox(width: 8),
+                  HeaderIconButton(
+                    icon: Icons.tune_rounded,
+                    tooltip: 'Options avancées du système',
+                    onTap: () => showGameOptions(context,
+                        ssh: context.read<AppState>().ssh,
+                        system: widget.systemName,
+                        romPath: '',
+                        name: widget.fullname),
+                  ),
+                ],
                 const SizedBox(width: 8),
                 HeaderIconButton(icon: Icons.refresh_rounded, busy: _loading, onTap: _loadGames),
               ]),

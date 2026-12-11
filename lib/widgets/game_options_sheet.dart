@@ -37,6 +37,9 @@ def conf_map(lines):
     return m
 
 def gkey(system, rom):
+    # empty rom = options of the whole system (system.key)
+    if not rom:
+        return system
     return '%s["%s"]' % (system, os.path.basename(rom.rstrip('/')))
 
 def do_set(system, rom, pairs):
@@ -235,8 +238,9 @@ def do_read(system, rom, lang):
         return '' if v == 'auto' else v
     cur_emu = cv(g + '.emulator')
     cur_core = cv(g + '.core')
-    eff_emu = cur_emu or cv(system + '.emulator') or d_emu
-    eff_core = cur_core or cv(system + '.core') or (d_core if eff_emu == d_emu else '')
+    sys_scope = not rom
+    eff_emu = cur_emu or ('' if sys_scope else cv(system + '.emulator')) or d_emu
+    eff_core = cur_core or ('' if sys_scope else cv(system + '.core')) or (d_core if eff_emu == d_emu else '')
     if not eff_core:
         for e in emus:
             if e['name'] == eff_emu and e['cores']:
@@ -382,10 +386,11 @@ def do_read(system, rom, lang):
             'group': _(o['group'], ctx) if o['group'] else '',
             'choices': [[_(c[0], ctx), c[1]] for c in o['choices']],
             'value': cv(g + '.' + o['key']),
-            'inherited': cv(system + '.' + o['key']) or cv('global.' + o['key']),
+            'inherited': (cv('global.' + o['key']) if sys_scope
+                          else (cv(system + '.' + o['key']) or cv('global.' + o['key']))),
         })
     out({
-        'gameKey': g, 'emulators': emus,
+        'gameKey': g, 'scope': 'system' if sys_scope else 'game', 'emulators': emus,
         'defaultEmulator': d_emu, 'defaultCore': d_core,
         'emulator': cur_emu, 'core': cur_core,
         'sysEmulator': cm.get(system + '.emulator', ''), 'sysCore': cm.get(system + '.core', ''),
@@ -517,6 +522,7 @@ class _GameOptionsSheetState extends State<_GameOptionsSheet> {
   Map<String, dynamic>? _data;
   bool _loading = true;
   bool _saving = false;
+  bool get _sys => widget.romPath.isEmpty; // options du système entier
   final _open = <String>{}; // catégories dépliées
   String? _error;
   String? _errorDetail;
@@ -659,7 +665,7 @@ class _GameOptionsSheetState extends State<_GameOptionsSheet> {
         }
       }
     }
-    final sysEmu = (d['sysEmulator'] ?? '').toString();
+    final sysEmu = _sys ? '' : (d['sysEmulator'] ?? '').toString();
     final autoEmu = sysEmu.isNotEmpty ? sysEmu : d['defaultEmulator'].toString();
     final autoCore = sysEmu.isNotEmpty ? (d['sysCore'] ?? '').toString() : d['defaultCore'].toString();
     final cur = (d['emulator'] ?? '').toString().isEmpty ? '' : '${d['emulator']}|${d['core'] ?? ''}';
@@ -695,8 +701,9 @@ class _GameOptionsSheetState extends State<_GameOptionsSheet> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Tout remettre en Auto ?'),
-        content: const Text(
-            'Les réglages propres à ce jeu seront retirés de batocera.conf : il reprendra les réglages du système.'),
+        content: Text(_sys
+            ? 'Les réglages de ce système seront retirés de batocera.conf : il reprendra les réglages globaux de Batocera. Les réglages propres à un jeu sont conservés.'
+            : 'Les réglages propres à ce jeu seront retirés de batocera.conf : il reprendra les réglages du système.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
           TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Remettre en Auto')),
@@ -736,8 +743,8 @@ class _GameOptionsSheetState extends State<_GameOptionsSheet> {
             const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('Options avancées',
-                    style: TextStyle(color: AppColors.text, fontSize: 16, fontWeight: FontWeight.w800)),
+                Text(_sys ? 'Options avancées du système' : 'Options avancées',
+                    style: const TextStyle(color: AppColors.text, fontSize: 16, fontWeight: FontWeight.w800)),
                 Text(widget.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -799,15 +806,17 @@ class _GameOptionsSheetState extends State<_GameOptionsSheet> {
     // marge basse = barre de navigation Android (boutons / geste)
     final bottom = MediaQuery.of(context).viewPadding.bottom;
     return ListView(controller: scroll, padding: EdgeInsets.fromLTRB(14, 6, 14, 24 + bottom), children: [
-      const Padding(
-        padding: EdgeInsets.fromLTRB(4, 4, 4, 0),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
         child: Row(children: [
-          Icon(Icons.info_outline_rounded, size: 15, color: AppColors.textMuted),
-          SizedBox(width: 6),
+          const Icon(Icons.info_outline_rounded, size: 15, color: AppColors.textMuted),
+          const SizedBox(width: 6),
           Expanded(
             child: Text(
-                'Réglages pour ce jeu uniquement, comme dans « Options avancées du jeu » de Batocera. Pris en compte au prochain lancement.',
-                style: TextStyle(color: AppColors.textMuted, fontSize: 11.5, height: 1.3)),
+                _sys
+                    ? 'Réglages pour tous les jeux de ce système, comme dans « Réglages avancés du système » de Batocera. Un réglage propre à un jeu reste prioritaire.'
+                    : 'Réglages pour ce jeu uniquement, comme dans « Options avancées du jeu » de Batocera. Pris en compte au prochain lancement.',
+                style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5, height: 1.3)),
           ),
         ]),
       ),

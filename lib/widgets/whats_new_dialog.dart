@@ -10,7 +10,7 @@ class WhatsNewDialog extends StatefulWidget {
   const WhatsNewDialog({super.key});
 
   /// Change à chaque nouvelle liste de nouveautés.
-  static const version = '3.47';
+  static const version = '3.54';
   static const _prefKey = 'whats_new_hidden_version';
 
   /// Affiche le message si l'utilisateur ne l'a pas masqué pour cette version.
@@ -37,6 +37,8 @@ class _WhatsNewDialogState extends State<WhatsNewDialog> {
   bool _hide = false;
 
   static final _items = <(IconData, Color, String, String)>[
+    (Icons.settings_suggest_rounded, Colors.cyanAccent, 'Options du système',
+        'Liste des jeux d\'un système → bouton ⚙ : émulateur, cœur et réglages pour tous ses jeux, comme dans Batocera.'),
     (Icons.tune_rounded, Colors.cyanAccent, 'Options avancées du jeu',
         'Fiche d\'un jeu → Options avancées : émulateur, cœur et réglages propres à ce jeu, comme dans Batocera.'),
     (Icons.radar_rounded, AppColors.success, 'Trouver sa Batocera',
