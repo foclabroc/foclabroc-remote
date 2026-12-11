@@ -4,6 +4,12 @@ Historique complet des versions depuis la création du projet.
 
 ---
 
+## v3.48.0+78 — Décembre 2026
+
+### 🐛 Options avancées du jeu
+- **Corrigé : « Impossible de lire les options de ce jeu »** sur la Batocera. La session SSH n'a pas de langue UTF-8, donc les libellés traduits avec accents (« Ratio écran de jeu »…) faisaient planter la lecture. Les données sont maintenant échangées en ASCII pur, et les noms de jeux avec accents sont bien gérés aussi pour l'enregistrement
+- En cas d'erreur, la **cause exacte** s'affiche sous le message (texte sélectionnable) pour un diagnostic rapide
+
 ## v3.47.0+77 — Décembre 2026
 
 ### ✨ Options avancées du jeu

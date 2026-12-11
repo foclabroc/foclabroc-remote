@@ -42,25 +42,25 @@ def do_set(system, rom, pairs):
     g = gkey(system, rom)
     lines = conf_lines()
     keys = {g + '.' + k: v for k, v in pairs}
-    out = []
+    res = []
     for l in lines:
         s = l.strip()
         if '=' in s and not s.startswith('#') and s.split('=', 1)[0].strip() in keys:
             continue
-        out.append(l)
+        res.append(l)
     for k, v in keys.items():
         if v != '':
-            out.append(k + '=' + v)
+            res.append(k + '=' + v)
     tmp = CONF + '.foclabroc.tmp'
     with open(tmp, 'w', encoding='utf-8') as f:
-        f.write('\n'.join(out) + '\n')
+        f.write('\n'.join(res) + '\n')
     try:
         st = os.stat(CONF)
         os.chmod(tmp, st.st_mode & 0o777)
     except Exception:
         pass
     os.replace(tmp, CONF)
-    print('OK')
+    out({'ok': True})
 
 def translator(lang):
     if not lang or lang.startswith('en'):
@@ -137,7 +137,7 @@ def do_read(system, rom, lang):
     try:
         root = ET.parse(ESD + '/es_features.cfg').getroot()
     except Exception as e:
-        print(json.dumps({'error': 'es_features.cfg: %s' % e}))
+        out({'error': 'es_features.cfg: %s' % e})
         return
     shared = {}
     sf = root.find('sharedFeatures')
@@ -229,22 +229,35 @@ def do_read(system, rom, lang):
             'value': cm.get(g + '.' + k, ''),
             'inherited': cm.get(system + '.' + k, '') or cm.get('global.' + k, ''),
         })
-    print(json.dumps({
+    out({
         'gameKey': g, 'emulators': emus,
         'defaultEmulator': d_emu, 'defaultCore': d_core,
         'emulator': cur_emu, 'core': cur_core,
         'sysEmulator': cm.get(system + '.emulator', ''), 'sysCore': cm.get(system + '.core', ''),
         'effEmulator': eff_emu, 'effCore': eff_core,
         'options': opts,
-    }, ensure_ascii=False))
+    })
+
+def out(d):
+    # JSON en ASCII pur : aucune dependance a la locale du shell SSH
+    sys.stdout.write(json.dumps(d) + '\n')
+    sys.stdout.flush()
 
 if __name__ == '__main__':
-    mode = sys.argv[1]
-    if mode == 'read':
-        do_read(sys.argv[2], sys.argv[3], sys.argv[4] if len(sys.argv) > 4 else '')
-    elif mode == 'set':
-        a = sys.argv[4:]
-        do_set(sys.argv[2], sys.argv[3], [(a[i], a[i + 1]) for i in range(0, len(a) - 1, 2)])
+    # arguments rendus en UTF-8 meme si la locale du shell est ASCII
+    args = [os.fsencode(a).decode('utf-8', 'replace') for a in sys.argv[1:]]
+    try:
+        mode = args[0]
+        if mode == 'read':
+            do_read(args[1], args[2], args[3] if len(args) > 3 else '')
+        elif mode == 'set':
+            a = args[3:]
+            do_set(args[1], args[2], [(a[i], a[i + 1]) for i in range(0, len(a) - 1, 2)])
+    except Exception as e:
+        import traceback
+        tb = traceback.extract_tb(e.__traceback__)
+        where = ('%s:%s' % (tb[-1].name, tb[-1].lineno)) if tb else ''
+        out({'error': '%s: %s (%s)' % (type(e).__name__, e, where)})
 ''';
 
 String _shQ(String s) => "'${s.replaceAll("'", "'\\''")}'";
@@ -316,6 +329,7 @@ class _GameOptionsSheetState extends State<_GameOptionsSheet> {
   bool _loading = true;
   bool _saving = false;
   String? _error;
+  String? _errorDetail;
 
   @override
   void initState() {
@@ -328,13 +342,20 @@ class _GameOptionsSheetState extends State<_GameOptionsSheet> {
     try {
       final out = await _run(widget.ssh, _py(['read', widget.system, widget.romPath, _lang]));
       final i = out.indexOf('{');
-      final data = jsonDecode(i >= 0 ? out.substring(i) : out) as Map<String, dynamic>;
+      Map<String, dynamic> data;
+      try {
+        data = jsonDecode(i >= 0 ? out.substring(i) : out) as Map<String, dynamic>;
+      } catch (_) {
+        throw Exception(out.isEmpty ? 'python3: no output' : out.split('\n').where((l) => l.trim().isNotEmpty).last);
+      }
       if (data['error'] != null) throw Exception(data['error']);
       if (!mounted) return;
       setState(() { _data = data; _loading = false; });
     } catch (e) {
       if (!mounted) return;
-      setState(() { _loading = false; _error = 'Unable to read this game\'s options (es_features.cfg missing?).'; });
+      var detail = e.toString().replaceFirst('Exception: ', '');
+      if (detail.length > 300) detail = '${detail.substring(0, 300)}…';
+      setState(() { _loading = false; _error = 'Unable to read this game\'s options.'; _errorDetail = detail; });
     }
   }
 
@@ -342,7 +363,7 @@ class _GameOptionsSheetState extends State<_GameOptionsSheet> {
     setState(() => _saving = true);
     try {
       final out = await _run(widget.ssh, _py(['set', widget.system, widget.romPath, ...pairs]));
-      if (!out.contains('OK')) throw Exception(out);
+      if (!out.contains('"ok": true')) throw Exception(out);
       return true;
     } catch (_) {
       if (mounted) {
@@ -554,6 +575,12 @@ class _GameOptionsSheetState extends State<_GameOptionsSheet> {
         const Icon(Icons.error_outline_rounded, color: AppColors.warning, size: 40),
         const SizedBox(height: 10),
         Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textSecondary)),
+        if (_errorDetail != null && _errorDetail!.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          SelectableText(_errorDetail!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5, fontFamily: 'monospace')),
+        ],
         const SizedBox(height: 14),
         Center(child: TextButton(onPressed: _load, child: const Text('Retry'))),
       ]);
