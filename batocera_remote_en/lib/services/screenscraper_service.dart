@@ -113,7 +113,13 @@ class ScrapeContext {
     required this.size,
     required this.isDir,
     this.resize = 640,
+    this.existing = const {},
   });
+  final Map<String, String> existing; // media already present for this game (tag → path)
+
+  /// The game already has this media (the logo counts as wheel or marquee).
+  bool hasMedia(String tag) =>
+      existing.containsKey(tag) || (tag == 'marquee' && existing.containsKey('wheel'));
 }
 
 /// A media offered by ScreenScraper.
@@ -233,6 +239,29 @@ try:
                 h.update(b); c = zlib.crc32(b, c)
         md5 = h.hexdigest().upper(); crc = '%08X' % (c & 0xffffffff)
     out['md5'] = md5; out['crc'] = crc
+    # media already present for this game (tag -> path), file must exist
+    ex = {}
+    if rom and system:
+        gl = '/userdata/roms/%s/gamelist.xml' % system
+        base = os.path.dirname(gl)
+        rb = os.path.basename(rom.rstrip('/'))
+        try:
+            for g in ET.parse(gl).getroot().findall('game'):
+                pth = (g.findtext('path') or '').strip()
+                if os.path.basename(pth.rstrip('/')) != rb:
+                    continue
+                for t in ('image', 'thumbnail', 'marquee', 'wheel', 'video', 'fanart', 'boxback',
+                          'manual', 'map', 'titleshot', 'bezel'):
+                    v = (g.findtext(t) or '').strip()
+                    if not v:
+                        continue
+                    full = v if v.startswith('/') else os.path.join(base, v[2:] if v.startswith('./') else v)
+                    if os.path.exists(full):
+                        ex[t] = v
+                break
+        except Exception:
+            pass
+    out['existing'] = ex
 except Exception as e:
     out['error'] = str(e)
 sys.stdout.write(json.dumps(out) + '\n')
@@ -443,6 +472,7 @@ class ScreenScraperService {
       size: int.tryParse('${d['size']}') ?? 0,
       isDir: d['isdir'] == true,
       resize: int.tryParse(st['ScraperResizeWidth'] ?? '') ?? int.tryParse(st['ScraperResizeHeight'] ?? '') ?? 640,
+      existing: ((d['existing'] as Map?) ?? const {}).map((k, v) => MapEntry(k.toString(), v.toString())),
     );
   }
 

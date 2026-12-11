@@ -730,8 +730,9 @@ class _ScrapeSheetState extends State<_ScrapeSheet> {
             ),
           const SizedBox(height: 8),
           const Text(
-            "Each media replaces the one already there for this game (same folder, same name). Otherwise it "
-            "follows the folder and naming of the system's other games, or else those of Batocera's scraper.",
+            "\"Replaces\": the game already has this media, it will be replaced at the same place (same folder, "
+            "same name). \"New\": it will be added with the folder and naming of the system's other games, "
+            "or else those of Batocera's scraper.",
             style: TextStyle(color: AppColors.textMuted, fontSize: 11.5, height: 1.3),
           ),
         ]),
@@ -795,6 +796,29 @@ class _ScrapeSheetState extends State<_ScrapeSheet> {
                 right: 0,
                 child: Icon(on ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
                     size: 20, color: on ? AppColors.accent : AppColors.textMuted),
+              ),
+              // Already present for this game (will be replaced) or new
+              Positioned(
+                top: 0,
+                left: 0,
+                child: Builder(builder: (_) {
+                  final has = _ctx?.hasMedia(tag) ?? false;
+                  final c = has ? AppColors.warning : AppColors.success;
+                  return Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: AppColors.bg.withValues(alpha: 0.85),
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: c.withValues(alpha: 0.7)),
+                    ),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(has ? Icons.sync_rounded : Icons.add_rounded, size: 11, color: c),
+                      const SizedBox(width: 2),
+                      Text(has ? 'Replaces' : 'New',
+                          style: TextStyle(color: c, fontSize: 9.5, fontWeight: FontWeight.w800)),
+                    ]),
+                  );
+                }),
               ),
             ]),
           ),

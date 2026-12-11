@@ -4,6 +4,12 @@ Historique complet des versions depuis la création du projet.
 
 ---
 
+## v3.59.0+89 — Décembre 2026
+
+### 🏷️ Scraper : média déjà présent ou nouveau
+- Dans la liste des médias d'un résultat, chaque média porte un badge : **« Remplace »** (orange) si le jeu a déjà ce média — il sera remplacé au même endroit — ou **« Nouveau »** (vert) s'il sera ajouté
+- Seuls les médias dont le **fichier existe vraiment** sur la Batocera comptent comme présents (un chemin dans le gamelist vers un fichier disparu = « Nouveau ») ; pour le logo, `wheel` et `marquee` sont pris en compte
+
 ## v3.58.0+88 — Décembre 2026
 
 ### ✨ Scraper : variantes, réduction des images, quota, médias manquants
