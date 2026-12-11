@@ -510,8 +510,8 @@ class _ScrapeSheetState extends State<_ScrapeSheet> {
             ),
           const SizedBox(height: 8),
           const Text(
-            "Files are saved like Batocera's scraper does (images / videos / manuals folders, "
-            "ROM name + suffix) and replace those with the same name.",
+            "Each media replaces the one already there for this game (same folder, same name). Otherwise it "
+            "follows the folder and naming of the system's other games, or else those of Batocera's scraper.",
             style: TextStyle(color: AppColors.textMuted, fontSize: 11.5, height: 1.3),
           ),
         ]),

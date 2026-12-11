@@ -510,8 +510,8 @@ class _ScrapeSheetState extends State<_ScrapeSheet> {
             ),
           const SizedBox(height: 8),
           const Text(
-            "Les fichiers sont enregistrés comme le scraper de Batocera (dossiers images / videos / manuals, "
-            "nom de la ROM + suffixe) et remplacent ceux de même nom.",
+            "Chaque média remplace celui déjà présent pour ce jeu (même dossier, même nom). Sinon, il suit "
+            "le dossier et le nommage des autres jeux du système, ou à défaut ceux du scraper de Batocera.",
             style: TextStyle(color: AppColors.textMuted, fontSize: 11.5, height: 1.3),
           ),
         ]),

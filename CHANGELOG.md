@@ -4,6 +4,13 @@ Historique complet des versions depuis la création du projet.
 
 ---
 
+## v3.57.0+87 — Décembre 2026
+
+### 🗂️ Scraper : médias rangés comme ceux déjà présents
+- Un média qui **existe déjà pour ce jeu** est remplacé **au même endroit, sous le même nom** (seule l'extension change si besoin, l'ancien fichier est alors supprimé)
+- Sinon, le média suit **le dossier et le nommage les plus utilisés par les autres jeux du système** (ex. `./media/box2dfront/<rom>.png` pour un système scrapé avec Skraper)
+- Le dossier par défaut du scraper de Batocera (`images/<rom>-image.png`…) n'est utilisé que si le système n'a encore aucun média de ce type
+
 ## v3.56.0+86 — Décembre 2026
 
 ### ✨ Scraper un jeu avec ScreenScraper depuis le téléphone

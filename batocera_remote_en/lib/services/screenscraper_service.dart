@@ -230,26 +230,101 @@ except Exception as e:
 sys.stdout.write(json.dumps(out) + '\n')
 ''';
 
-// Download of the chosen media directly on Batocera
+// Download of the chosen media directly on Batocera, at the same place as
+// the media already there (same game, otherwise the system's convention)
 const _dlScript = r'''
-import sys, os, json, urllib.request, shutil
-jobs = json.loads(sys.stdin.readline())
+import sys, os, json, urllib.request, shutil, collections
+import xml.etree.ElementTree as ET
+req = json.loads(sys.stdin.readline())
+gl, rom, jobs = req['gamelist'], req['rom'], req['jobs']
+base = os.path.dirname(gl)
+rstem = os.path.splitext(os.path.basename(rom.rstrip('/')))[0]
+games = []
+try:
+    games = [g for g in ET.parse(gl).getroot().findall('game')
+             if g.find('path') is not None and g.find('path').text]
+except Exception:
+    pass
+
+def rel_of(p):
+    p = p.strip()
+    if p.startswith('./'):
+        p = p[2:]
+    elif p.startswith(base + '/'):
+        p = p[len(base) + 1:]
+    return p
+
+def find_game():
+    rb = os.path.basename(rom.rstrip('/'))
+    rel = os.path.normpath(os.path.relpath(rom, base)) if rom.startswith('/') else rom
+    for g in games:
+        if os.path.normpath(g.find('path').text) == rel:
+            return g
+    for g in games:
+        if os.path.basename(g.find('path').text.rstrip('/')) == rb:
+            return g
+    return None
+
+me = find_game()
+
+def convention(tag, folder, suffix):
+    # folder and naming most used by the other games of the system
+    dirs, names = collections.Counter(), collections.Counter()
+    for g in games:
+        e = g.find(tag)
+        if e is None or not e.text or g is me:
+            continue
+        p = rel_of(e.text)
+        d, f = os.path.split(p)
+        if not d or p.startswith('/'):
+            continue
+        dirs[d] += 1
+        gstem = os.path.splitext(os.path.basename(g.find('path').text.rstrip('/')))[0]
+        fstem = os.path.splitext(f)[0]
+        if fstem == gstem:
+            names[''] += 1
+        elif fstem.startswith(gstem + '-'):
+            names['-' + fstem[len(gstem) + 1:]] += 1
+        else:
+            names['?'] += 1
+    d = dirs.most_common(1)[0][0] if dirs else folder
+    n = names.most_common(1)[0][0] if names else '-' + suffix
+    if n == '?':
+        n = '-' + suffix
+    return d, n
+
 res = {}
 for j in jobs:
+    tag, ext = j['tag'], j['ext']
+    old = None
     try:
-        os.makedirs(os.path.dirname(j['dest']), exist_ok=True)
-        tmp = j['dest'] + '.part'
-        req = urllib.request.Request(j['url'], headers={'User-Agent': 'foclabroc-remote'})
-        with urllib.request.urlopen(req, timeout=90) as r, open(tmp, 'wb') as f:
+        e = me.find(tag) if me is not None else None
+        if e is not None and e.text and not rel_of(e.text).startswith('/'):
+            # same place and same name as the media already there
+            old = rel_of(e.text)
+            relp = os.path.splitext(old)[0] + '.' + ext
+        else:
+            d, n = convention(tag, j['folder'], j['suffix'])
+            relp = d + '/' + rstem + n + '.' + ext
+        dest = os.path.join(base, relp)
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        tmp = dest + '.part'
+        rq = urllib.request.Request(j['url'], headers={'User-Agent': 'foclabroc-remote'})
+        with urllib.request.urlopen(rq, timeout=90) as r, open(tmp, 'wb') as f:
             shutil.copyfileobj(r, f)
         if os.path.getsize(tmp) < 64:
             head = open(tmp, 'rb').read()
             os.remove(tmp)
             raise Exception(head.decode('utf-8', 'replace').strip() or 'empty')
-        os.replace(tmp, j['dest'])
-        res[j['tag']] = 'ok'
-    except Exception as e:
-        res[j['tag']] = 'err: %s' % e
+        os.replace(tmp, dest)
+        if old and os.path.normpath(old) != os.path.normpath(relp):
+            try:
+                os.remove(os.path.join(base, old))
+            except Exception:
+                pass
+        res[tag] = './' + relp
+    except Exception as ex:
+        res[tag] = 'err: %s' % ex
 sys.stdout.write(json.dumps(res) + '\n')
 ''';
 
@@ -644,37 +719,33 @@ class ScreenScraperService {
     return ('images', tag);
   }
 
-  /// Downloads the media on Batocera (ES file names) and returns,
-  /// per tag, the relative path to write into the gamelist (null = failure).
+  /// Downloads the media on Batocera and returns, per tag, the relative path
+  /// to write into the gamelist (null = failure). Location: the media already
+  /// there for this game, otherwise the folder and naming most used in the
+  /// system, otherwise those of the ES scraper.
   Future<Map<String, String?>> downloadMedias(
       String system, String romPath, List<ScrapeMedia> medias) async {
     if (medias.isEmpty) return {};
-    final stem = () {
-      final f = romPath.split('/').last;
-      final dot = f.lastIndexOf('.');
-      return dot > 0 && !romPath.endsWith('/') ? f.substring(0, dot) : f;
-    }();
-    // system folder = root folder of the system's ROMs
-    final root = '/userdata/roms/$system';
     final jobs = <Map<String, String>>[];
-    final rel = <String, String>{};
     for (final m in medias) {
       final (folder, suffix) = folderSuffix(m.tag);
       var ext = m.format.isNotEmpty ? m.format : 'png';
       if (ext.startsWith('.')) ext = ext.substring(1);
-      final name = '$stem-$suffix.$ext';
-      jobs.add({'tag': m.tag, 'url': m.url, 'dest': '$root/$folder/$name'});
-      rel[m.tag] = './$folder/$name';
+      jobs.add({'tag': m.tag, 'url': m.url, 'ext': ext, 'folder': folder, 'suffix': suffix});
     }
+    final req = {'gamelist': '/userdata/roms/$system/gamelist.xml', 'rom': romPath, 'jobs': jobs};
     final out = await _sshStdin(
         'f=/tmp/.foclabroc_ssdl_\$\$.py; printf %s ${_shQ(base64.encode(utf8.encode(_dlScript)))} | base64 -d > "\$f" && python3 "\$f" 2>&1; rm -f "\$f"',
-        '${jsonEncode(jobs)}\n');
+        '${jsonEncode(req)}\n');
     Map<String, dynamic> res;
     try {
       res = _lastJson(out);
     } catch (_) {
       return {for (final m in medias) m.tag: null};
     }
-    return {for (final m in medias) m.tag: res[m.tag] == 'ok' ? rel[m.tag] : null};
+    return {
+      for (final m in medias)
+        m.tag: (res[m.tag] ?? '').toString().startsWith('./') ? res[m.tag].toString() : null,
+    };
   }
 }
