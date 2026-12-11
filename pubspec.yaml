@@ -1,6 +1,6 @@
 name: batocera_remote
 description: Télécommande Android pour Batocera Linux
-version: 3.60.0+90
+version: 3.61.0+91
 
 environment:
   sdk: '>=3.0.0 <4.0.0'

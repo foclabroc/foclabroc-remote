@@ -4,6 +4,11 @@ Historique complet des versions depuis la création du projet.
 
 ---
 
+## v3.61.0+91 — Décembre 2026
+
+### ↩️ Connexion : cadre « Informations système » de retour
+- Le cadre des **informations système de la Batocera**, affiché en bas de l'écran Connexion une fois connecté, avait disparu lors de la refonte visuelle (v3.30, remplacé par les seules pastilles Version / CPU / Disque). Il revient, sous les récents : **nom, adresse IP, allumée depuis, version de Batocera, température CPU, disque /userdata**, valeurs sélectionnables
+
 ## v3.60.0+90 — Décembre 2026
 
 ### 🔗 Rester connecté en arrière-plan

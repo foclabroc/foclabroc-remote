@@ -165,6 +165,12 @@ class _ConnectScreenState extends State<ConnectScreen> {
                       ),
                     ],
 
+                    // Batocera system information (as before v3.30)
+                    if (isConnected && state.systemInfo.trim().isNotEmpty) ...[
+                      const SectionLabel('System information', icon: Icons.info_outline_rounded),
+                      UiCard(child: _systemInfoRows(state.systemInfo)),
+                    ],
+
                     if (!isConnected && state.recentHosts.isEmpty) ...[
                       const SizedBox(height: 12),
                       GroupCard(children: [
@@ -286,6 +292,37 @@ class _ConnectScreenState extends State<ConnectScreen> {
       if (i > 0) out[line.substring(0, i).trim()] = line.substring(i + 1).trim();
     }
     return out;
+  }
+
+  static const _infoLabels = {'Hostname': 'Hostname', 'IP': 'IP address', 'Uptime': 'Uptime', 'Batocera': 'Batocera', 'Temp': 'CPU temperature', 'Disk': '/userdata disk'};
+
+  Widget _systemInfoRows(String raw) {
+    final lines = raw.split('\n').map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      for (final l in lines)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Builder(builder: (_) {
+            final i = l.indexOf(':');
+            if (i <= 0) {
+              return Text(l, style: const TextStyle(color: AppColors.textSecondary, fontFamily: 'monospace', fontSize: 12));
+            }
+            final k = l.substring(0, i).trim();
+            var v = l.substring(i + 1).trim();
+            if (k == 'Uptime') v = v.replaceFirst(RegExp(r'^up\s+'), '');
+            return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              SizedBox(
+                width: 130,
+                child: Text(_infoLabels[k] ?? k, style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
+              ),
+              Expanded(
+                child: SelectableText(v,
+                    style: const TextStyle(color: AppColors.text, fontFamily: 'monospace', fontSize: 12.5, height: 1.4)),
+              ),
+            ]);
+          }),
+        ),
+    ]);
   }
 
   String _currentName(AppState state) {
