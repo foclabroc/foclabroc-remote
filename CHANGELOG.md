@@ -4,6 +4,15 @@ Historique complet des versions depuis la création du projet.
 
 ---
 
+## v3.50.0+80 — Décembre 2026
+
+### 🐛 Options avancées du jeu : la même liste que Batocera
+- La liste d'options était **trop longue** : elle ajoutait les **réglages globaux** (ceux de « Réglages des jeux » valables pour tout), qu'EmulationStation ne montre pas dans les options d'un jeu. Un jeu 3DS sous Azahar affichait par exemple rembobinage, run-ahead, service IA…
+- L'appli reprend maintenant **la logique d'EmulationStation** : uniquement les options de **l'émulateur et du cœur utilisés** (et celles propres au système), les options standard (ratio, lissage, shaders, mise à l'échelle entière, décorations, réduction de latence, résolution interne…) **seulement si l'émulateur les déclare**, les options cachées et celles réservées à un matériel absent (batterie, TDP…) masquées, et l'ordre de Batocera
+- **Traductions corrigées** : elles sont lues dans les fichiers de langue d'EmulationStation (`es-features.po`, `emulationstation2.po`) selon la langue de la Batocera
+- Une valeur « auto » écrite par EmulationStation est bien affichée comme Auto
+- Le bas de la liste (et de la liste des choix) n'est plus caché par la **barre de navigation Android**
+
 ## v3.49.0+79 — Décembre 2026
 
 ### 🐛 Connexion SSH coupée (« Transport is closed »)

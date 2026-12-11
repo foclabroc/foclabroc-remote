@@ -63,24 +63,68 @@ def do_set(system, rom, pairs):
     os.replace(tmp, CONF)
     out({'ok': True})
 
-def translator(lang):
+def _po_unq(x):
+    x = x.strip()
+    if len(x) >= 2 and x[0] == '"' and x[-1] == '"':
+        x = x[1:-1]
+    return x.replace('\\n', '\n').replace('\\"', '"').replace('\\t', '\t').replace('\\\\', '\\')
+
+def _load_po(path, d):
+    cur = {}
+    key = None
+    def flush():
+        if 'msgid' in cur and cur.get('msgstr'):
+            d[(cur.get('msgctxt'), cur['msgid'])] = cur['msgstr']
+    with open(path, encoding='utf-8', errors='replace') as fh:
+        for line in fh:
+            line = line.strip()
+            if not line or line.startswith('#'):
+                continue
+            for k in ('msgctxt', 'msgid_plural', 'msgid', 'msgstr[0]', 'msgstr'):
+                if line.startswith(k + ' '):
+                    if k in ('msgctxt',) or (k == 'msgid' and 'msgstr' in cur):
+                        flush()
+                        cur = {}
+                    kk = 'msgstr' if k == 'msgstr[0]' else k
+                    cur[kk] = _po_unq(line[len(k):])
+                    key = kk
+                    break
+            else:
+                if line.startswith('"') and key:
+                    cur[key] = cur.get(key, '') + _po_unq(line)
+                elif line.startswith('msgstr['):
+                    key = None
+    flush()
+
+def translator(lang, cm):
+    """EmulationStation translations (the .po files ES reads)."""
     if not lang or lang.startswith('en'):
-        return lambda s: s
-    pats = []
-    for l in (lang, lang.split('_')[0]):
-        pats += ['/usr/share/locale/%s/LC_MESSAGES/emulationstation2.mo' % l,
-                 ESD + '/resources/locale/%s/emulationstation2.mo' % l,
-                 ESD + '/resources/locale/%s/LC_MESSAGES/emulationstation2.mo' % l,
-                 '/usr/share/locale/%s*/LC_MESSAGES/emulationstation2.mo' % l]
-    for p in pats:
-        for f in sorted(glob.glob(p)):
+        return lambda s, ctx=None: s
+    want = [cm.get('system.language', ''), lang + '_' + lang.upper(), lang]
+    base = ESD + '/resources/locale'
+    found = {}
+    for root, dirs, files in os.walk(base):
+        for f in files:
+            if f in ('es-features.po', 'emulationstation2.po'):
+                rel = os.path.relpath(root, base).split(os.sep)
+                for i, w in enumerate(want):
+                    if w and w in rel:
+                        found.setdefault(i, []).append(os.path.join(root, f))
+                        break
+    d = {}
+    for i in sorted(found):
+        for p in sorted(found[i]):
             try:
-                with open(f, 'rb') as fh:
-                    t = gettext.GNUTranslations(fh)
-                return t.gettext
+                _load_po(p, d)
             except Exception:
                 pass
-    return lambda s: s
+        if d:
+            break
+    def tr(s, ctx=None):
+        if not s:
+            return s
+        return d.get((ctx, s)) or d.get((None, s)) or s
+    return tr
 
 def systems_def(system):
     found = None
@@ -122,15 +166,77 @@ def list_dirs(paths):
             pass
     return sorted(r, key=str.lower)
 
+ON_OFF = [('ON', '1'), ('OFF', '0')]
+RATIOS = ['4/3', '16/9', '16/10', '16/15', '21/9', '1/1', '2/1', '3/2', '3/4', '4/1', '9/16', '5/4', '6/5',
+          '7/9', '8/3', '8/7', '19/12', '19/14', '30/17', '32/9']
+
+# Standard ES options (shown only when the emulator/core declares them)
+def standard_options(flags, custom_vals, shaders, bezels):
+    o = []
+    def add(flag, key, label, choices, desc='', group=''):
+        if flag in flags and key not in custom_vals:
+            o.append({'key': key, 'label': label, 'desc': desc, 'group': group, 'choices': choices, 'std': True})
+    add('ratio', 'ratio', 'GAME ASPECT RATIO',
+        [(r, r) for r in RATIOS] + [('Config', 'config'), ('Square pixel', 'squarepixel'),
+                                    ('Core provided', 'core'), ('Custom', 'custom'), ('Full', 'full')],
+        'Force the game to render in this aspect ratio.')
+    add('smooth', 'smooth', 'SMOOTH GAMES (BILINEAR FILTERING)', ON_OFF)
+    add('rewind', 'rewind', 'REWIND', ON_OFF)
+    add('autosave', 'autosave', 'AUTO SAVE/LOAD ON GAME LAUNCH', ON_OFF,
+        'Load latest savestate on game launch and save state when exiting game.')
+    if shaders:
+        add('shaders', 'shaderset', 'SHADER SET', [('NONE', 'none')] + [(x.upper(), x) for x in shaders])
+    add('pixel_perfect', 'integerscale', 'INTEGER SCALING (PIXEL PERFECT)', ON_OFF)
+    if bezels:
+        g = 'DECORATIONS'
+        add('decoration', 'bezel', 'DECORATION SET', [('NONE', 'none')] + [(x, x) for x in bezels], '', g)
+        add('decoration', 'bezel_stretch', 'STRETCH BEZELS (4K & ULTRAWIDE)', ON_OFF, '', g)
+        add('decoration', 'bezel.tattoo', 'SHOW CONTROLLER OVERLAYS',
+            [('NO', '0'), ('SYSTEM CONTROLLERS', 'system'), ('CUSTOM .PNG IMAGE', 'custom')], '', g)
+        add('decoration', 'bezel.tattoo_corner', 'OVERLAY CORNER',
+            [('NORTH WEST', 'NW'), ('NORTH EAST', 'NE'), ('SOUTH EAST', 'SE'), ('SOUTH WEST', 'SW')], '', g)
+    g = 'LATENCY REDUCTION'
+    add('latency_reduction', 'runahead', 'RUN-AHEAD FRAMES', [('NONE', '0')] + [(str(i), str(i)) for i in range(1, 7)],
+        'High numbers can result in visible jitter.', g)
+    add('latency_reduction', 'secondinstance', 'USE SECOND INSTANCE FOR RUN-AHEAD', ON_OFF,
+        'Can prevent audio skips on button presses.', g)
+    add('latency_reduction', 'video_frame_delay_auto', 'AUTOMATIC FRAME DELAY', ON_OFF,
+        'Automatically decrease frame delay temporarily to prevent frame drops. Can introduce stuttering.', g)
+    add('latency_reduction', 'vrr_runloop_enable', 'VARIABLE REFRESH RATE (G-SYNC, FREESYNC)', ON_OFF,
+        "Don't deviate from core requested timing. G-Sync, FreeSync, HDMI 2.1 VRR.", g)
+    add('fullboot', 'fullboot', 'FULL BOOT', ON_OFF)
+    add('emulated_wiimotes', 'emulatedwiimotes', 'EMULATED WIIMOTES', ON_OFF)
+    add('screen_layout', 'layout_option', 'CHANGE SCREEN LAYOUT', [('LARGE SCREEN', '2'), ('SIDE BY SIDE', '3')])
+    add('internal_resolution', 'internalresolution', 'INTERNAL RESOLUTION',
+        [('1:1', '0')] + [('x%d' % i, str(i)) for i in (1, 2, 3, 4, 5, 8, 10)])
+    add('autocontrollers', 'disableautocontrollers', 'AUTOCONFIGURE CONTROLLERS', [('ON', '0'), ('OFF', '1')])
+    return o
+
+STD_FLAGS = {'ratio', 'rewind', 'smooth', 'shaders', 'videofilters', 'pixel_perfect', 'decoration',
+             'latency_reduction', 'game_translation', 'fullboot', 'emulated_wiimotes', 'screen_layout',
+             'internal_resolution', 'videomode', 'colorization', 'autocontrollers'}
+
+def has_battery():
+    for t in glob.glob('/sys/class/power_supply/*/type'):
+        try:
+            if open(t).read().strip() == 'Battery':
+                return True
+        except Exception:
+            pass
+    return False
+
 def do_read(system, rom, lang):
-    _ = translator(lang)
     cm = conf_map(conf_lines())
+    _ = translator(lang, cm)
     g = gkey(system, rom)
     emus, d_emu, d_core = systems_def(system)
-    cur_emu = cm.get(g + '.emulator', '')
-    cur_core = cm.get(g + '.core', '')
-    eff_emu = cur_emu or cm.get(system + '.emulator', '') or d_emu
-    eff_core = cur_core or cm.get(system + '.core', '') or (d_core if eff_emu == d_emu else '')
+    def cv(k):
+        v = cm.get(k, '')
+        return '' if v == 'auto' else v
+    cur_emu = cv(g + '.emulator')
+    cur_core = cv(g + '.core')
+    eff_emu = cur_emu or cv(system + '.emulator') or d_emu
+    eff_core = cur_core or cv(system + '.core') or (d_core if eff_emu == d_emu else '')
     if not eff_core:
         for e in emus:
             if e['name'] == eff_emu and e['cores']:
@@ -145,90 +251,138 @@ def do_read(system, rom, lang):
     if sf is not None:
         for f in sf.findall('feature'):
             shared[f.get('value')] = f
-    feats, seen = [], set()
 
-    def collect(node, group_default=''):
-        if node is None:
-            return
-        for ch in list(node):
-            f = None
+    flags = set()
+    custom = []
+
+    def names(attr):
+        return [x.strip() for x in (attr or '').split(',') if x.strip()]
+
+    # same logic as ES CustomFeatures::loadCustomFeatures / parseFeatures
+    def load(node):
+        for n in names(node.get('features')):
+            if n in shared:
+                custom.append((shared[n], None))
+            elif n in STD_FLAGS or n == 'autosave':
+                flags.add(n)
+        cont = node.find('features')
+        if cont is None:
+            cont = node
+        for ch in list(cont):
             if ch.tag == 'sharedFeature':
-                f = shared.get(ch.get('value'))
-            elif ch.tag == 'feature':
-                f = ch
-            if f is None:
-                continue
-            k = f.get('value')
-            if not k or k in seen:
-                continue
-            seen.add(k)
-            feats.append(f)
+                f = None
+                if ch.get('name'):
+                    f = next((x for x in shared.values() if x.get('name') == ch.get('name')), None)
+                if f is None:
+                    f = shared.get(ch.get('value'))
+                if f is not None:
+                    custom.append((f, ch))
+            elif ch.tag == 'feature' and ch.get('name'):
+                custom.append((ch, None))
 
-    def collect_systems(node):
-        if node is None:
-            return
+    def load_systems(node):
         ss = node.find('systems')
         if ss is None:
-            return
+            ss = node
         for s in ss.findall('system'):
-            if s.get('name') == system:
-                collect(s)
+            if system in names(s.get('name')):
+                load(s)
 
-    collect(root.find('globalFeatures'))
     for e in root.findall('emulator'):
-        if e.get('name') != eff_emu:
+        if eff_emu not in names(e.get('name')):
             continue
-        collect(e)
-        collect_systems(e)
+        load(e)
+        load_systems(e)
         cores = e.find('cores')
-        if cores is not None:
-            for c in cores.findall('core'):
-                if c.get('name') == eff_core:
-                    collect(c)
-                    collect_systems(c)
+        if cores is None:
+            cores = e
+        for c in cores.findall('core'):
+            if eff_core in names(c.get('name')):
+                load(c)
+                load_systems(c)
 
     shaders = bezels = None
-    opts = []
-    for f in feats:
-        if f.get('requires'):
+    def shader_list():
+        return list_dirs(['/usr/share/batocera/shaders/configs', '/userdata/shaders/configs'])
+    def bezel_list():
+        return list_dirs(['/usr/share/batocera/datainit/decorations', '/userdata/decorations'])
+
+    bat = None
+    opts, seen = [], set()
+    items = []
+    for f, ref in custom:
+        def at(k):
+            if ref is not None and ref.get(k) is not None:
+                return ref.get(k)
+            return f.get(k)
+        k = f.get('value') or (f.get('name') or '').replace(' ', '_')
+        if not k or k in seen:
             continue
-        k = f.get('value')
-        preset = f.get('preset') or ''
-        choices = [[_(c.get('name') or ''), c.get('value') or ''] for c in f.findall('choice')]
+        preset = at('preset') or ''
+        if preset == 'hidden':
+            continue
+        req = at('requires') or ''
+        if req == 'battery':
+            if bat is None:
+                bat = has_battery()
+            if not bat:
+                continue
+        elif req and not cm.get(req, ''):
+            continue
+        seen.add(k)
+        choices = []
+        for c in f.findall('choice'):
+            if not c.get('name'):
+                continue
+            choices.append((c.get('name'), c.get('value') if c.get('value') is not None else c.get('name').replace(' ', '_')))
+        if req and req != 'battery':
+            sup = cm.get(req, '').split()
+            choices = [c for c in choices if c[1] in sup]
         if not choices:
-            if preset in ('switch', 'switchauto', 'switchon', 'switchoff'):
-                choices = [[_('On'), '1'], [_('Off'), '0']]
+            if preset.startswith('switch'):
+                choices = [('ON', '1'), ('OFF', '0')]
             elif preset == 'sliderauto':
                 try:
-                    p = (f.get('preset-parameters') or '').split()
+                    p = (at('preset-parameters') or '').split()
                     lo, hi, st = float(p[0]), float(p[1]), float(p[2])
                     unit = p[3] if len(p) > 3 else ''
                     v = lo
                     while v <= hi + 1e-9 and len(choices) < 200:
-                        s = ('%g' % v)
-                        choices.append([s + unit, s])
+                        s = '%g' % v
+                        choices.append((s + unit, s))
                         v += st
                 except Exception:
                     choices = []
             elif preset == 'shaderset':
-                if shaders is None:
-                    shaders = list_dirs(['/usr/share/batocera/shaders/configs', '/userdata/shaders/configs'])
-                choices = [[_('NONE'), 'none']] + [[s, s] for s in shaders]
+                shaders = shader_list() if shaders is None else shaders
+                choices = [('NONE', 'none')] + [(x, x) for x in shaders]
             elif preset == 'bezel':
-                if bezels is None:
-                    bezels = list_dirs(['/usr/share/batocera/datainit/decorations', '/userdata/decorations'])
-                choices = [[_('NONE'), 'none']] + [[b, b] for b in bezels]
+                bezels = bezel_list() if bezels is None else bezels
+                choices = [('NONE', 'none')] + [(x, x) for x in bezels]
         if not choices:
             continue
-        group = f.get('submenu') or f.get('group') or ''
+        try:
+            order = int(at('order') or 0)
+        except Exception:
+            order = 0
+        items.append((order, len(items), {
+            'key': k, 'label': f.get('name') or k, 'desc': f.get('description') or '',
+            'group': at('submenu') or at('group') or '', 'choices': choices, 'std': False}))
+    items.sort(key=lambda x: (x[0], x[1]))
+
+    std = standard_options(flags, seen,
+                           shader_list() if 'shaders' in flags else None,
+                           bezel_list() if 'decoration' in flags else None)
+    for o in std + [x[2] for x in items]:
+        ctx = None if o['std'] else 'game_options'
         opts.append({
-            'key': k,
-            'label': _(f.get('name') or k),
-            'desc': _(f.get('description') or '') if f.get('description') else '',
-            'group': _(group) if group else '',
-            'choices': choices,
-            'value': cm.get(g + '.' + k, ''),
-            'inherited': cm.get(system + '.' + k, '') or cm.get('global.' + k, ''),
+            'key': o['key'],
+            'label': _(o['label'], ctx),
+            'desc': _(o['desc'], ctx) if o['desc'] else '',
+            'group': _(o['group'], ctx) if o['group'] else '',
+            'choices': [[_(c[0], ctx), c[1]] for c in o['choices']],
+            'value': cv(g + '.' + o['key']),
+            'inherited': cv(system + '.' + o['key']) or cv('global.' + o['key']),
         })
     out({
         'gameKey': g, 'emulators': emus,
@@ -240,12 +394,12 @@ def do_read(system, rom, lang):
     })
 
 def out(d):
-    # JSON en ASCII pur : aucune dependance a la locale du shell SSH
+    # pure ASCII JSON: no dependency on the SSH shell locale
     sys.stdout.write(json.dumps(d) + '\n')
     sys.stdout.flush()
 
 if __name__ == '__main__':
-    # arguments rendus en UTF-8 meme si la locale du shell est ASCII
+    # arguments decoded as UTF-8 even if the shell locale is ASCII
     args = [os.fsencode(a).decode('utf-8', 'replace') for a in sys.argv[1:]]
     try:
         mode = args[0]
@@ -265,8 +419,7 @@ String _shQ(String s) => "'${s.replaceAll("'", "'\\''")}'";
 
 // The script goes through stdin, not the command line: an SSH command
 // that is too long (> ~9 KB) makes Batocera's SSH server drop the connection.
-String _py(List<String> args) =>
-    'f=/tmp/.foclabroc_gameopts_\$\$.py; cat > "\$f" && '
+String _py(List<String> args) => 'f=/tmp/.foclabroc_gameopts_\$\$.py; cat > "\$f" && '
     'python3 "\$f" ${args.map(_shQ).join(' ')} 2>&1; rm -f "\$f"';
 
 /// Replaceable in tests (no SSH connection).
@@ -286,8 +439,37 @@ Future<String> _run(SshService ssh, String cmd) async {
   return utf8.decode(bytes, allowMalformed: true).trim();
 }
 
-const _acronyms = {'AI', 'HUD', 'CRT', 'VRR', 'GPU', 'CPU', 'FPS', 'TDP', 'NTSC', 'PAL', 'BIOS', 'RAM', 'MSAA', 'FXAA',
-  'SSAA', 'API', 'OSD', 'LCD', 'USB', 'IA', 'RA', '3D', '2D', 'HD', 'SD', 'UI', 'VR', 'NES', 'SNES'};
+const _acronyms = {
+  'AI',
+  'HUD',
+  'CRT',
+  'VRR',
+  'GPU',
+  'CPU',
+  'FPS',
+  'TDP',
+  'NTSC',
+  'PAL',
+  'BIOS',
+  'RAM',
+  'MSAA',
+  'FXAA',
+  'SSAA',
+  'API',
+  'OSD',
+  'LCD',
+  'USB',
+  'IA',
+  'RA',
+  '3D',
+  '2D',
+  'HD',
+  'SD',
+  'UI',
+  'VR',
+  'NES',
+  'SNES'
+};
 
 /// « GAME ASPECT RATIO » → « Game aspect ratio » (texte d'ES tout en majuscules).
 String _nice(String s) {
@@ -344,7 +526,10 @@ class _GameOptionsSheetState extends State<_GameOptionsSheet> {
   }
 
   Future<void> _load() async {
-    setState(() { _loading = true; _error = null; });
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
       final out = await _run(widget.ssh, _py(['read', widget.system, widget.romPath, _lang]));
       final i = out.indexOf('{');
@@ -356,12 +541,19 @@ class _GameOptionsSheetState extends State<_GameOptionsSheet> {
       }
       if (data['error'] != null) throw Exception(data['error']);
       if (!mounted) return;
-      setState(() { _data = data; _loading = false; });
+      setState(() {
+        _data = data;
+        _loading = false;
+      });
     } catch (e) {
       if (!mounted) return;
       var detail = e.toString().replaceFirst('Exception: ', '');
       if (detail.length > 300) detail = '${detail.substring(0, 300)}…';
-      setState(() { _loading = false; _error = 'Unable to read this game\'s options.'; _errorDetail = detail; });
+      setState(() {
+        _loading = false;
+        _error = 'Unable to read this game\'s options.';
+        _errorDetail = detail;
+      });
     }
   }
 
@@ -382,8 +574,7 @@ class _GameOptionsSheetState extends State<_GameOptionsSheet> {
     }
   }
 
-  List<Map<String, dynamic>> get _options =>
-      ((_data?['options'] as List?) ?? const []).cast<Map<String, dynamic>>();
+  List<Map<String, dynamic>> get _options => ((_data?['options'] as List?) ?? const []).cast<Map<String, dynamic>>();
 
   String _choiceLabel(Map<String, dynamic> o, String v) {
     for (final c in (o['choices'] as List)) {
@@ -415,7 +606,8 @@ class _GameOptionsSheetState extends State<_GameOptionsSheet> {
         builder: (ctx, scroll) => Column(children: [
           const SizedBox(height: 8),
           Container(
-            width: 40, height: 4,
+            width: 40,
+            height: 4,
             decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2)),
           ),
           Padding(
@@ -429,19 +621,22 @@ class _GameOptionsSheetState extends State<_GameOptionsSheet> {
             ]),
           ),
           Expanded(
-            child: ListView(controller: scroll, padding: const EdgeInsets.fromLTRB(8, 4, 8, 16), children: [
-              for (final (label, value) in [(autoLabel, ''), ...choices])
-                ListTile(
-                  dense: true,
-                  onTap: () => Navigator.of(ctx).pop(value),
-                  title: Text(label,
-                      style: TextStyle(
-                          color: value == current ? AppColors.accent : AppColors.text,
-                          fontWeight: value == current ? FontWeight.w700 : FontWeight.w500,
-                          fontSize: 14)),
-                  trailing: value == current ? Icon(Icons.check_rounded, color: AppColors.accent) : null,
-                ),
-            ]),
+            child: ListView(
+                controller: scroll,
+                padding: EdgeInsets.fromLTRB(8, 4, 8, 16 + MediaQuery.of(ctx).viewPadding.bottom),
+                children: [
+                  for (final (label, value) in [(autoLabel, ''), ...choices])
+                    ListTile(
+                      dense: true,
+                      onTap: () => Navigator.of(ctx).pop(value),
+                      title: Text(label,
+                          style: TextStyle(
+                              color: value == current ? AppColors.accent : AppColors.text,
+                              fontWeight: value == current ? FontWeight.w700 : FontWeight.w500,
+                              fontSize: 14)),
+                      trailing: value == current ? Icon(Icons.check_rounded, color: AppColors.accent) : null,
+                    ),
+                ]),
           ),
         ]),
       ),
@@ -498,7 +693,8 @@ class _GameOptionsSheetState extends State<_GameOptionsSheet> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Reset everything to Auto?'),
-        content: const Text('This game\'s own settings will be removed from batocera.conf: it will use the system settings again.'),
+        content: const Text(
+            'This game\'s own settings will be removed from batocera.conf: it will use the system settings again.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Reset to Auto')),
@@ -527,7 +723,8 @@ class _GameOptionsSheetState extends State<_GameOptionsSheet> {
       builder: (ctx, scroll) => Column(children: [
         const SizedBox(height: 8),
         Container(
-          width: 40, height: 4,
+          width: 40,
+          height: 4,
           decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2)),
         ),
         Padding(
@@ -597,14 +794,17 @@ class _GameOptionsSheetState extends State<_GameOptionsSheet> {
     for (final o in _options) {
       groups.putIfAbsent((o['group'] ?? '').toString(), () => []).add(o);
     }
-    return ListView(controller: scroll, padding: const EdgeInsets.fromLTRB(14, 6, 14, 24), children: [
+    // bottom margin = Android navigation bar (buttons / gesture)
+    final bottom = MediaQuery.of(context).viewPadding.bottom;
+    return ListView(controller: scroll, padding: EdgeInsets.fromLTRB(14, 6, 14, 24 + bottom), children: [
       const Padding(
         padding: EdgeInsets.fromLTRB(4, 4, 4, 0),
         child: Row(children: [
           Icon(Icons.info_outline_rounded, size: 15, color: AppColors.textMuted),
           SizedBox(width: 6),
           Expanded(
-            child: Text('Settings for this game only, like Batocera\'s "Advanced game options". Applied on next launch.',
+            child: Text(
+                'Settings for this game only, like Batocera\'s "Advanced game options". Applied on next launch.',
                 style: TextStyle(color: AppColors.textMuted, fontSize: 11.5, height: 1.3)),
           ),
         ]),
