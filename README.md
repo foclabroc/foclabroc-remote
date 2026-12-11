@@ -111,6 +111,8 @@ EmulationStation réécrit le `gamelist.xml` à la sortie de chaque jeu (pour me
   - **Éditer métadonnées** — 12 champs éditables (genre, langue, région, note, date, favori...)
   - **Éditer médias** — upload/suppression Logo, Jaquette, Image avec preview + undo
   - **Scraper (ScreenScraper)** — recherche par empreinte puis par nom, résultats et choix des médias sur le téléphone, téléchargement direct sur la Batocera avec les noms de fichiers d'ES (compte ScreenScraper lu dans Batocera, rien d'autre à saisir)
+    - variantes de chaque média (régions, boîte 2D/3D, logo HD…), réduction des images à 640 px comme Batocera, quota du compte affiché
+  - **Médias manquants** (bouton de la liste des jeux d'un système) — jeux sans jaquette / image / logo / vidéo, à scraper un par un
   - **Options avancées du jeu** — émulateur / cœur et options propres au système, à l'émulateur et au cœur (ratio, shaders, décorations, latence, options du cœur…), pour ce jeu uniquement
   - **Options avancées du système** (bouton ⚙ de la liste des jeux d'un système) — mêmes réglages pour tous les jeux du système
   - Bouton **🔄 Refresh** (invalide le cache local + reload)

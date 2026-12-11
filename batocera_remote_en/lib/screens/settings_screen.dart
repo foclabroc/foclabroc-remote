@@ -193,6 +193,16 @@ class SettingsScreen extends StatelessWidget {
                         trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
                         onTap: () => showScreenScraperCredentials(context),
                       ),
+                      RowTile(
+                        icon: Icons.speed_rounded,
+                        color: AppColors.success,
+                        iconSize: 36,
+                        dense: true,
+                        title: 'My ScreenScraper quota',
+                        subtitle: 'Requests used today with your account',
+                        trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
+                        onTap: state.isConnected ? () => showScreenScraperQuota(context, state.ssh) : null,
+                      ),
                     ]),
 
                     // ── Application ─────────────────────────────────────

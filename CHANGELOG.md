@@ -4,6 +4,14 @@ Historique complet des versions depuis la création du projet.
 
 ---
 
+## v3.58.0+88 — Décembre 2026
+
+### ✨ Scraper : variantes, réduction des images, quota, médias manquants
+- **Choix de la variante** de chaque média : bouton « n variantes » sous un média pour voir toutes les versions proposées par ScreenScraper (régions EU / US / JP / monde, boîte 2D ou 3D, mix, logo HD / acier / carbone, bezel 16:9 ou 4:3…) et choisir la bonne
+- **Réduction des images** comme le scraper de Batocera : capture, jaquette, logo et écran titre demandés à ScreenScraper en **640 px** max (réglage « ScraperResizeWidth » de Batocera), désactivable dans la fiche du résultat. Images plus légères, menus plus rapides
+- **Quota ScreenScraper** : requêtes du jour / maximum affichés dans le scraper, et détail (niveau, requêtes, jeux non trouvés, requêtes par minute, simultanées) dans **Paramètres → Scraper → Mon quota ScreenScraper**
+- **Médias manquants d'un système** : nouveau bouton 🖼🔍 en haut de la liste des jeux d'un système → jeux **sans jaquette, image, logo ou vidéo** (filtres avec compteurs), un appui ouvre le scraper pour ce jeu ; la liste se met à jour après chaque scrap
+
 ## v3.57.0+87 — Décembre 2026
 
 ### 🗂️ Scraper : médias rangés comme ceux déjà présents

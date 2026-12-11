@@ -17,7 +17,7 @@ import '../widgets/metadata_editor_dialog.dart';
 import '../widgets/media_editor_dialog.dart';
 import '../widgets/game_options_sheet.dart';
 import '../widgets/scrape_sheet.dart';
-import '../services/screenscraper_service.dart';
+import '../widgets/scrape_apply.dart';
 import '../theme/app_theme.dart';
 import '../utils/cheevos.dart';
 import '../utils/media_check.dart';
@@ -526,144 +526,11 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
         romPath: romPath,
         gameName: gameName.isNotEmpty ? gameName : romPath.split('/').last);
     if (choice == null || !mounted) return;
-    final mediaSvc = state.mediaService;
-    final metaSvc = state.metadataService;
-
-    // Logo tag: same rule as "Edit media" (wheel or marquee)
-    String logoTag = 'marquee';
-    if (choice.medias.any((m) => m.tag == 'marquee')) {
-      final wheelExisting = await mediaSvc.findExistingMedia(systemName, romPath, 'wheel');
-      final marqueeExisting = await mediaSvc.findExistingMedia(systemName, romPath, 'marquee');
-      if (wheelExisting != null && marqueeExisting == null) {
-        logoTag = 'wheel';
-      } else if (wheelExisting == null && marqueeExisting == null) {
-        logoTag = await mediaSvc.detectLogoTag(systemName);
-      }
-      if (!mounted) return;
-    }
-
-    // Game running: ES rewrites the gamelist when the game exits
-    final running = await metaSvc.isGameRunning();
-    if (!mounted) return;
-    if (running) {
-      final confirm = await showDialog<bool>(
-        context: context,
-        useRootNavigator: true,
-        builder: (_) => AlertDialog(
-          backgroundColor: AppColors.surface,
-          title: const Text('Game running', style: TextStyle(fontSize: 15)),
-          content: const Text('A game is running.\nTo save the scrape, it must be closed.\n\nContinue?', style: TextStyle(fontSize: 13)),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context, rootNavigator: true).pop(false),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.of(context, rootNavigator: true).pop(true),
-              style: ElevatedButton.styleFrom(backgroundColor: AppColors.accent),
-              child: const Text('Close the game and save'),
-            ),
-          ],
-        ),
-      );
-      if (confirm != true || !mounted) return;
-      await metaSvc.killRunningGame();
-      if (!mounted) return;
-    }
-
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Row(children: [
-        const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(choice.medias.isEmpty ? 'Saving…' : 'Downloading the media to Batocera (${choice.medias.length})…',
-              style: const TextStyle(color: Colors.white)),
-        ),
-      ]),
-      backgroundColor: AppColors.surface,
-      behavior: SnackBarBehavior.floating,
-      duration: const Duration(minutes: 3),
-    ));
-
-    final backupOk = await metaSvc.backupGamelist(systemName);
-    if (!mounted) return;
-    final pendingFiles = await state.pendingService.listPendingFiles();
-    if (!mounted) return;
-    if (running || pendingFiles.isNotEmpty) {
-      await metaSvc.reloadEsGamelist();
-      await Future.delayed(const Duration(seconds: 1));
-      if (!mounted) return;
-    }
-    if (pendingFiles.isNotEmpty) {
-      try {
-        await state.pendingService.applyPendingNoReload();
-      } catch (_) {}
-      if (!mounted) return;
-    }
-
-    // Direct download on Batocera (ES file names)
-    final medias = [
-      for (final m in choice.medias)
-        m.tag == 'marquee' && logoTag == 'wheel' ? ScrapeMedia('wheel', m.url, m.format, m.ssType) : m,
-    ];
-    Map<String, String?> paths = {};
-    try {
-      paths = await ScreenScraperService(state.ssh).downloadMedias(systemName, romPath, medias);
-    } catch (_) {
-      paths = {for (final m in medias) m.tag: null};
-    }
-    if (!mounted) return;
-    final failures = paths.entries.where((e) => e.value == null).map((e) => e.key).toList();
-    final tags = <String, String>{
-      if (choice.writeText) ...choice.result.textTags,
-      for (final e in paths.entries)
-        if (e.value != null) e.key: e.value!,
-    };
-
-    var ok = false;
-    if (tags.isNotEmpty) {
-      await metaSvc.reloadEsGamelist();
-      await Future.delayed(const Duration(seconds: 1));
-      if (!mounted) return;
-      ok = await metaSvc.writeMetadata(systemName, romPath, gameName, tags);
-      if (!mounted) return;
-      if (ok) await metaSvc.reloadEsGamelist();
-      if (!mounted) return;
-    }
-
-    if (ok) {
-      setState(() {
-        for (final e in tags.entries) {
-          final v = e.value;
-          // media: absolute path (read directly through SFTP by the page)
-          widget.game[e.key] = v.startsWith('./') ? '/userdata/roms/$systemName/${v.substring(2)}' : v;
-        }
-      });
-      if (paths.values.any((v) => v != null)) await _refreshImages();
-      if (!mounted) return;
-    }
-
-    final got = paths.values.where((v) => v != null).length;
-    final msg = !ok
-        ? 'Failed to save the scrape'
-        : [
-            if (choice.writeText) 'Texts updated',
-            if (got > 0) '$got media${got > 1 ? 's' : ''}',
-            if (failures.isNotEmpty) '${failures.length} failed',
-            if (backupOk) 'backup created',
-          ].join(' · ');
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Row(children: [
-        Icon(ok && failures.isEmpty ? Icons.check_circle_rounded : Icons.error_rounded,
-            color: ok && failures.isEmpty ? AppColors.success : AppColors.warning, size: 18),
-        const SizedBox(width: 10),
-        Expanded(child: Text(msg, style: const TextStyle(color: Colors.white))),
-      ]),
-      backgroundColor: AppColors.surface,
-      behavior: SnackBarBehavior.floating,
-      duration: const Duration(seconds: 4),
-    ));
+    final written = await applyScrapeChoice(context,
+        system: systemName, romPath: romPath, gameName: gameName, choice: choice);
+    if (written == null || !mounted) return;
+    setState(() => widget.game.addAll(written));
+    if (written.values.any((v) => v.startsWith('/userdata/'))) await _refreshImages();
   }
 
   /// Sanitize un nom de jeu pour en faire un nom de fichier sûr

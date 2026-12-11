@@ -101,6 +101,72 @@ Future<bool> showScreenScraperCredentials(BuildContext context) async {
   return ok == true;
 }
 
+/// ScreenScraper account quota (account read from Batocera).
+Future<void> showScreenScraperQuota(BuildContext context, SshService ssh) async {
+  final svc = ScreenScraperService(ssh);
+  final future = () async {
+    final c = await svc.loadContext('', '');
+    if (c.user.isEmpty) return <String, String>{'_none': '1'};
+    return {...await svc.quota(c), '_user': c.user};
+  }();
+  await showDialog<void>(
+    context: context,
+    useRootNavigator: true,
+    builder: (ctx) => AlertDialog(
+      backgroundColor: AppColors.surface,
+      title: const Text('My ScreenScraper quota', style: TextStyle(fontSize: 16)),
+      content: FutureBuilder<Map<String, String>>(
+        future: future,
+        builder: (ctx, snap) {
+          if (snap.connectionState != ConnectionState.done) {
+            return const SizedBox(height: 80, child: Center(child: CircularProgressIndicator()));
+          }
+          if (snap.hasError) {
+            return Text('Quota unavailable : ${snap.error}', style: const TextStyle(color: AppColors.textSecondary));
+          }
+          final q = snap.data ?? const {};
+          if (q.containsKey('_none')) {
+            return const Text('No ScreenScraper account: enter it in Batocera (Scraper → ScreenScraper) or in the scraper credentials.', style: TextStyle(color: AppColors.textSecondary, height: 1.35));
+          }
+          Widget row(String label, String? a, [String? b]) {
+            if ((a ?? '').isEmpty) return const SizedBox.shrink();
+            final n = int.tryParse(a!), m = int.tryParse(b ?? '');
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Expanded(child: Text(label, style: const TextStyle(color: AppColors.textSecondary, fontSize: 13))),
+                  Text(b == null || b.isEmpty ? a : '$a / $b',
+                      style: const TextStyle(color: AppColors.text, fontSize: 13, fontWeight: FontWeight.w700)),
+                ]),
+                if (n != null && m != null && m > 0) ...[
+                  const SizedBox(height: 4),
+                  LinearProgressIndicator(
+                    value: (n / m).clamp(0.0, 1.0),
+                    minHeight: 5,
+                    borderRadius: BorderRadius.circular(3),
+                    color: n / m > 0.9 ? AppColors.danger : (n / m > 0.7 ? AppColors.warning : AppColors.success),
+                    backgroundColor: AppColors.bg,
+                  ),
+                ],
+              ]),
+            );
+          }
+          return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            row('Account', q['_user']),
+            row('Level', q['niveau']),
+            row('Requests today', q['requeststoday'], q['maxrequestsperday']),
+            row('Games not found today', q['requestskotoday'], q['maxrequestskoperday']),
+            row('Requests per minute', q['maxrequestspermin']),
+            row('Simultaneous requests', q['maxthreads']),
+          ]);
+        },
+      ),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close'))],
+    ),
+  );
+}
+
 /// Opens the ScreenScraper search for a game.
 Future<ScrapeChoice?> showScrapeSheet(
   BuildContext context, {
@@ -145,6 +211,9 @@ class _ScrapeSheetState extends State<_ScrapeSheet> {
   ScrapeResult? _selected;
   final _chosen = <String>{};
   bool _writeText = true;
+  bool _resize = true;
+  final _variantPick = <String, ScrapeMedia>{}; // chosen variant per media
+  Map<String, String>? _quota;
   bool _busy = true;
   String? _error;
   bool _needCreds = false;
@@ -171,12 +240,22 @@ class _ScrapeSheetState extends State<_ScrapeSheet> {
         return;
       }
       _ctx ??= await widget.service.loadContext(widget.system, widget.romPath);
+      _loadQuota();
       await _search();
     } on ScreenScraperException catch (e) {
       if (mounted) setState(() { _busy = false; _error = e.message; _needCreds = e.credentials; });
     } catch (e) {
       if (mounted) setState(() { _busy = false; _error = e.toString(); });
     }
+  }
+
+  Future<void> _loadQuota() async {
+    final c = _ctx;
+    if (c == null || _quota != null) return;
+    try {
+      final q = await widget.service.quota(c);
+      if (mounted && q.isNotEmpty) setState(() => _quota = q);
+    } catch (_) {}
   }
 
   Future<void> _search() async {
@@ -200,7 +279,129 @@ class _ScrapeSheetState extends State<_ScrapeSheet> {
         ..clear()
         ..addAll(r.medias.keys.where((t) => _ctx?.wanted.contains(t) ?? false));
       _writeText = true;
+      _variantPick.clear();
     });
+  }
+
+  ScrapeMedia? _mediaFor(ScrapeResult r, String tag) => _variantPick[tag] ?? r.medias[tag];
+
+  // Choice of a variant (other region, 3D box, HD logo…)
+  Future<void> _pickVariant(ScrapeResult r, String tag, String label) async {
+    final list = ScreenScraperService.variants(r, tag);
+    final cur = _mediaFor(r, tag)?.url;
+    final m = await showModalBottomSheet<ScrapeMedia>(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      builder: (ctx) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.75,
+        maxChildSize: 0.95,
+        builder: (ctx, scroll) => Column(children: [
+          const SizedBox(height: 8),
+          Container(
+            width: 40,
+            height: 4,
+            decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2)),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 6),
+            child: Row(children: [
+              Expanded(
+                child: Text('$label · ${list.length} variants',
+                    style: const TextStyle(color: AppColors.text, fontSize: 16, fontWeight: FontWeight.w800)),
+              ),
+            ]),
+          ),
+          Expanded(
+            child: GridView.count(
+              controller: scroll,
+              crossAxisCount: 3,
+              padding: EdgeInsets.fromLTRB(14, 4, 14, 16 + MediaQuery.of(ctx).viewPadding.bottom),
+              mainAxisSpacing: 8,
+              crossAxisSpacing: 8,
+              childAspectRatio: 0.78,
+              children: [
+                for (final v in list)
+                  GestureDetector(
+                    onTap: () => Navigator.of(ctx).pop(v),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: AppColors.bg,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                            color: v.url == cur ? AppColors.accent : AppColors.border, width: v.url == cur ? 2 : 1),
+                      ),
+                      padding: const EdgeInsets.all(6),
+                      child: Column(children: [
+                        Expanded(
+                          child: const {'video', 'manual'}.contains(tag)
+                              ? const Center(child: Icon(Icons.play_circle_rounded, color: AppColors.textSecondary, size: 34))
+                              : ClipRRect(
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: Image.network(ScreenScraperService.resized(v, 300).url,
+                                      fit: BoxFit.contain,
+                                      errorBuilder: (_, __, ___) =>
+                                          const Icon(Icons.broken_image_rounded, color: AppColors.textMuted)),
+                                ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(_variantLabel(v),
+                            maxLines: 2,
+                            textAlign: TextAlign.center,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: AppColors.textSecondary, fontSize: 10.5)),
+                      ]),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ]),
+      ),
+    );
+    if (m != null && mounted) {
+      setState(() {
+        _variantPick[tag] = m;
+        _chosen.add(tag);
+      });
+    }
+  }
+
+  static const _typeLabels = {
+    'ss': 'Screenshot',
+    'sstitle': 'Title screen',
+    'mixrbv1': 'Mix 1',
+    'mixrbv2': 'Mix 2',
+    'box-2D': '2D box',
+    'box-3D': '3D box',
+    'wheel': 'Logo',
+    'wheel-hd': 'Logo HD',
+    'wheel-steel': 'Steel logo',
+    'wheel-carbon': 'Carbon logo',
+    'screenmarqueesmall': 'Marquee',
+    'screenmarquee': 'Large marquee',
+    'video-normalized': 'Normalized video',
+    'video': 'Video',
+    'box-2D-back': 'Box back',
+    'manuel': 'Manual',
+    'maps': 'Map',
+    'fanart': 'Fanart',
+    'bezel-16-9': 'Bezel 16:9',
+    'bezel-4-3': 'Bezel 4:3',
+  };
+
+  String _variantLabel(ScrapeMedia m) {
+    final t = _typeLabels[m.ssType] ?? m.ssType;
+    return m.region.isEmpty ? t : '$t · ${m.region.toUpperCase()}';
+  }
+
+  String _quotaText() {
+    final q = _quota!;
+    final today = q['requeststoday'] ?? '?';
+    final max = q['maxrequestsperday'] ?? '?';
+    return 'ScreenScraper quota today: $today / $max requests';
   }
 
   @override
@@ -324,6 +525,16 @@ class _ScrapeSheetState extends State<_ScrapeSheet> {
           "The search first tries the file fingerprint (exact match, like Batocera), then the name.",
           style: TextStyle(color: AppColors.textMuted, fontSize: 11.5, height: 1.3),
         ),
+        if (_quota != null) ...[
+          const SizedBox(height: 4),
+          Row(children: [
+            const Icon(Icons.speed_rounded, size: 14, color: AppColors.textMuted),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(_quotaText(), style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5)),
+            ),
+          ]),
+        ],
         const SizedBox(height: 10),
         if (_error != null)
           Padding(
@@ -488,6 +699,15 @@ class _ScrapeSheetState extends State<_ScrapeSheet> {
               subtitle: const Text('Name, description, genre, date, developer, publisher, players, rating',
                   style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
             ),
+            if ((_ctx?.resize ?? 0) > 0)
+              SwitchListTile(
+                value: _resize,
+                onChanged: (v) => setState(() => _resize = v),
+                title: Text('Shrink the images (${_ctx!.resize} px)',
+                    style: const TextStyle(color: AppColors.text, fontSize: 14, fontWeight: FontWeight.w600)),
+                subtitle: const Text('Screenshot, box art, logo and title screen, like Batocera\'s scraper',
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
+              ),
           ]),
           const SectionLabel('Media to download', icon: Icons.perm_media_rounded),
           if (r.medias.isEmpty)
@@ -502,10 +722,10 @@ class _ScrapeSheetState extends State<_ScrapeSheet> {
               physics: const NeverScrollableScrollPhysics(),
               mainAxisSpacing: 8,
               crossAxisSpacing: 8,
-              childAspectRatio: 0.78,
+              childAspectRatio: 0.68,
               children: [
                 for (final e in _mediaLabels.entries)
-                  if (r.medias.containsKey(e.key)) _mediaTile(e.key, e.value.$1, e.value.$2, r.medias[e.key]!),
+                  if (r.medias.containsKey(e.key)) _mediaTile(r, e.key, e.value.$1, e.value.$2, _mediaFor(r, e.key)!),
               ],
             ),
           const SizedBox(height: 8),
@@ -525,7 +745,11 @@ class _ScrapeSheetState extends State<_ScrapeSheet> {
                 ? null
                 : () => Navigator.of(context).pop(ScrapeChoice(
                       r,
-                      [for (final t in _mediaLabels.keys) if (_chosen.contains(t) && r.medias[t] != null) r.medias[t]!],
+                      [
+                        for (final t in _mediaLabels.keys)
+                          if (_chosen.contains(t) && _mediaFor(r, t) != null)
+                            _resize ? ScreenScraperService.resized(_mediaFor(r, t)!, _ctx?.resize ?? 0) : _mediaFor(r, t)!,
+                      ],
                       _writeText,
                     )),
             icon: const Icon(Icons.download_done_rounded),
@@ -539,8 +763,9 @@ class _ScrapeSheetState extends State<_ScrapeSheet> {
     ]);
   }
 
-  Widget _mediaTile(String tag, String label, IconData icon, ScrapeMedia m) {
+  Widget _mediaTile(ScrapeResult r, String tag, String label, IconData icon, ScrapeMedia m) {
     final on = _chosen.contains(tag);
+    final nVar = ScreenScraperService.variants(r, tag).length;
     final isImage = !const {'video', 'manual'}.contains(tag);
     return GestureDetector(
       onTap: () => setState(() => on ? _chosen.remove(tag) : _chosen.add(tag)),
@@ -559,7 +784,7 @@ class _ScrapeSheetState extends State<_ScrapeSheet> {
                 child: isImage
                     ? ClipRRect(
                         borderRadius: BorderRadius.circular(8),
-                        child: Image.network(m.url,
+                        child: Image.network(ScreenScraperService.resized(m, 300).url,
                             fit: BoxFit.contain,
                             errorBuilder: (_, __, ___) => Icon(icon, color: AppColors.textMuted, size: 30)),
                       )
@@ -575,13 +800,40 @@ class _ScrapeSheetState extends State<_ScrapeSheet> {
           ),
           const SizedBox(height: 4),
           Text(label,
-              maxLines: 2,
+              maxLines: 1,
               textAlign: TextAlign.center,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                   color: on ? AppColors.text : AppColors.textSecondary,
                   fontSize: 11,
                   fontWeight: on ? FontWeight.w700 : FontWeight.w500)),
+          if (nVar > 1)
+            GestureDetector(
+              onTap: () => _pickVariant(r, tag, label),
+              child: Container(
+                margin: const EdgeInsets.only(top: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: AppColors.accent.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.swap_horiz_rounded, size: 13, color: AppColors.accent),
+                  const SizedBox(width: 3),
+                  Flexible(
+                    child: Text('$nVar variants',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: AppColors.accent, fontSize: 10.5, fontWeight: FontWeight.w700)),
+                  ),
+                ]),
+              ),
+            )
+          else
+            Text(_variantLabel(m),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: AppColors.textMuted, fontSize: 10)),
         ]),
       ),
     );

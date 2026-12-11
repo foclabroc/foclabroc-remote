@@ -19,6 +19,7 @@ import '../services/machine_store.dart';
 import '../widgets/machine_picker.dart';
 import '../services/media_server.dart';
 import '../widgets/game_options_sheet.dart';
+import '../widgets/missing_media_sheet.dart';
 
 const _libraryScript = r'''
 import json, gzip, base64, time, urllib.request, urllib.parse
@@ -1536,6 +1537,18 @@ class _GamesListScreenState extends State<_GamesListScreen> {
                     style: const TextStyle(color: AppColors.text, fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.3),
                     overflow: TextOverflow.ellipsis)),
                 // Whole-system advanced options (not for collections)
+                if (online && _isRealSystem && _games.isNotEmpty) ...[
+                  const SizedBox(width: 8),
+                  HeaderIconButton(
+                    icon: Icons.image_search_rounded,
+                    tooltip: 'Missing media',
+                    onTap: () async {
+                      await showMissingMedia(context,
+                          system: widget.systemName, fullname: widget.fullname, games: _games);
+                      if (mounted) setState(() {});
+                    },
+                  ),
+                ],
                 if (online && _isRealSystem) ...[
                   const SizedBox(width: 8),
                   HeaderIconButton(

@@ -97,6 +97,7 @@ class ScrapeContext {
   final String md5, crc;
   final int size;
   final bool isDir;
+  final int resize; // ScraperResizeWidth d'ES (640 par défaut, 0 = pas de réduction)
   const ScrapeContext({
     required this.user,
     required this.pass,
@@ -111,6 +112,7 @@ class ScrapeContext {
     required this.crc,
     required this.size,
     required this.isDir,
+    this.resize = 640,
   });
 }
 
@@ -120,7 +122,11 @@ class ScrapeMedia {
   final String url;
   final String format; // extension sans point
   final String ssType; // type ScreenScraper (ss, box-2D, wheel…)
-  const ScrapeMedia(this.tag, this.url, this.format, this.ssType);
+  final String region;
+  const ScrapeMedia(this.tag, this.url, this.format, this.ssType, [this.region = '']);
+
+  ScrapeMedia withUrl(String u) => ScrapeMedia(tag, u, format, ssType, region);
+  ScrapeMedia asTag(String t) => ScrapeMedia(t, url, format, ssType, region);
 }
 
 /// Un jeu trouvé.
@@ -139,6 +145,7 @@ class ScrapeResult {
   final Map<String, ScrapeMedia> medias; // par balise gamelist
   final String previewUrl; // jaquette ou capture pour la liste
   final bool exact; // trouvé par l'empreinte / le nom de fichier
+  final List rawMedias; // tous les médias proposés (pour choisir une variante)
   const ScrapeResult({
     required this.id,
     required this.name,
@@ -154,6 +161,7 @@ class ScrapeResult {
     required this.medias,
     required this.previewUrl,
     required this.exact,
+    this.rawMedias = const [],
   });
 
   /// Balises texte à écrire dans le gamelist.
@@ -211,8 +219,8 @@ try:
         except Exception:
             pass
     out['platforms'] = [p.strip() for p in plat.split(',') if p.strip()]
-    out['isdir'] = os.path.isdir(rom)
-    size = 0 if out['isdir'] else os.path.getsize(rom)
+    out['isdir'] = bool(rom) and os.path.isdir(rom)
+    size = 0 if (out['isdir'] or not rom or not os.path.exists(rom)) else os.path.getsize(rom)
     out['size'] = size
     md5 = crc = ''
     if 0 < size <= 128 * 1024 * 1024:
@@ -434,6 +442,7 @@ class ScreenScraperService {
       crc: (d['crc'] ?? '').toString(),
       size: int.tryParse('${d['size']}') ?? 0,
       isDir: d['isdir'] == true,
+      resize: int.tryParse(st['ScraperResizeWidth'] ?? '') ?? int.tryParse(st['ScraperResizeHeight'] ?? '') ?? 640,
     );
   }
 
@@ -618,12 +627,15 @@ class ScreenScraperService {
       for (final r in regions) {
         for (final m in ofType) {
           if ((m['region'] ?? '').toString() == r && (m['url'] ?? '').toString().isNotEmpty) {
-            return ScrapeMedia(tag, m['url'].toString(), (m['format'] ?? '').toString(), t);
+            return ScrapeMedia(tag, m['url'].toString(), (m['format'] ?? '').toString(), t, r);
           }
         }
       }
       final any = ofType.firstWhere((m) => (m['url'] ?? '').toString().isNotEmpty, orElse: () => const {});
-      if (any.isNotEmpty) return ScrapeMedia(tag, any['url'].toString(), (any['format'] ?? '').toString(), t);
+      if (any.isNotEmpty) {
+        return ScrapeMedia(
+            tag, any['url'].toString(), (any['format'] ?? '').toString(), t, (any['region'] ?? '').toString());
+      }
     }
     return null;
   }
@@ -699,7 +711,61 @@ class ScreenScraperService {
       medias: found,
       previewUrl: preview,
       exact: exact,
+      rawMedias: medias,
     );
+  }
+
+  /// Types ScreenScraper proposés comme variantes pour chaque média.
+  static const variantTypes = <String, List<String>>{
+    'image': ['ss', 'sstitle', 'mixrbv1', 'mixrbv2', 'box-2D', 'box-3D'],
+    'thumbnail': ['box-2D', 'box-3D', 'mixrbv1', 'mixrbv2', 'ss', 'sstitle'],
+    'marquee': ['wheel', 'wheel-hd', 'wheel-steel', 'wheel-carbon', 'screenmarqueesmall', 'screenmarquee'],
+    'wheel': ['wheel', 'wheel-hd', 'wheel-steel', 'wheel-carbon', 'screenmarqueesmall', 'screenmarquee'],
+    'video': ['video-normalized', 'video'],
+    'fanart': ['fanart'],
+    'boxback': ['box-2D-back'],
+    'manual': ['manuel'],
+    'map': ['maps'],
+    'titleshot': ['sstitle'],
+    'bezel': ['bezel-16-9', 'bezel-4-3'],
+  };
+
+  /// Toutes les variantes d'un média (types voisins, toutes régions).
+  static List<ScrapeMedia> variants(ScrapeResult r, String tag) {
+    final types = variantTypes[tag] ?? const <String>[];
+    final out = <ScrapeMedia>[];
+    final seen = <String>{};
+    for (final t in types) {
+      for (final m in r.rawMedias.whereType<Map>()) {
+        final url = (m['url'] ?? '').toString();
+        if ((m['type'] ?? '').toString() != t || url.isEmpty || !seen.add(url)) continue;
+        out.add(ScrapeMedia(tag, url, (m['format'] ?? '').toString(), t, (m['region'] ?? '').toString()));
+      }
+    }
+    return out;
+  }
+
+  /// Réduction côté ScreenScraper, comme ES (ImageDownloadHandle) : seulement
+  /// pour image, vignette, logo et écran titre en png / jpg.
+  static ScrapeMedia resized(ScrapeMedia m, int px) {
+    final ext = m.format.toLowerCase().replaceAll('.', '');
+    if (px <= 0 || !const {'image', 'thumbnail', 'marquee', 'wheel', 'titleshot'}.contains(m.tag)) return m;
+    if (!const {'png', 'jpg', 'jpeg'}.contains(ext) || m.url.contains('media=map')) return m;
+    final u = Uri.tryParse(m.url);
+    if (u == null) return m;
+    return m.withUrl(u.replace(queryParameters: {
+      ...u.queryParameters,
+      'maxwidth': '$px',
+      'maxheight': '$px',
+    }).toString());
+  }
+
+  /// Quota du compte ScreenScraper (ssuserInfos.php).
+  Future<Map<String, String>> quota(ScrapeContext c) async {
+    final d = await _get('ssuserInfos.php', await _auth(c));
+    final u = d?['response']?['ssuser'];
+    if (u is! Map) return {};
+    return u.map((k, v) => MapEntry(k.toString(), v is Map ? _text(v) : (v ?? '').toString()));
   }
 
   /// Dossier et suffixe de chaque média, comme Scraper::getSaveAsPath d'ES.
