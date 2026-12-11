@@ -215,7 +215,9 @@ Future<_RaResult> _loadAchievements(SshService ssh, int cheevosId, {bool fromRun
     if (resp.statusCode != 200) return _RaResult(error: 'RetroAchievements error: ${resp.statusCode}');
     final data = jsonDecode(body) as Map<String, dynamic>;
     final raw = data['Achievements'];
-    final map = raw is Map ? raw.values.cast<Map<String, dynamic>>().toList() : <Map<String, dynamic>>[];
+    final map = raw is Map
+        ? raw.values.cast<Map<String, dynamic>>().where((a) => !_isRaWarning(a)).toList()
+        : <Map<String, dynamic>>[];
     bool earnedOf(Map<String, dynamic> a) {
       final h = (a['DateEarnedHardcore'] ?? '').toString().isNotEmpty;
       final s = (a['DateEarned'] ?? '').toString().isNotEmpty;
@@ -252,6 +254,11 @@ Future<_RaResult> _loadAchievements(SshService ssh, int cheevosId, {bool fromRun
   }
 }
 
+/// "Warning" achievements injected by the RetroAchievements server
+/// ("Warning: Unknown Emulator", "Outdated Emulator"…, ID 101000001 and up):
+/// hidden in RetroArch / ES, they must not be shown nor counted.
+bool _isRaWarning(Map<String, dynamic> a) => (int.tryParse('${a['ID']}') ?? 0) >= 101000000;
+
 /// Requête dorequest.php (comme RetroArch) avec le jeton de Batocera.
 Future<Map<String, dynamic>> _doRequest(Map<String, String> params) async {
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
@@ -285,7 +292,7 @@ Future<RaProgress> _fromToken(String user, String token, int gameId, bool hardco
   final list = ((patch['Achievements'] as List?) ?? const [])
       .cast<Map<String, dynamic>>()
       // Flags 3 = succès officiels (5 = non officiels, ignorés comme sur le site)
-      .where((a) => '${a['Flags']}' == '3')
+      .where((a) => '${a['Flags']}' == '3' && !_isRaWarning(a))
       .map((a) {
     final id = int.tryParse('${a['ID']}') ?? 0;
     // en hardcore, les succès obtenus en mode normal ne comptent pas (comme ES)

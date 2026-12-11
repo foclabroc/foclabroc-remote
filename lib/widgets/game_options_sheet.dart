@@ -432,6 +432,18 @@ String _py(List<String> args) => 'f=/tmp/.foclabroc_gameopts_\$\$.py; cat > "\$f
 @visibleForTesting
 Future<String> Function(String cmd)? gameOptionsRunOverride;
 
+// Commande simple, sans script envoyé sur l'entrée standard
+Future<String> _runCmd(SshService ssh, String cmd) async {
+  if (gameOptionsRunOverride != null) return gameOptionsRunOverride!(cmd);
+  final client = ssh.client;
+  if (client == null || !ssh.isConnected) throw Exception('Non connecté');
+  final session = await client.execute(cmd);
+  final bytes = await session.stdout
+      .fold<List<int>>([], (a, b) => a..addAll(b))
+      .timeout(const Duration(seconds: 15));
+  return utf8.decode(bytes, allowMalformed: true).trim();
+}
+
 Future<String> _run(SshService ssh, String cmd) async {
   if (gameOptionsRunOverride != null) return gameOptionsRunOverride!(cmd);
   final client = ssh.client;
@@ -523,6 +535,7 @@ class _GameOptionsSheetState extends State<_GameOptionsSheet> {
   bool _loading = true;
   bool _saving = false;
   bool get _sys => widget.romPath.isEmpty; // options du système entier
+  bool _changed = false; // modifié depuis l'ouverture → ES doit redémarrer pour l'afficher
   final _open = <String>{}; // catégories dépliées
   String? _error;
   String? _errorDetail;
@@ -570,6 +583,7 @@ class _GameOptionsSheetState extends State<_GameOptionsSheet> {
     try {
       final out = await _run(widget.ssh, _py(['set', widget.system, widget.romPath, ...pairs]));
       if (!out.contains('"ok": true')) throw Exception(out);
+      if (mounted && !_changed) setState(() => _changed = true);
       return true;
     } catch (_) {
       if (mounted) {
@@ -696,6 +710,39 @@ class _GameOptionsSheetState extends State<_GameOptionsSheet> {
     if (await _set([o['key'].toString(), v]) && mounted) setState(() => o['value'] = v);
   }
 
+  // ES ne relit batocera.conf qu'au démarrage (SystemConf chargé une seule fois)
+  Future<void> _restartEs() async {
+    try {
+      final running = await _runCmd(widget.ssh, 'curl -s http://127.0.0.1:1234/runningGame');
+      if (running.isNotEmpty && !running.contains('"msg"')) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Un jeu est en cours : quitte-le avant de redémarrer EmulationStation.')));
+        }
+        return;
+      }
+    } catch (_) {}
+    if (!mounted) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Redémarrer EmulationStation ?'),
+        content: const Text('L\'écran de la Batocera revient au démarrage d\'ES (quelques secondes). Rien n\'est perdu.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Redémarrer')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await _runCmd(widget.ssh, '(batocera-es-swissknife --restart >/dev/null 2>&1 &)');
+      if (mounted) {
+        setState(() => _changed = false);
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('EmulationStation redémarre…')));
+      }
+    } catch (_) {}
+  }
+
   Future<void> _resetAll() async {
     final ok = await showDialog<bool>(
       context: context,
@@ -820,6 +867,29 @@ class _GameOptionsSheetState extends State<_GameOptionsSheet> {
           ),
         ]),
       ),
+      if (_changed)
+        Container(
+          margin: const EdgeInsets.only(top: 10),
+          padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+          decoration: BoxDecoration(
+            color: AppColors.warning.withValues(alpha: 0.10),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.warning.withValues(alpha: 0.35)),
+          ),
+          child: Row(children: [
+            const Icon(Icons.restart_alt_rounded, color: AppColors.warning, size: 20),
+            const SizedBox(width: 10),
+            const Expanded(
+              child: Text('EmulationStation ne relit ses réglages qu\'au démarrage : ses menus afficheront ces changements après un redémarrage. Le jeu, lui, les utilise dès son prochain lancement.',
+                  style: TextStyle(color: AppColors.textSecondary, fontSize: 12, height: 1.35)),
+            ),
+            const SizedBox(width: 6),
+            TextButton(
+              onPressed: _saving ? null : _restartEs,
+              child: const Text('Redémarrer ES', style: TextStyle(color: AppColors.warning, fontWeight: FontWeight.w700)),
+            ),
+          ]),
+        ),
       const SectionLabel('Émulateur', icon: Icons.memory_rounded),
       GroupCard(children: [
         RowTile(

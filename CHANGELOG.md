@@ -4,6 +4,17 @@ Historique complet des versions depuis la création du projet.
 
 ---
 
+## v3.55.0+85 — Décembre 2026
+
+### ℹ️ Options avancées : visibles dans les menus d'ES après redémarrage
+- EmulationStation **ne lit `batocera.conf` qu'à son démarrage** (il garde les réglages en mémoire) : une option changée depuis l'appli est bien enregistrée et **utilisée au prochain lancement du jeu**, mais les menus d'ES continuaient d'afficher l'ancienne valeur, même après une actualisation de la liste des jeux
+- Dès qu'une option est modifiée, un **bandeau** l'explique avec un bouton **« Redémarrer ES »** (confirmation, refusé si un jeu est en cours) : après le redémarrage, les menus d'ES affichent les nouvelles valeurs
+- Aucun risque d'écrasement : à l'enregistrement, ES ne réécrit que les réglages modifiés dans ses propres menus
+
+### 🐛 Succès RetroAchievements
+- Le faux succès **« Warning: Unknown Emulator »** (0 point) n'apparaît plus dans la liste. C'est un avertissement que le serveur RetroAchievements ajoute quand il ne reconnaît pas le logiciel qui fait la demande ; RetroArch et EmulationStation ne l'affichent pas
+- Il faussait aussi le **compteur** et le **pourcentage** (ex. 16 / 17 · 94 % au lieu de 16 / 16 · 100 %). Tous les avertissements de ce type (ID 101000001 et suivants) sont ignorés
+
 ## v3.54.0+84 — Décembre 2026
 
 ### ✨ Options avancées du système entier
