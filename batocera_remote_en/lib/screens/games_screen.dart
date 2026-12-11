@@ -464,7 +464,7 @@ final systems = list
         _loadingSystems = false;
       });
       // Games from the local copy right away (instant search)
-      if (_allGames.isEmpty) _loadSnapshot();
+      if (_allGames.isEmpty) await _loadSnapshot();
       Future.delayed(const Duration(milliseconds: 1500), () {
         if (mounted) _refreshLibrary();
       });
@@ -664,10 +664,13 @@ final systems = list
       // Connected, systems already there: the copy only fills the games list
       // while waiting for the live version (instant search)
       if (context.read<AppState>().isConnected && _systems.isNotEmpty) {
-        if (_allGames.isEmpty) {
-          setState(() => _allGames = games);
-          _computeCountsFromCache();
-        }
+        setState(() {
+          if (_allGames.isEmpty) _allGames = games;
+          for (final e in logos.entries) {
+            _logoCache.putIfAbsent(e.key, () => e.value);
+          }
+        });
+        _computeCountsFromCache();
         return;
       }
       setState(() {
@@ -773,6 +776,10 @@ final systems = list
   bool _logosLoading = false;
 
   Future<void> _loadLogos(List<Map<String, dynamic>> systems) async {
+    // Logos already known (local copy): no new download nor SVG conversion on
+    // every connection (the Refresh button clears this cache)
+    systems = systems.where((s) => !_logoCache.containsKey(s['name']?.toString() ?? '')).toList();
+    if (systems.isEmpty) return;
     if (mounted) setState(() => _logosLoading = true);
     try {
     // Logos grouped: one refresh per batch (before: one per logo, i.e. dozens
@@ -1388,6 +1395,17 @@ class _GamesListScreenState extends State<_GamesListScreen> {
       setState(() { _games = games; _loading = false; _mediaFlags = const {}; });
       return;
     }
+    // Online: show the already-loaded library (local copy) immediately, then
+    // refresh live in the background. Right after connecting, the SSH link is
+    // busy (library, logos, image server) and the API reply could take ~2 s.
+    final cached = (widget.allGames ?? const <Map<String, dynamic>>[])
+        .where((g) => g['_systemName']?.toString() == widget.systemName)
+        .toList();
+    if (cached.isNotEmpty) {
+      cached.sort((a, b) => (a['name'] ?? '').toString()
+          .compareTo((b['name'] ?? '').toString()));
+      setState(() { _games = cached; _loading = false; });
+    }
     try {
       final raw = await widget.execDirect(
           'curl -s http://127.0.0.1:1234/systems/${widget.systemName}/games');
@@ -1398,10 +1416,11 @@ class _GamesListScreenState extends State<_GamesListScreen> {
           .toList();
       games.sort((a, b) => (a['name'] ?? '').toString()
           .compareTo((b['name'] ?? '').toString()));
+      if (!mounted) return;
       setState(() { _games = games; _loading = false; });
       _checkMediaFiles();
     } catch (_) {
-      setState(() => _loading = false);
+      if (mounted) setState(() => _loading = false);
     }
   }
 

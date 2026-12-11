@@ -4,6 +4,13 @@ Historique complet des versions depuis la création du projet.
 
 ---
 
+## v3.53.0+83 — Décembre 2026
+
+### ⚡ Plus de temps d'attente sur un système juste après la connexion
+- **Cause** : juste après la connexion, la liaison SSH est très occupée (bibliothèque complète de plusieurs Mo, logos des systèmes, démarrage du serveur d'images). Ouvrir un système attendait la réponse de l'API d'EmulationStation, qui pouvait mettre ~2 s à passer
+- La liste des jeux s'affiche maintenant **tout de suite** depuis la bibliothèque déjà sur le téléphone, puis est **actualisée en direct** en arrière-plan (les icônes manuel / map arrivent juste après)
+- Les **logos des systèmes** déjà connus ne sont plus retéléchargés ni reconvertis (SVG → image) à chaque connexion : moins de trafic et moins de travail pour le téléphone au démarrage. Le bouton Actualiser les recharge toujours
+
 ## v3.52.0+82 — Décembre 2026
 
 ### 🎨 Options avancées du jeu

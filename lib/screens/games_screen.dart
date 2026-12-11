@@ -466,7 +466,7 @@ final systems = list
         _loadingSystems = false;
       });
       // Jeux de la copie locale tout de suite (recherche instantanée)
-      if (_allGames.isEmpty) _loadSnapshot();
+      if (_allGames.isEmpty) await _loadSnapshot();
       Future.delayed(const Duration(milliseconds: 1500), () {
         if (mounted) _refreshLibrary();
       });
@@ -666,10 +666,13 @@ final systems = list
       // Connecté, systèmes déjà là : la copie sert seulement à remplir la liste
       // des jeux en attendant la version en direct (recherche instantanée)
       if (context.read<AppState>().isConnected && _systems.isNotEmpty) {
-        if (_allGames.isEmpty) {
-          setState(() => _allGames = games);
-          _computeCountsFromCache();
-        }
+        setState(() {
+          if (_allGames.isEmpty) _allGames = games;
+          for (final e in logos.entries) {
+            _logoCache.putIfAbsent(e.key, () => e.value);
+          }
+        });
+        _computeCountsFromCache();
         return;
       }
       setState(() {
@@ -775,6 +778,10 @@ final systems = list
   bool _logosLoading = false;
 
   Future<void> _loadLogos(List<Map<String, dynamic>> systems) async {
+    // Logos déjà connus (copie locale) : pas de nouveau téléchargement ni de
+    // conversion SVG à chaque connexion (le bouton Actualiser vide ce cache)
+    systems = systems.where((s) => !_logoCache.containsKey(s['name']?.toString() ?? '')).toList();
+    if (systems.isEmpty) return;
     if (mounted) setState(() => _logosLoading = true);
     try {
     // Logos regroupés : un seul rafraîchissement par lot (avant : un par logo,
@@ -1391,6 +1398,18 @@ class _GamesListScreenState extends State<_GamesListScreen> {
       setState(() { _games = games; _loading = false; _mediaFlags = const {}; });
       return;
     }
+    // En ligne : affichage immédiat depuis la bibliothèque déjà chargée
+    // (copie locale), puis actualisation en direct en arrière-plan. Juste après
+    // la connexion, la liaison SSH est occupée (bibliothèque, logos, serveur
+    // d'images) et la réponse de l'API pouvait mettre ~2 s à arriver.
+    final cached = (widget.allGames ?? const <Map<String, dynamic>>[])
+        .where((g) => g['_systemName']?.toString() == widget.systemName)
+        .toList();
+    if (cached.isNotEmpty) {
+      cached.sort((a, b) => (a['name'] ?? '').toString()
+          .compareTo((b['name'] ?? '').toString()));
+      setState(() { _games = cached; _loading = false; });
+    }
     try {
       final raw = await widget.execDirect(
           'curl -s http://127.0.0.1:1234/systems/${widget.systemName}/games');
@@ -1401,10 +1420,11 @@ class _GamesListScreenState extends State<_GamesListScreen> {
           .toList();
       games.sort((a, b) => (a['name'] ?? '').toString()
           .compareTo((b['name'] ?? '').toString()));
+      if (!mounted) return;
       setState(() { _games = games; _loading = false; });
       _checkMediaFiles();
     } catch (_) {
-      setState(() => _loading = false);
+      if (mounted) setState(() => _loading = false);
     }
   }
 
