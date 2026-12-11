@@ -76,10 +76,16 @@ jobs:
           flutter analyze --no-fatal-infos --no-fatal-warnings
 
       - name: "Compilation FR + EN (3 essais, le NDK se télécharge parfois mal)"
+        env:
+          # Identifiant développeur ScreenScraper de l'appli : secrets GitHub,
+          # intégrés à la compilation, jamais dans le code source
+          SS_DEVID: ${{ secrets.SS_DEVID }}
+          SS_DEVPASS: ${{ secrets.SS_DEVPASS }}
         run: |
+          [ -n "$SS_DEVID" ] || echo "::warning::Secrets SS_DEVID / SS_DEVPASS absents : le scraper demandera un identifiant développeur"
           build() {
             for i in 1 2 3; do
-              flutter build apk --release && return 0
+              flutter build apk --release --dart-define=SS_DEVID="$SS_DEVID" --dart-define=SS_DEVPASS="$SS_DEVPASS" && return 0
               echo "::warning::Essai $i échoué ($PWD), nettoyage du NDK et nouvel essai"
               rm -rf "$ANDROID_HOME"/ndk
               sleep 10

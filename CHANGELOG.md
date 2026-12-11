@@ -4,6 +4,16 @@ Historique complet des versions depuis la création du projet.
 
 ---
 
+## v3.56.0+86 — Décembre 2026
+
+### ✨ Scraper un jeu avec ScreenScraper depuis le téléphone
+- Nouveau bouton **« Scraper (ScreenScraper) »** sur la fiche d'un jeu : recherche du jeu, **résultats affichés sur le téléphone** (jaquette, système, année, éditeur), puis **choix du bon jeu et des médias**
+- Recherche **comme Batocera** : d'abord par l'**empreinte du fichier** (md5 / crc / taille calculés sur la Batocera, plateforme du système) → badge « Correspondance exacte », puis par **nom** (modifiable)
+- Fiche du résultat : nom, description, genre, date, développeur, éditeur, joueurs, note ; textes et médias dans la **langue / région de la Batocera** ; médias en aperçu à cocher (capture, jaquette, logo, vidéo, fanart, dos de boîte, manuel, carte, écran titre, bezel), **pré-cochés selon les réglages du scraper de Batocera**
+- Application : médias **téléchargés directement par la Batocera** avec les noms et dossiers du scraper d'ES (`images/<rom>-image.png`, `-thumb`, `-marquee`, `videos/<rom>-video.mp4`, `manuals/…`), puis écriture du `gamelist.xml` (backup, jeu fermé si besoin, rechargement d'ES) ; la fiche se met à jour aussitôt
+- **Identifiants** : l'appli a **son propre identifiant développeur ScreenScraper**, intégré à la compilation (secrets GitHub, jamais dans le code source) : **rien à saisir** pour l'utilisateur. Le **compte ScreenScraper** perso est lu dans la configuration de Batocera (ou saisi dans l'appli, Paramètres → Scraper). Un identifiant développeur perso reste possible en option
+- Messages clairs pour les erreurs ScreenScraper (identifiants refusés, API fermée, quota du jour atteint, trop de requêtes…)
+
 ## v3.55.0+85 — Décembre 2026
 
 ### ℹ️ Options avancées : visibles dans les menus d'ES après redémarrage

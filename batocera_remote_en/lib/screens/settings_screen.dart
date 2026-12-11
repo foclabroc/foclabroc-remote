@@ -8,6 +8,7 @@ import '../services/media_precache.dart';
 import '../services/media_server.dart';
 import '../services/background_keepalive.dart';
 import '../services/ui_prefs.dart';
+import '../widgets/scrape_sheet.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -176,6 +177,21 @@ class SettingsScreen extends StatelessWidget {
                                     color: size > 12 ? Colors.white70 : Colors.white60, fontSize: size, height: 1.6)),
                           ]),
                         ),
+                      ),
+                    ]),
+
+                    // ── Scraper ─────────────────────────────────────────
+                    const SectionLabel('Scraper', icon: Icons.travel_explore_rounded),
+                    GroupCard(children: [
+                      RowTile(
+                        icon: Icons.key_rounded,
+                        color: AppColors.success,
+                        iconSize: 36,
+                        dense: true,
+                        title: 'ScreenScraper credentials',
+                        subtitle: 'Developer ID for "Scrape" from a game page',
+                        trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
+                        onTap: () => showScreenScraperCredentials(context),
                       ),
                     ]),
 
