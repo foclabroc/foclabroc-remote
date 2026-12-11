@@ -556,13 +556,9 @@ except Exception:
 
   /// Écrit du contenu texte dans un fichier distant via base64 (safe pour scripts).
   Future<void> _writeRemoteFile(String path, String content) async {
-    final b64 = base64.encode(utf8.encode(content));
-    final state = context.read<AppState>();
-    final session = await state.ssh.client!.execute(
-      "echo '$b64' | base64 -d > ${_shQ(path)}",
-    );
-    await session.stdout.fold<List<int>>([], (a, b) => a..addAll(b));
-    await session.done;
+    // SFTP : pas de limite de taille (une longue commande « echo base64 »
+    // fait couper la connexion par le serveur SSH de Batocera au-delà de ~9 Ko)
+    await context.read<AppState>().ssh.writeFileBytes(path, Uint8List.fromList(utf8.encode(content)));
   }
 
   // ─── Système de scraps "pending" ──────────────────────────────────────────

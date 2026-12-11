@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'dart:convert';
 import 'ssh_service.dart';
 
@@ -63,12 +64,9 @@ class PendingScrapService {
 
   /// Writes text content to a remote file via base64.
   Future<void> _writeRemoteFile(String path, String content) async {
-    final b64 = base64.encode(utf8.encode(content));
-    final session = await ssh.client!.execute(
-      "echo '$b64' | base64 -d > ${_shQ(path)}",
-    );
-    await session.stdout.fold<List<int>>([], (a, b) => a..addAll(b));
-    await session.done;
+    // SFTP: no size limit (a long "echo base64" command makes Batocera's
+    // SSH server drop the connection beyond ~9 KB)
+    await ssh.writeFileBytes(path, Uint8List.fromList(utf8.encode(content)));
   }
 
   /// Asks EmulationStation to re-read gamelist.xml from disk.

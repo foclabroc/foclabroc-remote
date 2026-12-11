@@ -4,6 +4,14 @@ Historique complet des versions depuis la création du projet.
 
 ---
 
+## v3.49.0+79 — Décembre 2026
+
+### 🐛 Connexion SSH coupée (« Transport is closed »)
+- **Cause trouvée** : le serveur SSH de Batocera (Dropbear) **coupe toute la connexion** quand une commande dépasse ~9 Ko (« String too long »). Les options avancées du jeu envoyaient leur script dans la commande (~11,6 Ko) → connexion perdue
+- Le script part maintenant par **l'entrée standard** : plus de limite de taille, la connexion reste ouverte
+- Même correction préventive pour l'**édition des métadonnées** (une longue description pouvait dépasser la limite), la **file des scraps en attente** et les scripts du **jeu en cours** : écriture des fichiers par **SFTP**
+- Vérifié sur un vrai serveur Dropbear : l'ancienne méthode coupe bien la connexion au-delà de 9 000 caractères, la nouvelle lit et écrit les options sans coupure
+
 ## v3.48.0+78 — Décembre 2026
 
 ### 🐛 Options avancées du jeu

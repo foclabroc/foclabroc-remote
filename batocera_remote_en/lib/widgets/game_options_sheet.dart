@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
@@ -262,11 +263,13 @@ if __name__ == '__main__':
 
 String _shQ(String s) => "'${s.replaceAll("'", "'\\''")}'";
 
+// The script goes through stdin, not the command line: an SSH command
+// that is too long (> ~9 KB) makes Batocera's SSH server drop the connection.
 String _py(List<String> args) =>
-    'echo ${base64.encode(utf8.encode(_script))} | base64 -d > /tmp/.foclabroc_gameopts.py && '
-    'python3 /tmp/.foclabroc_gameopts.py ${args.map(_shQ).join(' ')} 2>&1; rm -f /tmp/.foclabroc_gameopts.py';
+    'f=/tmp/.foclabroc_gameopts_\$\$.py; cat > "\$f" && '
+    'python3 "\$f" ${args.map(_shQ).join(' ')} 2>&1; rm -f "\$f"';
 
-/// Remplaçable dans les tests (aucune connexion SSH).
+/// Replaceable in tests (no SSH connection).
 @visibleForTesting
 Future<String> Function(String cmd)? gameOptionsRunOverride;
 
@@ -275,8 +278,11 @@ Future<String> _run(SshService ssh, String cmd) async {
   final client = ssh.client;
   if (client == null || !ssh.isConnected) throw Exception('Not connected');
   final session = await client.execute(cmd);
-  final bytes = await session.stdout.fold<List<int>>([], (a, b) => a..addAll(b));
-  await session.done;
+  final reading = session.stdout.fold<List<int>>([], (a, b) => a..addAll(b));
+  session.stdin.add(Uint8List.fromList(utf8.encode(_script)));
+  await session.stdin.close();
+  final bytes = await reading.timeout(const Duration(seconds: 30));
+  await session.done.timeout(const Duration(seconds: 5), onTimeout: () {});
   return utf8.decode(bytes, allowMalformed: true).trim();
 }
 

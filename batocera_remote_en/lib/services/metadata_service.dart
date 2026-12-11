@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'dart:convert';
 import 'ssh_service.dart';
 
@@ -22,12 +23,9 @@ class MetadataService {
   }
 
   Future<void> _writeRemoteFile(String path, String content) async {
-    final b64 = base64.encode(utf8.encode(content));
-    final session = await ssh.client!.execute(
-      "echo '$b64' | base64 -d > ${_shQ(path)}",
-    );
-    await session.stdout.fold<List<int>>([], (a, b) => a..addAll(b));
-    await session.done;
+    // SFTP: no size limit (a long "echo base64" command makes Batocera's
+    // SSH server drop the connection beyond ~9 KB)
+    await ssh.writeFileBytes(path, Uint8List.fromList(utf8.encode(content)));
   }
 
   /// Liste des balises éditables prises en charge.
