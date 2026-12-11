@@ -4,6 +4,13 @@ Historique complet des versions depuis la création du projet.
 
 ---
 
+## v3.51.0+81 — Décembre 2026
+
+### ✨ Options avancées du jeu : catégories dépliantes
+- Chaque catégorie d'options (Général, Décorations, Réduction de latence, options du cœur…) est un **menu dépliant** : un appui sur l'en-tête l'ouvre ou la referme, avec une petite animation
+- L'en-tête indique le **nombre d'options** et combien sont **modifiées** pour ce jeu (en couleur d'accent), pour repérer d'un coup d'œil ce qui a été changé
+- Toutes les catégories sont repliées à l'ouverture ; l'émulateur / cœur reste toujours visible en haut
+
 ## v3.50.0+80 — Décembre 2026
 
 ### 🐛 Options avancées du jeu : la même liste que Batocera

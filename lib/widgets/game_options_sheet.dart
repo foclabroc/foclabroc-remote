@@ -517,6 +517,7 @@ class _GameOptionsSheetState extends State<_GameOptionsSheet> {
   Map<String, dynamic>? _data;
   bool _loading = true;
   bool _saving = false;
+  final _open = <String>{}; // catégories dépliées
   String? _error;
   String? _errorDetail;
 
@@ -830,12 +831,9 @@ class _GameOptionsSheetState extends State<_GameOptionsSheet> {
           child: Text('Aucune option avancée pour cet émulateur.',
               textAlign: TextAlign.center, style: TextStyle(color: AppColors.textMuted)),
         ),
-      for (final g in groups.entries) ...[
-        SectionLabel(g.key.isEmpty ? 'Général' : _nice(g.key), icon: Icons.tune_rounded),
-        GroupCard(children: [
-          for (final o in g.value) _optionTile(o),
-        ]),
-      ],
+      if (groups.isNotEmpty) const SizedBox(height: 14),
+      for (final g in groups.entries)
+        _groupSection(g.key.isEmpty ? 'Général' : _nice(g.key), g.value),
       if (_customCount > 0) ...[
         const SizedBox(height: 18),
         OutlinedButton.icon(
@@ -850,6 +848,80 @@ class _GameOptionsSheetState extends State<_GameOptionsSheet> {
         ),
       ],
     ]);
+  }
+
+  // Catégorie dépliante : en-tête (nom, nombre d'options, nombre modifiées) + options
+  Widget _groupSection(String title, List<Map<String, dynamic>> opts) {
+    final open = _open.contains(title);
+    final changed = opts.where((o) => (o['value'] ?? '').toString().isNotEmpty).length;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: UiCard(
+        padding: EdgeInsets.zero,
+        child: Column(children: [
+          InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: () => setState(() => open ? _open.remove(title) : _open.add(title)),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+              child: Row(children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: (changed > 0 ? AppColors.accent : AppColors.textMuted).withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(Icons.tune_rounded,
+                      size: 18, color: changed > 0 ? AppColors.accent : AppColors.textSecondary),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(title,
+                        style: const TextStyle(color: AppColors.text, fontSize: 14.5, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${opts.length} option${opts.length > 1 ? 's' : ''}'
+                      '${changed > 0 ? ' · $changed ${changed > 1 ? 'modifiées' : 'modifiée'}' : ''}',
+                      style: TextStyle(
+                          color: changed > 0 ? AppColors.accent : AppColors.textMuted,
+                          fontSize: 12,
+                          fontWeight: changed > 0 ? FontWeight.w600 : FontWeight.w400),
+                    ),
+                  ]),
+                ),
+                AnimatedRotation(
+                  turns: open ? 0.5 : 0,
+                  duration: const Duration(milliseconds: 200),
+                  child: const Icon(Icons.expand_more_rounded, color: AppColors.textMuted),
+                ),
+              ]),
+            ),
+          ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: open
+                ? Column(children: [
+                    const Divider(height: 1, thickness: 1, color: AppColors.border),
+                    Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: Column(children: [
+                        for (var i = 0; i < opts.length; i++) ...[
+                          if (i > 0)
+                            const Divider(height: 1, thickness: 1, color: AppColors.border, indent: 12, endIndent: 12),
+                          _optionTile(opts[i]),
+                        ],
+                      ]),
+                    ),
+                  ])
+                : const SizedBox(width: double.infinity),
+          ),
+        ]),
+      ),
+    );
   }
 
   Widget _optionTile(Map<String, dynamic> o) {
