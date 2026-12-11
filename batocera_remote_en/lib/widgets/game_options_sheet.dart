@@ -833,19 +833,22 @@ class _GameOptionsSheetState extends State<_GameOptionsSheet> {
       if (groups.isNotEmpty) const SizedBox(height: 14),
       for (final g in groups.entries)
         _groupSection(g.key.isEmpty ? 'General' : _nice(g.key), g.value),
-      if (_customCount > 0) ...[
-        const SizedBox(height: 18),
-        OutlinedButton.icon(
-          onPressed: _saving ? null : _resetAll,
-          icon: const Icon(Icons.restart_alt_rounded, size: 18, color: AppColors.warning),
-          label: Text('Reset everything to Auto ($_customCount)', style: const TextStyle(color: AppColors.warning)),
+      // Always visible; greyed out while no option is changed
+      const SizedBox(height: 8),
+      Builder(builder: (context) {
+        final n = _customCount;
+        final c = n > 0 ? AppColors.warning : AppColors.textMuted;
+        return OutlinedButton.icon(
+          onPressed: _saving || n == 0 ? null : _resetAll,
+          icon: Icon(Icons.restart_alt_rounded, size: 18, color: c),
+          label: Text(n > 0 ? 'Reset everything to Auto ($n)' : 'Reset everything to Auto', style: TextStyle(color: c)),
           style: OutlinedButton.styleFrom(
-            side: const BorderSide(color: AppColors.warning),
+            side: BorderSide(color: n > 0 ? AppColors.warning : AppColors.border),
             padding: const EdgeInsets.symmetric(vertical: 13),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
-        ),
-      ],
+        );
+      }),
     ]);
   }
 
@@ -905,7 +908,12 @@ class _GameOptionsSheetState extends State<_GameOptionsSheet> {
             child: open
                 ? Column(children: [
                     const Divider(height: 1, thickness: 1, color: AppColors.border),
-                    Padding(
+                    Container(
+                      width: double.infinity,
+                      decoration: const BoxDecoration(
+                        color: AppColors.bg,
+                        borderRadius: BorderRadius.vertical(bottom: Radius.circular(17)),
+                      ),
                       padding: const EdgeInsets.all(4),
                       child: Column(children: [
                         for (var i = 0; i < opts.length; i++) ...[

@@ -4,6 +4,12 @@ Historique complet des versions depuis la création du projet.
 
 ---
 
+## v3.52.0+82 — Décembre 2026
+
+### 🎨 Options avancées du jeu
+- Le bouton **« Tout remettre en Auto »** est **toujours visible** en bas de la liste : grisé tant qu'aucune option n'est modifiée, orange avec le nombre d'options modifiées sinon (avant, il n'apparaissait qu'après une modification)
+- Les options d'une catégorie dépliée ont un **fond plus sombre** que l'en-tête de la catégorie, pour bien distinguer les deux
+
 ## v3.51.0+81 — Décembre 2026
 
 ### ✨ Options avancées du jeu : catégories dépliantes
