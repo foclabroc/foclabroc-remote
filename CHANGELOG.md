@@ -4,6 +4,12 @@ Historique complet des versions depuis la création du projet.
 
 ---
 
+## v3.63.0+93 — Décembre 2026
+
+### 🐛 Capture vidéo sous Batocera 44 : encodeur Vulkan
+- Sur certaines machines, le script `batocera-record` de Batocera 44 choisit l'**encodeur Vulkan**, mais wf-recorder échoue aussitôt (« hwupload : A hardware device reference is required… Failed to parse graph filter ») : c'est un bug du script de Batocera (il ne donne pas à wf-recorder le périphérique Vulkan), qui touche aussi l'enregistrement lancé depuis le menu de Batocera
+- Dans ce cas, l'appli **relance automatiquement** l'enregistrement en masquant la prise en charge Vulkan (pour cet enregistrement seulement, rien n'est modifié sur la Batocera) : le script prend alors l'encodeur suivant (V4L2 ou logiciel libx264)
+
 ## v3.62.0+92 — Décembre 2026
 
 ### 🐛 Capture vidéo sous Batocera 44

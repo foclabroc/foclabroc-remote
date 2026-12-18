@@ -226,6 +226,23 @@ class SshService {
     // the wayland-N socket. No effect under X11 / older versions.
     final client = _client;
     if (client == null || !_connected) throw Exception('Not connected');
+    await _launchRecord(client);
+    var (running, log) = await _recordStatus(client);
+    if (running == false && RegExp('hwupload|vulkan', caseSensitive: false).hasMatch(log)) {
+      await _launchRecord(client, noVulkan: true);
+      (running, log) = await _recordStatus(client);
+    }
+    if (running == false) {
+      throw Exception('Recording did not start${log.isEmpty ? '' : '\n$log'}');
+    }
+  }
+
+  // Vulkan encoder: on some machines Batocera 44's script picks it but
+  // wf-recorder fails ("hwupload: A hardware device reference is required").
+  // We then retry with Vulkan support hidden (small batocera-vulkan stand-in
+  // put first in PATH, for this recording only): the script picks the next
+  // encoder (V4L2 or software libx264).
+  Future<void> _launchRecord(SSHClient client, {bool noVulkan = false}) async {
     final session = await client.execute(
       'export XDG_RUNTIME_DIR="\${XDG_RUNTIME_DIR:-/var/run}"; '
       'if [ -z "\$WAYLAND_DISPLAY" ]; then '
@@ -233,21 +250,22 @@ class SshService {
       '[ -n "\$WAYLAND_DISPLAY" ] || WAYLAND_DISPLAY=\$(ls "\$XDG_RUNTIME_DIR" 2>/dev/null | grep -E "^wayland-[0-9]+\$" | head -1); '
       '[ -n "\$WAYLAND_DISPLAY" ] && export WAYLAND_DISPLAY; '
       'fi; '
+      '${noVulkan ? r'''real=$(command -v batocera-vulkan); if [ -n "$real" ]; then d=/tmp/.foc-rec-bin; mkdir -p "$d"; printf '#!/bin/sh\n[ "$1" = supportsEncoding ] && exit 0\nexec %s "$@"\n' "$real" > "$d/batocera-vulkan"; chmod +x "$d/batocera-vulkan"; export PATH="$d:$PATH"; fi; ''' : ''}'
       'setsid batocera-record start </dev/null >/dev/null 2>&1 &',
     );
     await session.done;
-    // Checks that recording really started (batocera-record is_running,
-    // Batocera 44+); otherwise returns the end of the log to show it.
+  }
+
+  /// Recording running? (batocera-record is_running, Batocera 44+; null if unknown) + end of the log
+  Future<(bool?, String)> _recordStatus(SSHClient client) async {
     await Future.delayed(const Duration(milliseconds: 1500));
     final s2 = await client.execute(
         'batocera-record is_running 2>/dev/null; echo "--LOG--"; tail -n 4 /userdata/system/logs/recording.log 2>/dev/null');
     final out = utf8.decode(await s2.stdout.fold<List<int>>([], (a, b) => a..addAll(b)), allowMalformed: true);
     await s2.done;
     final parts = out.split('--LOG--');
-    if (parts.first.trim() == 'false') {
-      final log = parts.length > 1 ? parts[1].trim() : '';
-      throw Exception('Recording did not start${log.isEmpty ? '' : '\n$log'}');
-    }
+    final r = parts.first.trim();
+    return (r == 'true' ? true : (r == 'false' ? false : null), parts.length > 1 ? parts[1].trim() : '');
   }
 
   Future<void> stopRecord() async {
