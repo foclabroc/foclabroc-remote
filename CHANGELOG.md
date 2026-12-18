@@ -4,6 +4,13 @@ Historique complet des versions depuis la création du projet.
 
 ---
 
+## v3.62.0+92 — Décembre 2026
+
+### 🐛 Capture vidéo sous Batocera 44
+- **Cause** : Batocera 44 enregistre l'écran avec **wf-recorder** (Wayland / labwc), qui doit savoir sur quel écran Wayland se brancher. Le script `batocera-record` ne le renseigne pas (contrairement à `batocera-screenshot`), et cette information n'existe pas dans une session SSH : lancé depuis l'appli, l'enregistrement ne démarrait pas
+- L'appli retrouve maintenant l'écran Wayland **comme le fait Batocera** (`getLocalWaylandDisplay`, sinon le socket `wayland-N`) avant de lancer l'enregistrement. Sans effet sous X11 et sur les versions précédentes
+- L'appli **vérifie que l'enregistrement a bien démarré** (Batocera 44+) ; sinon elle affiche un message avec la fin du journal `recording.log`, au lieu d'un compteur qui tourne pour rien
+
 ## v3.61.0+91 — Décembre 2026
 
 ### ↩️ Connexion : cadre « Informations système » de retour

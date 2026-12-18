@@ -122,7 +122,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
         });
       }
     } catch (e) {
-      if (mounted) _showError('Error: $e');
+      if (mounted) _showError('Error: ${e.toString().replaceFirst('Exception: ', '')}');
       setState(() => _loadingRecord = false);
     }
   }

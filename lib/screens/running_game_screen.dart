@@ -666,7 +666,7 @@ except Exception:
     try {
       await state.ssh.startRecord();
     } catch (e) {
-      if (mounted) _showError('Erreur démarrage : $e');
+      if (mounted) _showError('Erreur démarrage : ${e.toString().replaceFirst('Exception: ', '')}');
       setState(() => _capturing = false);
       return;
     }

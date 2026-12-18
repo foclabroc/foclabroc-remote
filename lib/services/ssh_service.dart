@@ -217,10 +217,37 @@ class SshService {
   }
 
   Future<void> startRecord() async {
-    // setsid détache ffmpeg du process group du shell SSH.
-    // Sans ça, la fermeture du canal SSH propage SIGHUP à ffmpeg
-    // et corrompt le trailer MKV au stop (fichier 0 ko).
-    await execute('setsid batocera-record start </dev/null >/dev/null 2>&1 &');
+    // setsid détache l'enregistreur du process group du shell SSH : sans ça,
+    // la fermeture du canal SSH lui envoie SIGHUP et corrompt la vidéo.
+    // Batocera 44 enregistre avec wf-recorder (Wayland / labwc) : il doit
+    // connaître l'écran Wayland, que le script batocera-record ne renseigne
+    // pas (contrairement à batocera-screenshot) et qui manque dans une
+    // session SSH. On le retrouve comme Batocera (getLocalWaylandDisplay),
+    // sinon d'après le socket wayland-N. Sans effet sous X11 / anciennes versions.
+    final client = _client;
+    if (client == null || !_connected) throw Exception('Non connecté');
+    final session = await client.execute(
+      'export XDG_RUNTIME_DIR="\${XDG_RUNTIME_DIR:-/var/run}"; '
+      'if [ -z "\$WAYLAND_DISPLAY" ]; then '
+      'WAYLAND_DISPLAY=\$(getLocalWaylandDisplay 2>/dev/null); '
+      '[ -n "\$WAYLAND_DISPLAY" ] || WAYLAND_DISPLAY=\$(ls "\$XDG_RUNTIME_DIR" 2>/dev/null | grep -E "^wayland-[0-9]+\$" | head -1); '
+      '[ -n "\$WAYLAND_DISPLAY" ] && export WAYLAND_DISPLAY; '
+      'fi; '
+      'setsid batocera-record start </dev/null >/dev/null 2>&1 &',
+    );
+    await session.done;
+    // Vérifie que l'enregistrement a bien démarré (batocera-record is_running,
+    // Batocera 44+) ; sinon renvoie la fin du journal pour l'afficher.
+    await Future.delayed(const Duration(milliseconds: 1500));
+    final s2 = await client.execute(
+        'batocera-record is_running 2>/dev/null; echo "--LOG--"; tail -n 4 /userdata/system/logs/recording.log 2>/dev/null');
+    final out = utf8.decode(await s2.stdout.fold<List<int>>([], (a, b) => a..addAll(b)), allowMalformed: true);
+    await s2.done;
+    final parts = out.split('--LOG--');
+    if (parts.first.trim() == 'false') {
+      final log = parts.length > 1 ? parts[1].trim() : '';
+      throw Exception('L\'enregistrement n\'a pas démarré${log.isEmpty ? '' : '\n$log'}');
+    }
   }
 
   Future<void> stopRecord() async {
